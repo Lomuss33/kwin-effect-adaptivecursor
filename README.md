@@ -13,26 +13,44 @@ content while the perimeter remains independently configurable.
 > 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
-![Adaptive Cursor logo](assets/adaptive-cursor-logo.svg)
+## Visual showcase
 
-## See it
+The following are deterministic **illustrations**, generated from the Minimal
+arrow geometry in `src/cursorgeometry.cpp` and the Smart Contrast rules in
+`src/shaders/adaptivecursor.frag`. Each equal-sized tile contains exactly one
+centered cursor. The cursor is enlarged proportionally from the recommended
+22 px size, with a 2 logical px perimeter.
 
-![Smart Contrast offline preview](assets/smart-contrast-preview.png)
+![Adaptive Cursor illustration grid: exact RGB inversion and local black/white perimeter across black, white, gray, primary and secondary colors, gradients, checkerboards, fine dots, split light/dark fields, and interface-like backgrounds](assets/adaptive-cursor-showcase.svg)
 
-*Deterministic KCM preview showing exact inversion and a locally split binary
-perimeter. This is an offline preview, not a fabricated desktop screenshot.*
+*Illustration only—not a compositor screenshot. Solid tiles show exact encoded
+RGB complements; patterned tiles show the same complement and local binary
+perimeter decision over each field.*
 
-![Nested KWin capture](assets/nested-hybrid-gradient.png)
+### Perimeter thickness
 
-*Real screenshot from the isolated nested-KWin validation path. It validates
-plugin discovery, GLSL composition, local background copying, and cursor
-substitution; it is not a physical-workstation acceptance claim.*
+![Adaptive Cursor perimeter thickness illustration showing the same centered cursor at zero, one, two, and four logical pixels](assets/adaptive-cursor-thickness.svg)
 
-A compositor-visible moving-cursor GIF and a physical workstation capture are
-not included yet: common desktop recording paths may omit or separately render
-the software cursor. Do not mistake a generated animation for compositor
-output. A real recording can be added after a manual capture with a trusted
-capture path.
+*Illustration order: 0, 1, 2, and 4 logical px. The perimeter remains
+independent from the exact inverted interior.*
+
+### Rendering modes
+
+![Adaptive Cursor rendering-mode illustration comparing native, exact inversion, adaptive black and white, minimum contrast, Hybrid, and Smart Contrast](assets/adaptive-cursor-modes.svg)
+
+*Illustration order: Native baseline, Windows inversion, Adaptive B/W, Minimum
+Contrast, Hybrid, and Smart Contrast. These assets are generated SVGs, not
+captured desktop output.*
+
+Regenerate every visual reproducibly with the Python standard-library script:
+
+```sh
+python3 tools/generate_showcase.py --output-dir assets
+```
+
+A compositor-visible moving-cursor GIF is intentionally not fabricated: common
+recording paths may omit or separately render a software cursor. A real
+workstation recording can be added later with a trusted capture path.
 
 ## Features
 
