@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Adaptive Cursor logo</title>
+  <desc id="desc">A split black and white arrow cursor representing local adaptive contrast.</desc>
+  <path d="M37 18 67 211l48-48 38 64 28-17-38-64 66-4Z" fill="#fff" stroke="#111" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M37 18 67 211l48-48 19 32 14-9-24-41 66-4Z" fill="#111"/>
+  <path d="M37 18 67 211l48-48 38 64 28-17-38-64 66-4Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+</svg>

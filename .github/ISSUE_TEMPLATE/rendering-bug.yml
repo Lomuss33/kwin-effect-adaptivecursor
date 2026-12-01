@@ -1,0 +1,28 @@
+name: Rendering bug
+description: Report a cursor appearance or behavior problem.
+title: "Rendering: "
+labels: [bug, rendering]
+body:
+  - type: markdown
+    attributes:
+      value: Redact private logs, paths, screenshots, and personal information.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and Plasma/KWin versions
+      placeholder: Fedora 45; Plasma 6.8.3; KWin 6.8.3-2.fc45
+    validations: {required: true}
+  - type: input
+    id: gpu
+    attributes: {label: GPU and driver}
+  - type: input
+    id: session
+    attributes: {label: Wayland or X11; scaling/rotation}
+  - type: textarea
+    id: config
+    attributes: {label: Adaptive Cursor version and relevant configuration}

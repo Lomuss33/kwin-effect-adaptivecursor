@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 Lovro Music
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# This candidate is deliberately tied to the KWin build it was compiled with.
+# Update this value together with the kwin-devel/runtime package used for the
+# build; do not install a plugin built against a different KWin revision.
+%global kwin_evr 6.8.3-2.fc45
+
+Name:           kwin-effect-adaptivecursor
+Version:        0.2.3
+Release:        1%{?dist}
+Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
+License:        GPL-2.0-or-later
+Source0:        %{name}-%{version}.tar.gz
+
+BuildRequires:  cmake
+BuildRequires:  extra-cmake-modules >= 6.30
+BuildRequires:  gcc-c++
+BuildRequires:  libepoxy-devel
+BuildRequires:  kf6-kconfig-devel
+BuildRequires:  kf6-kconfigwidgets-devel
+BuildRequires:  kf6-kcoreaddons-devel
+BuildRequires:  kf6-ki18n-devel
+BuildRequires:  kf6-kcmutils-devel
+BuildRequires:  python3
+BuildRequires:  qt6-qtbase-devel >= 6.11
+BuildRequires:  kwin-devel%{?_isa} = %{kwin_evr}
+
+# KWin effect modules consume KWin's private-in-practice render ABI. Requiring
+# the exact tested host package is intentional; rebuild after a KWin update.
+Requires:       kwin%{?_isa} = %{kwin_evr}
+Requires:       kwin-common%{?_isa} = %{kwin_evr}
+Requires:       kwin-libs%{?_isa} = %{kwin_evr}
+
+%description
+Adaptive Inverting Cursor is a native KWin 6 effect that preserves cursor
+semantics, size and hotspot while rendering a local accessibility cursor. It
+supports exact RGB inversion, binary contrast correction, independent cursor
+geometry and perimeter controls, and a stabilized locally adaptive black/white
+perimeter. The effect is disabled by default and does not install a daemon,
+input hook or screen-capture process.
+
+%prep
+%autosetup -n adaptive-cursor-effect-%{version}
+
+%build
+%cmake -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DPython3_EXECUTABLE=%{__python3}
+%cmake_build
+
+%check
+%ctest --output-on-failure
+
+%install
+%cmake_install
+# These modules must be clean Qt/KWin plugins, not executables with a build
+# tree RPATH. The test also catches accidental installation outside the two
+# intended plugin directories.
+find %{buildroot}%{_qt6_plugindir}/kwin/effects -type f -name '*.so' -print | sort
+count=$(find %{buildroot}%{_qt6_plugindir}/kwin/effects -type f -name '*.so' | wc -l)
+test "$count" -eq 2
+! readelf -d %{buildroot}%{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so | grep -E 'RPATH|RUNPATH'
+! readelf -d %{buildroot}%{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so | grep -E 'RPATH|RUNPATH'
+
+%files
+%license LICENSES/GPL-2.0-or-later.txt
+%doc README.md
+%{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so
+%{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so
+
+%changelog
+* Tue Dec 01 2026 Lovro Music <lovro@example.invalid> - 0.2.3-1
+- Add Smart Contrast: exact RGB-inverted fill with locally adaptive B/W edge.
+- Reuse nearest-filtered Regional state and Schmitt hysteresis for crisp stability.
+- Append preset and perimeter values without renumbering existing configurations.
+
+* Tue Dec 01 2026 Lovro Music <lovro@example.invalid> - 0.2.2-1
+- Add the Ultimate Adaptive preset with conservative Minimal arrow geometry.
+- Add GPU-resident Automatic, Regional and Whole Cursor contrast decisions.
+- Add coherent Opposite/RGB-complement perimeters and 0-8 px fractional width.
+- Preserve v0.2.1 persisted enum values and fail closed to the native cursor.
+
+* Sun Nov 29 2026 Lovro Music <lovro@example.invalid> - 0.2.1-1
+- Correct texture orientation, rotated-output crop sizing and cursor UV mapping.
+- Preserve valid complements and minimally correct deficient contrast.
+- Filter faint shadow tails and composite logical-pixel outlines under the core.
+- Add coordinate, alpha, color and multi-mode nested regression coverage.
+
+* Sun Nov 29 2026 Lovro Music <lovro@example.invalid> - 0.2.0-1
+- Add selectable cursor modes, presets and minimum-contrast correction.
+- Keep installation disabled by default and require the exact tested KWin ABI.

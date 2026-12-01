@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Lovro Music"
+            }
+        ],
+        "Description": "Configure the Adaptive Inverting Cursor KWin effect",
+        "License": "GPL-2.0-or-later",
+        "Name": "Adaptive Inverting Cursor",
+        "ServiceTypes": [
+            "KCModule"
+        ]
+    }
+}

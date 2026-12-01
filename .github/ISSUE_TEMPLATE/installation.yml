@@ -1,0 +1,17 @@
+name: Installation or compatibility
+description: Report an install, load, or KWin compatibility issue.
+title: "Install/compatibility: "
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: Redact tokens, private paths, D-Bus addresses, and unnecessary logs.
+  - type: textarea
+    id: error
+    attributes: {label: Error or symptom, required: true}
+  - type: textarea
+    id: versions
+    attributes: {label: Distribution, architecture, Plasma/KWin/Qt versions, GPU, and session, required: true}
+  - type: input
+    id: package
+    attributes: {label: Installed Adaptive Cursor package/version}

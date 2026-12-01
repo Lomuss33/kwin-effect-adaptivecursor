@@ -1,0 +1,25 @@
+# Local build, staging and packaging output
+/build*/
+/_build/
+/_rpm-build/
+/rpmbuild*/
+/dist/
+/evidence/
+*.build*
+*.tar.gz
+*.tar.zst
+
+# Local validation output and generated images
+/visual-evidence/
+*.log
+*.trace
+
+# Python and editor state
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+
+# Local/private state
+*.swp
+.DS_Store

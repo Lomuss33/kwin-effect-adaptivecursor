@@ -1,0 +1,83 @@
+# Configuration
+
+The KConfig group is `[Effect-adaptivecursor]` in `~/.config/kwinrc`. The effect
+is enabled separately with `[Plugins] adaptivecursorEnabled=true`.
+
+## Persisted enums
+
+- `Preset`: `0` Windows Inverted, `1` Maximum Contrast, `2` Adaptive —
+  Recommended, `3` Minimal, `4` Custom, `5` Ultimate Adaptive, `6` Smart
+  Contrast (preferred).
+- `GeometryMode`: `0` Native semantic geometry, `1` Minimal canonical arrow.
+- `RenderMode`: `0` Native, `1` exact encoded RGB inversion, `2` pure adaptive
+  black/white, `3` minimum-contrast correction, `4` Hybrid inversion with
+  binary fallback.
+- `OutlineStyle`: `0` legacy Adaptive, `1` Black, `2` White, `3` Dual,
+  `4` None, `5` Opposite interior polarity, `6` exact RGB complement,
+  `7` Local Adaptive B/W.
+- `DecisionGranularity`: `0` Per Pixel, `1` Regional, `2` Whole Cursor,
+  `3` Intelligent Automatic.
+
+Values are append-only for compatibility; do not renumber them.
+
+## Numeric keys
+
+| Key | Type and range | Meaning |
+|---|---|---|
+| `OutlineWidth` | Double, 0–8, 0.25 steps | Logical perimeter thickness |
+| `MinimumContrast` | Double, 1–21 | Target used by correction/hybrid decisions |
+| `InversionStrength` | Double, 0–1 | Blend from source to encoded complement |
+| `AdaptiveThreshold` | Double, 0.10–0.90 | Linear-luminance black/white crossover |
+| `AdaptiveSoftness` | Double, 0–0.40 | Legacy adaptive perimeter softness |
+| `TransitionSoftness` | Double, 0–1 | Minimum-correction solver margin |
+| `RegionalRadius` | Double, 1–24 logical px | Regional analysis neighborhood |
+| `DecisionHysteresis` | Double, 0–0.10 | Linear-luminance Schmitt half-width |
+| `AutomaticComplexityThreshold` | Double, 0.02–0.50 | Automatic range/edge classification threshold |
+
+Exact inversion at strength 1 means encoded `#808080 → #7F7F7F`; it does not
+replace a deficient complement with black or white. Binary modes select only
+pure endpoints. Hybrid preserves the complement where it meets the target and
+otherwise selects an endpoint. Smart Contrast combines exact inversion with
+style 7; Regional grouping affects only the perimeter decision.
+
+## Recommended Compact Configuration
+
+This is a personal recommendation, not a changed package default:
+
+- Shape: Minimal
+- Interior: Exact RGB inversion
+- Perimeter: Local Adaptive Black/White
+- Thickness: 2 logical px
+- Cursor size: 22 px
+- Inversion strength: 100%
+- Regional radius: 3 logical px
+- Decision hysteresis: 0.02
+- Native fallback theme: Bibata Original Ice
+
+GUI: choose **Custom**, then set the controls above. Cursor theme and native
+cursor size are KDE input settings, separate from the effect. The terminal
+configuration equivalent is:
+
+```sh
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key Preset 4
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key GeometryMode 1
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key RenderMode 1
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key OutlineStyle 7
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key OutlineWidth 2.0
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key DecisionGranularity 1
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key RegionalRadius 3.0
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key DecisionHysteresis 0.02
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key InversionStrength 1.0
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key AdaptiveThreshold 0.18
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key AdaptiveSoftness 0.0
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key TransitionSoftness 0.0
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key MinimumContrast 4.5
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key AutomaticComplexityThreshold 0.18
+busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects reconfigureEffect s adaptivecursor
+plasma-apply-cursortheme Bibata-Original-Ice --size 22
+```
+
+`plasma-apply-cursortheme` is KDE's session-aware notification/apply utility
+for theme and size. It may report that a Plasma session restart is needed for
+the newly applied cursor theme to display correctly. Do not change the live
+configuration without user approval.

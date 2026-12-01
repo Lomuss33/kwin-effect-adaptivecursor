@@ -1,0 +1,11 @@
+<RCC>
+    <qresource prefix="/effects/adaptivecursor">
+        <file>shaders/adaptivecursor.vert</file>
+        <file>shaders/adaptivecursor.frag</file>
+        <file>shaders/analysis.vert</file>
+        <file>shaders/localstats.frag</file>
+        <file>shaders/reducestats.frag</file>
+        <file>shaders/globalstate.frag</file>
+        <file>shaders/localstate.frag</file>
+    </qresource>
+</RCC>

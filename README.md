@@ -1,0 +1,172 @@
+# Adaptive Cursor — Inverted Mouse Pointer for KDE Plasma and Wayland
+
+Adaptive Cursor is an open-source native KWin effect that dynamically inverts
+the desktop colors underneath the mouse pointer. It combines Windows-style RGB
+inversion with configurable high-contrast black-and-white perimeter rendering,
+customizable cursor geometry, and native KDE integration.
+
+It is different from a static XCursor theme: the cursor samples the already
+composited pixels below it, so the interior can invert arbitrary application
+content while the perimeter remains independently configurable.
+
+> **Early public release:** v0.2.3 is verified on Fedora 45 x86_64 with KWin
+> 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
+> distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
+
+![Adaptive Cursor logo](assets/adaptive-cursor-logo.svg)
+
+## See it
+
+![Smart Contrast offline preview](assets/smart-contrast-preview.png)
+
+*Deterministic KCM preview showing exact inversion and a locally split binary
+perimeter. This is an offline preview, not a fabricated desktop screenshot.*
+
+![Nested KWin capture](assets/nested-hybrid-gradient.png)
+
+*Real screenshot from the isolated nested-KWin validation path. It validates
+plugin discovery, GLSL composition, local background copying, and cursor
+substitution; it is not a physical-workstation acceptance claim.*
+
+A compositor-visible moving-cursor GIF and a physical workstation capture are
+not included yet: common desktop recording paths may omit or separately render
+the software cursor. Do not mistake a generated animation for compositor
+output. A real recording can be added after a manual capture with a trusted
+capture path.
+
+## Features
+
+- Exact encoded RGB inversion, including `#808080 → #7F7F7F` at full strength.
+- Pure black/white adaptive, minimum-contrast, and Hybrid rendering modes.
+- Smart Contrast: exact inverted interior plus locally adaptive black/white
+  perimeter that can intentionally split across the cursor.
+- Independent perimeter styles and 0–8 logical-pixel thickness in 0.25-pixel
+  increments.
+- Native semantic cursor behavior, logical hotspots, fractional scaling, and
+  conservative Minimal canonical-arrow geometry.
+- GPU-resident local analysis, Regional grouping, Schmitt hysteresis, localized
+  repainting, and fail-closed native-cursor recovery.
+- KDE System Settings configuration module; no daemon, input hook, root helper,
+  external screen capture, or custom KWin fork.
+
+## Quick installation
+
+For the verified Fedora RPM, first confirm the exact KWin ABI:
+
+```sh
+rpm -q kwin kwin-common kwin-libs kwin-devel
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.3-1.fc45.x86_64.rpm
+sha256sum -c SHA256SUMS
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.3-1.fc45.x86_64.rpm
+```
+
+Then open **System Settings → Workspace → Desktop Effects**, find
+**Adaptive Inverting Cursor**, configure it, and enable it. The package is
+disabled by default. Updating may require a normal logout/login because Qt/KWin
+can retain an old plugin mapping; never force-restart KWin. Full instructions:
+[INSTALL.md](INSTALL.md).
+
+## Recommended Compact Configuration
+
+This is the maintainer's compact personal recommendation, **not** a changed
+package default or a replacement for the Smart Contrast preset:
+
+- Shape: **Minimal**
+- Interior: **Exact RGB inversion**
+- Perimeter: **Local Adaptive Black/White**
+- Perimeter thickness: **2 logical px**
+- Cursor size: **22 px**
+- Inversion strength: **100%**
+- Regional radius: **3 logical px**
+- Decision hysteresis: **0.02**
+- Native fallback theme: **Bibata Original Ice**
+
+Set the effect values in its KDE configuration page. Cursor theme and native
+cursor size are separate KDE input settings; Bibata is optional and is not
+bundled. The complete GUI/terminal reference is in
+[docs/configuration.md](docs/configuration.md).
+
+## Smart Contrast preset
+
+The built-in **Smart Contrast (preferred)** preset remains intentionally
+conservative: Minimal geometry, exact inversion, Local Adaptive B/W, 1 logical
+px perimeter, Regional radius 3, and hysteresis 0.02. Regional analysis affects
+only the perimeter decision; it never replaces or weakens the exact inverted
+fill. The personal recommendation above changes only thickness and native
+cursor size.
+
+## Rendering modes
+
+- **Windows Inverted:** exact strength-adjusted encoded RGB complement.
+- **Adaptive B/W:** selects a pure black or white endpoint.
+- **Minimum Contrast:** minimally corrects a deficient candidate toward an
+  attainable endpoint.
+- **Hybrid:** preserves an adequate complement and otherwise uses a pure
+  endpoint.
+- **Smart Contrast:** Windows Inverted interior plus Local Adaptive B/W edge.
+
+Geometry, interior mode, perimeter style, thickness, cursor theme, and cursor
+size are independent settings. See [docs/configuration.md](docs/configuration.md)
+for every persisted key and enum.
+
+## Build and test
+
+The source build requires the KWin development headers matching the exact
+runtime ABI. On the verified Fedora environment:
+
+```sh
+cmake -S . -B build -G Ninja -DBUILD_TESTING=ON \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPython3_EXECUTABLE=/usr/bin/python3
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+The release validation suite contains ten tests covering geometry, source
+policy, preview rendering, shader contracts, color math, transforms, schema,
+analysis policy, and the deterministic canvas self-test. Nested compositor
+smoke testing is isolated and never targets the live session. Packaging details
+are in [packaging/kwin-effect-adaptivecursor.spec](packaging/kwin-effect-adaptivecursor.spec).
+
+## Documentation
+
+- [INSTALL.md](INSTALL.md) — verified RPM/source installation and recovery
+- [COMPATIBILITY.md](COMPATIBILITY.md) — verified, unknown, and unsupported scope
+- [docs/configuration.md](docs/configuration.md) — complete KConfig reference
+- [docs/architecture.md](docs/architecture.md) — rendering pipeline and tradeoffs
+- [docs/troubleshooting.md](docs/troubleshooting.md) — diagnosis and recovery
+- [docs/faq.md](docs/faq.md) — Windows-style inversion, Wayland, Bibata, and KWin
+- [AGENTS.md](AGENTS.md) — concise guide for maintainers and coding agents
+- [SECURITY.md](SECURITY.md) — safe issue reporting and diagnostic redaction
+
+## Limitations
+
+The verified release scope is Fedora 45 x86_64, Plasma/KWin 6.8.3,
+KWin 6.8.3-2.fc45, Qt 6.11.2, KF6 6.32.0, Wayland, OpenGL compositing, and
+RGBA8 SDR/sRGB outputs. HDR/WCG, X11, GNOME, other distributions, future KWin
+revisions, all cursor themes, hardware cursor/direct scanout behavior, and
+physical performance benchmarking are not claimed as validated.
+
+## Distribution roadmap
+
+The initial release provides the verified Fedora RPM and source RPM as GitHub
+Release assets. COPR, Arch AUR, openSUSE packages, other KDE distributions,
+and KDE Store discovery are future packaging/distribution work; no support is
+claimed until each target is independently validated.
+
+## License and attribution
+
+The project code is GPL-2.0-or-later. The test-only KDE fake-input protocol
+XML is retained under its upstream LGPL-2.1-or-later notice, and the guarded
+private fake-input helper is MIT-licensed; see [LICENSES/](LICENSES/). The
+implementation was technically informed by
+[jinliu/kwin-effect-xorcursor](https://github.com/jinliu/kwin-effect-xorcursor),
+but does not use fixed-function `GL_XOR` and does not copy its source.
+
+Bibata assets are not bundled. Install Bibata separately if desired; the effect
+works with native KDE cursor themes and does not make Bibata a dependency.
+
+## Project status
+
+v0.2.3 is an early public release of the existing working implementation. The
+focus is publication, maintainability, compatibility clarity, and user
+feedback—not speculative cursor feature development.

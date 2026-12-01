@@ -1,0 +1,2 @@
+# Release checksums are GitHub Release assets, not source-archive inputs.
+release-notes/SHA256SUMS export-ignore

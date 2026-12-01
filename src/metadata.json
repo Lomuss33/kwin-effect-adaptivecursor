@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Lovro Music"
+            }
+        ],
+        "Category": "Accessibility",
+        "Description": "Adaptive accessibility cursor with inversion, minimum-contrast correction and high-contrast outlines",
+        "EnabledByDefault": false,
+        "License": "GPL-2.0-or-later",
+        "Name": "Adaptive Inverting Cursor",
+        "Version": "0.2.3"
+    },
+    "X-KDE-ConfigModule": "kwin_adaptivecursor_config"
+}

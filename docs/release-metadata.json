@@ -1,0 +1,31 @@
+{
+  "project": "Adaptive Cursor",
+  "repository": "https://github.com/Lomuss33/kwin-effect-adaptivecursor",
+  "package": "kwin-effect-adaptivecursor",
+  "pluginId": "adaptivecursor",
+  "version": "0.2.3",
+  "license": "GPL-2.0-or-later",
+  "platforms": ["KDE Plasma 6", "KWin 6", "Wayland", "OpenGL compositing"],
+  "verifiedCompatibility": {
+    "distribution": "Fedora 45",
+    "architecture": "x86_64",
+    "kwin": "6.8.3-2.fc45",
+    "qt": "6.11.2",
+    "kf6": "6.32.0",
+    "colorScope": "RGBA8 SDR/sRGB"
+  },
+  "renderingCapabilities": ["exact RGB inversion", "adaptive black/white", "hybrid", "local adaptive black/white perimeter", "Minimal/native geometry"],
+  "documentation": {
+    "installation": "INSTALL.md",
+    "configuration": "docs/configuration.md",
+    "architecture": "docs/architecture.md",
+    "compatibility": "COMPATIBILITY.md",
+    "faq": "docs/faq.md"
+  },
+  "knownLimitations": ["Exact KWin ABI dependency", "HDR/WCG not validated", "X11 not validated", "GNOME unsupported", "No physical benchmark claim"],
+  "releaseArtifacts": {
+    "binary": "kwin-effect-adaptivecursor-0.2.3-1.fc45.x86_64.rpm",
+    "source": "kwin-effect-adaptivecursor-0.2.3-1.fc45.src.rpm",
+    "checksums": "SHA256SUMS"
+  }
+}

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Lovro Music -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile arg="true"/>
+    <group name="Effect-adaptivecursor">
+        <!-- Persisted ABI: 0 Native, 1 Windows inversion,
+             2 adaptive black/white, 3 inversion with minimum contrast,
+             4 hybrid adaptive inversion. -->
+        <entry name="RenderMode" type="UInt">
+            <default>4</default>
+            <min>0</min>
+            <max>4</max>
+        </entry>
+
+        <!-- Persisted ABI: 0 Windows Inverted, 1 Maximum Contrast,
+             2 Adaptive Recommended, 3 Minimal, 4 Custom,
+             5 Ultimate Adaptive, 6 Smart Contrast. Custom remains index 4. -->
+        <entry name="Preset" type="UInt">
+            <default>2</default>
+            <min>0</min>
+            <max>6</max>
+        </entry>
+
+        <!-- Cursor shape geometry, independent from color and perimeter:
+             0 Native/backward-compatible, 1 Minimal canonical arrow. -->
+        <entry name="GeometryMode" type="UInt">
+            <default>0</default>
+            <min>0</min>
+            <max>1</max>
+        </entry>
+
+        <!-- Persisted ABI: 0 legacy Adaptive, 1 Black, 2 White, 3 Dual,
+             4 None, 5 Opposite, 6 RGB Complement, 7 Local Adaptive B/W.
+             The storage key retains its v0.2.1 name even though the UI calls
+             this component the perimeter. -->
+        <entry name="OutlineStyle" type="UInt">
+            <default>0</default>
+            <min>0</min>
+            <max>7</max>
+        </entry>
+        <entry name="OutlineWidth" type="Double">
+            <default>1.00</default>
+            <min>0.00</min>
+            <max>8.00</max>
+        </entry>
+
+        <!-- Background decision granularity: 0 Per Pixel, 1 Regional,
+             2 Whole Cursor, 3 Intelligent Automatic. Per Pixel is the
+             missing-key default so upgrading preserves v0.2.1 behavior. -->
+        <entry name="DecisionGranularity" type="UInt">
+            <default>0</default>
+            <min>0</min>
+            <max>3</max>
+        </entry>
+        <entry name="RegionalRadius" type="Double">
+            <default>6.00</default>
+            <min>1.00</min>
+            <max>24.00</max>
+        </entry>
+        <!-- Half-width of the hard black/white Schmitt trigger in linear
+             luminance. Zero preserves legacy missing-key behavior. -->
+        <entry name="DecisionHysteresis" type="Double">
+            <default>0.00</default>
+            <min>0.00</min>
+            <max>0.10</max>
+        </entry>
+        <!-- Dimensionless range/edge threshold used only by Automatic. -->
+        <entry name="AutomaticComplexityThreshold" type="Double">
+            <default>0.18</default>
+            <min>0.02</min>
+            <max>0.50</max>
+        </entry>
+
+        <!-- Retained as an advanced adaptive/perimeter tuning control. -->
+        <entry name="AdaptiveThreshold" type="Double">
+            <default>0.18</default>
+            <min>0.10</min>
+            <max>0.90</max>
+        </entry>
+        <entry name="AdaptiveSoftness" type="Double">
+            <default>0.08</default>
+            <min>0.00</min>
+            <max>0.40</max>
+        </entry>
+        <!-- WCAG-style contrast ratio, bounded by the physical RGB endpoints. -->
+        <entry name="MinimumContrast" type="Double">
+            <default>4.50</default>
+            <min>1.00</min>
+            <max>21.00</max>
+        </entry>
+        <entry name="TransitionSoftness" type="Double">
+            <default>0.15</default>
+            <min>0.00</min>
+            <max>1.00</max>
+        </entry>
+        <entry name="InversionStrength" type="Double">
+            <default>1.00</default>
+            <min>0.00</min>
+            <max>1.00</max>
+        </entry>
+    </group>
+</kcfg>
