@@ -13,44 +13,38 @@ content while the perimeter remains independently configurable.
 > 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
-## Visual showcase
+## See it in context
 
-The following are deterministic **illustrations**, generated from the Minimal
-arrow geometry in `src/cursorgeometry.cpp` and the Smart Contrast rules in
-`src/shaders/adaptivecursor.frag`. Each equal-sized tile contains exactly one
-centered cursor. The cursor is enlarged proportionally from the recommended
-22 px size, with a 2 logical px perimeter.
+![Adaptive Cursor concept illustration: a centered pointer with an inverted fill and contrasting black and white edge over light, dark, colorful, and textured surfaces. Not a live desktop capture.](assets/adaptive-cursor-hero.svg)
 
-![Adaptive Cursor illustration grid: exact RGB inversion and local black/white perimeter across black, white, gray, primary and secondary colors, gradients, checkerboards, fine dots, split light/dark fields, and interface-like backgrounds](assets/adaptive-cursor-showcase.svg)
+*The pointer adapts as it crosses different content: the fill reverses the
+underlying color, while the perimeter uses high-contrast black and white.*
 
-*Illustration only—not a compositor screenshot. Solid tiles show exact encoded
-RGB complements; patterned tiles show the same complement and local binary
-perimeter decision over each field.*
+### Test surfaces
 
-### Perimeter thickness
+![Adaptive Cursor illustration grid showing the same centered pointer over sixteen solid, gradient, patterned, and interface-like backgrounds](assets/adaptive-cursor-showcase.svg)
 
-![Adaptive Cursor perimeter thickness illustration showing the same centered cursor at zero, one, two, and four logical pixels](assets/adaptive-cursor-thickness.svg)
+*Each tile contains one centered cursor at the same scale. Solid colors show the
+encoded RGB complement; patterned tiles show the locally chosen binary edge.*
 
-*Illustration order: 0, 1, 2, and 4 logical px. The perimeter remains
-independent from the exact inverted interior.*
+### Compare settings
 
-### Rendering modes
+| Perimeter | Render modes |
+|:--|:--|
+| ![Perimeter thickness preview at 0, 1, 2, and 4 logical pixels](assets/adaptive-cursor-thickness.svg) | ![Rendering-mode preview comparing native, inversion, adaptive black and white, minimum contrast, hybrid, and Smart Contrast](assets/adaptive-cursor-modes.svg) |
 
-![Adaptive Cursor rendering-mode illustration comparing native, exact inversion, adaptive black and white, minimum contrast, Hybrid, and Smart Contrast](assets/adaptive-cursor-modes.svg)
+*These assets are deterministic illustrations generated from the project’s
+geometry and rendering rules, not screenshots of a running compositor.*
 
-*Illustration order: Native baseline, Windows inversion, Adaptive B/W, Minimum
-Contrast, Hybrid, and Smart Contrast. These assets are generated SVGs, not
-captured desktop output.*
-
-Regenerate every visual reproducibly with the Python standard-library script:
+Regenerate the visual assets with the Python standard-library script:
 
 ```sh
 python3 tools/generate_showcase.py --output-dir assets
 ```
 
-A compositor-visible moving-cursor GIF is intentionally not fabricated: common
-recording paths may omit or separately render a software cursor. A real
-workstation recording can be added later with a trusted capture path.
+A compositor-visible moving-cursor GIF is intentionally not fabricated:
+common recording paths may omit or separately render a software cursor. A real
+workstation capture can be added later with a trusted capture path.
 
 ## Features
 
