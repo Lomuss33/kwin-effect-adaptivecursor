@@ -15,10 +15,10 @@ content while the perimeter remains independently configurable.
 
 ## See it in context
 
-![Adaptive Cursor concept illustration: a centered pointer with an inverted fill and contrasting black and white edge over light, dark, colorful, and textured surfaces. Not a live desktop capture.](assets/adaptive-cursor-hero.svg)
+![Adaptive Cursor concept illustration: a centered pointer crossing light, dark, colorful, and textured surfaces, with an inverted fill and black-to-white adaptive perimeter. Colors are stylized; this is not a desktop capture.](assets/adaptive-cursor-hero.svg)
 
-*The pointer adapts as it crosses different content: the fill reverses the
-underlying color, while the perimeter uses high-contrast black and white.*
+*Concept illustration; colors are stylized, not a pixel-level render. The test
+surfaces below show the deterministic color and perimeter comparisons.*
 
 ### Test surfaces
 
