@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="620" viewBox="0 0 1280 620" role="img" aria-labelledby="title desc">
+  <title id="title">Adaptive Cursor: one pointer across changing backgrounds</title>
+  <desc id="desc">A clean product illustration. A large cursor is centered across four contrasting desktop surfaces. Its fill reverses the colors beneath it and its black and white perimeter stays visible. This is an illustration, not a live desktop capture.</desc>
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8c56b"/><stop offset="1" stop-color="#ef6c91"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#58d5c6"/><stop offset="1" stop-color="#4686ff"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"/>
+    </pattern>
+    <clipPath id="screen">
+      <rect x="548" y="106" width="674" height="408" rx="24"/>
+    </clipPath>
+    <clipPath id="pointer">
+      <path d="M0 0V174L43 132L76 202L106 188L73 119L139 119Z"/>
+    </clipPath>
+    <filter id="shadow" x="-40%" y="-30%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="620" rx="28" fill="#0b1020"/>
+  <circle cx="112" cy="104" r="44" fill="#ffffff" opacity=".045"/>
+  <circle cx="1160" cy="536" r="100" fill="#5887ff" opacity=".07"/>
+
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif">
+    <rect x="64" y="62" width="205" height="32" rx="16" fill="#1c2740"/>
+    <circle cx="82" cy="78" r="5" fill="#75e4c6"/>
+    <text x="96" y="83" fill="#c4d2ec" font-size="12" font-weight="650" letter-spacing="1.2">KWIN EFFECT · WAYLAND</text>
+    <text x="64" y="169" fill="#f7f8fc" font-size="43" font-weight="730" letter-spacing="-1.7">See your cursor.</text>
+    <text x="64" y="220" fill="#f7f8fc" font-size="43" font-weight="730" letter-spacing="-1.7">On every surface.</text>
+    <text x="66" y="267" fill="#aebbd2" font-size="17">Adaptive Cursor reverses the pixels under</text>
+    <text x="66" y="293" fill="#aebbd2" font-size="17">the pointer and chooses a crisp black or</text>
+    <text x="66" y="319" fill="#aebbd2" font-size="17">white edge for local contrast.</text>
+    <g transform="translate(66 371)">
+      <rect width="202" height="42" rx="12" fill="#151e32" stroke="#2b3850"/>
+      <circle cx="22" cy="21" r="6" fill="#75e4c6"/>
+      <text x="38" y="26" fill="#e1e9f7" font-size="13" font-weight="600">Exact color inversion</text>
+    </g>
+    <g transform="translate(66 426)">
+      <rect width="202" height="42" rx="12" fill="#151e32" stroke="#2b3850"/>
+      <circle cx="22" cy="21" r="6" fill="#ffffff"/>
+      <text x="38" y="26" fill="#e1e9f7" font-size="13" font-weight="600">Adaptive B/W perimeter</text>
+    </g>
+    <text x="66" y="545" fill="#8290a8" font-size="12" letter-spacing=".35">Concept illustration · not a live desktop capture</text>
+  </g>
+
+  <g clip-path="url(#screen)">
+    <rect x="548" y="106" width="337" height="204" fill="#f2f0e9"/>
+    <rect x="885" y="106" width="337" height="204" fill="#171c2b"/>
+    <rect x="548" y="310" width="337" height="204" fill="url(#cool)"/>
+    <rect x="885" y="310" width="337" height="204" fill="url(#warm)"/>
+    <rect x="885" y="310" width="337" height="204" fill="url(#grid)"/>
+    <path d="M885 106V514M548 310H1222" stroke="#0b1020" stroke-opacity=".22" stroke-width="2"/>
+    <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="650" letter-spacing=".8">
+      <text x="575" y="143" fill="#677080">LIGHT UI</text>
+      <text x="912" y="143" fill="#aab5cb">DARK UI</text>
+      <text x="575" y="486" fill="#123d49">COLOR</text>
+      <text x="912" y="486" fill="#523141">TEXTURE</text>
+    </g>
+  </g>
+  <rect x="548" y="106" width="674" height="408" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+
+  <g transform="translate(815 213)" clip-path="url(#pointer)" filter="url(#shadow)">
+    <rect x="0" y="0" width="70" height="100" fill="#090b10"/>
+    <rect x="70" y="0" width="80" height="100" fill="#e8e4d8"/>
+    <rect x="0" y="100" width="70" height="110" fill="#a72739"/>
+    <rect x="70" y="100" width="80" height="110" fill="#2045b8"/>
+  </g>
+  <path d="M815 213V387L858 345L891 415L921 401L888 332L954 332Z" fill="none" stroke="#05070c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M815 213V387L858 345L891 415L921 401L888 332L954 332Z" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif">
+    <rect x="548" y="544" width="674" height="38" rx="12" fill="#121a2a" stroke="#26334a"/>
+    <circle cx="574" cy="563" r="4" fill="#75e4c6"/>
+    <text x="588" y="568" fill="#b9c6dc" font-size="12">INVERTED FILL</text>
+    <path d="M737 554v18" stroke="#334159"/>
+    <circle cx="761" cy="563" r="4" fill="#ffffff"/>
+    <text x="775" y="568" fill="#b9c6dc" font-size="12">LOCAL CONTRAST EDGE</text>
+    <path d="M968 554v18" stroke="#334159"/>
+    <text x="990" y="568" fill="#8290a8" font-size="12">4 TEST SURFACES</text>
+  </g>
+</svg>
