@@ -11,7 +11,7 @@ It is different from a static XCursor theme: the cursor samples the already
 composited pixels below it, so the interior can invert arbitrary application
 content while the perimeter remains independently configurable.
 
-> **Early public release:** v0.2.5 is verified on Fedora 45 x86_64 with KWin
+> **Verified release:** v0.2.6 is verified on Fedora 45 x86_64 with KWin
 > 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
@@ -54,12 +54,15 @@ A compositor-visible moving-cursor GIF is intentionally not fabricated: common
 recording paths may omit or separately render a software cursor. A real
 workstation recording can be added later with a trusted capture path.
 
-### KDE System Settings control center
+### Adaptive Cursor Studio app & System Settings control center
+
+![Adaptive Cursor Studio standalone desktop app in Studio Dark theme showing the Live Interactive Stage, 6x Tip Loupe, real-time WCAG Contrast Scope, custom-painted ProfileCards, and live appearance controls](assets/studio-app.png)
+
+*Standalone desktop app (`adaptivecursor-settings` v0.2.6, Studio Dark theme offscreen render) with live apply, 6× hotspot pixel loupe, and WCAG contrast transfer scope.*
 
 ![Adaptive Cursor configuration module inside KDE System Settings Desktop Effects showing quick presets, the interactive draggable preview, five primary controls, the separate KDE cursor theme button, and collapsed Advanced settings](assets/kcm-control-center.png)
 
-*Real KDE Plasma 6 System Settings screenshot of the v0.2.4 configuration
-module (`kwin_adaptivecursor_config`) on Fedora 45.*
+*Real KDE Plasma 6 System Settings screenshot of the integrated KCM module (`kwin_adaptivecursor_config`) on Fedora 45.*
 
 ## Features
 
@@ -73,8 +76,7 @@ module (`kwin_adaptivecursor_config`) on Fedora 45.*
   conservative Minimal canonical-arrow geometry.
 - GPU-resident local analysis, Regional grouping, Schmitt hysteresis, localized
   repainting, and fail-closed native-cursor recovery.
-- KDE System Settings configuration module; no daemon, input hook, root helper,
-  external screen capture, or custom KWin fork.
+- Standalone **Adaptive Cursor Studio** desktop app (`adaptivecursor-settings`) with live KWin sync (`Live Apply`), `6×` hotspot pixel loupe, live log-scale WCAG contrast transfer curve, GPU pipeline inspector, and `kwinrc` snippet exporter, plus the embedded KDE System Settings KCM (`kwin_adaptivecursor_config`) — no daemon, input hook, root helper, external screen capture, or custom KWin fork.
 
 ## Quick installation
 
@@ -82,9 +84,9 @@ For the verified Fedora RPM, first confirm the exact KWin ABI:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.5-1.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.5-1.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
 ```
 
 Then open **Adaptive Cursor** directly from the KDE Application Launcher /
@@ -153,11 +155,12 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The validation suite contains eleven tests covering appstream metadata,
+The validation suite contains twelve tests covering appstream metadata,
 geometry, source policy, interactive preview rendering, KCM controls/presets,
-shader contracts, color math, transforms, schema, analysis policy, and the
-deterministic canvas self-test. Nested compositor smoke testing is isolated and
-never targets the live session. Packaging details are in
+the standalone Studio settings app, shader contracts, color math, transforms,
+schema, analysis policy, and the deterministic canvas self-test. Nested
+compositor smoke testing is isolated and never targets the live session.
+Packaging details are in
 [packaging/kwin-effect-adaptivecursor.spec](packaging/kwin-effect-adaptivecursor.spec).
 
 ## Documentation

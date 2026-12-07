@@ -8,7 +8,7 @@
 
 Name:           kwin-effect-adaptivecursor
 Version:        0.2.6
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
@@ -75,6 +75,9 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.6-5
+- Persist Studio theme mode preference across launches, eliminate Tab 2 vertical scrollbar, and update v0.2.6 documentation/screenshots.
+
 * Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.6-4
 - Tune initial Studio window sizing (980x670, screen-bounded), remove duplicated actions/labels, reorder sample pills and presets cleanly, add contextual enablement, and make telemetry widgets palette-aware.
 

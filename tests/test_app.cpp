@@ -122,6 +122,15 @@ private Q_SLOTS:
         QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::DaylightTheme);
         themeBtn->click();
         QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::SystemTheme);
+        themeBtn->click();
+        QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::StudioDarkTheme);
+
+        // Theme preference persists independently in adaptivecursorrc.
+        {
+            AdaptiveCursorApp::SettingsWindow reopened;
+            QCOMPARE(reopened.themeMode(), AdaptiveCursorApp::SettingsWindow::StudioDarkTheme);
+        }
+        window.setThemeMode(AdaptiveCursorApp::SettingsWindow::SystemTheme);
 
         tabPresets->click();
         QCOMPARE(stack->currentIndex(), 0);

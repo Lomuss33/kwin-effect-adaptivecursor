@@ -2,15 +2,15 @@
 
 ## Verified Fedora RPM
 
-The published v0.2.5 RPM is a Fedora 45 x86_64 build for exactly:
+The published v0.2.6 RPM is a Fedora 45 x86_64 build for exactly:
 `kwin`, `kwin-common`, `kwin-libs`, and `kwin-devel` `6.8.3-2.fc45`.
 Verify those packages before installing:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.5-1.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.5-1.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
 ```
 
 The local RPM is unsigned; the SHA-256 checksum and RPM payload/header

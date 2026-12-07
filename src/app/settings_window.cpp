@@ -204,7 +204,18 @@ SettingsWindow::SettingsWindow(QWidget *parent)
 
     buildUi();
     setupShortcuts();
-    applyPaletteStyling();
+
+    {
+        auto appCfg = KSharedConfig::openConfig(QStringLiteral("adaptivecursorrc"));
+        const KConfigGroup winGroup(appCfg, QStringLiteral("Window"));
+        const int savedTheme = std::clamp(winGroup.readEntry("ThemeMode", int(SystemTheme)), 0, 2);
+        if (savedTheme != int(SystemTheme)) {
+            setThemeMode(ThemeMode(savedTheme));
+        } else {
+            applyPaletteStyling();
+        }
+    }
+
     loadFromDisk();
     refreshCompositorStatus();
 }
@@ -219,6 +230,12 @@ SettingsWindow::ThemeMode SettingsWindow::themeMode() const
 void SettingsWindow::setThemeMode(ThemeMode mode)
 {
     m_themeMode = mode;
+    {
+        auto appCfg = KSharedConfig::openConfig(QStringLiteral("adaptivecursorrc"));
+        KConfigGroup winGroup(appCfg, QStringLiteral("Window"));
+        winGroup.writeEntry("ThemeMode", int(mode));
+        appCfg->sync();
+    }
     QPalette targetPal = m_systemPalette;
     switch (mode) {
     case StudioDarkTheme:
@@ -1001,14 +1018,14 @@ QWidget *SettingsWindow::buildSystemPage()
 
     auto *page = new QWidget(scroll);
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 4, 0);
-    layout->setSpacing(9);
+    layout->setContentsMargins(0, 0, 2, 0);
+    layout->setSpacing(8);
 
     // Card 1: KWin Compositor & KDE Cursor Theme
     auto *kwinCard = makeCardFrame(QStringLiteral("kwinSystemCard"), page);
     auto *kwinLayout = new QVBoxLayout(kwinCard);
-    kwinLayout->setContentsMargins(14, 10, 14, 10);
-    kwinLayout->setSpacing(8);
+    kwinLayout->setContentsMargins(12, 9, 12, 9);
+    kwinLayout->setSpacing(7);
     kwinLayout->addWidget(makeSectionHeading(i18n("KWin Compositor & KDE Cursor Theme"), kwinCard));
 
     auto *infoForm = new QFormLayout();
@@ -1021,11 +1038,12 @@ QWidget *SettingsWindow::buildSystemPage()
     m_sysLoadedValue = new QLabel(kwinCard);
     m_sysLoadedValue->setWordWrap(true);
     m_sysLoadedValue->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    const QString fullConfigPath = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+        + QStringLiteral("/kwinrc");
     m_sysConfigPathValue = new QLabel(
-        QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-            + QStringLiteral("/kwinrc"),
+        fontMetrics().elidedText(fullConfigPath, Qt::ElideMiddle, 320),
         kwinCard);
-    m_sysConfigPathValue->setWordWrap(true);
+    m_sysConfigPathValue->setToolTip(fullConfigPath);
     m_sysConfigPathValue->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_sysConfigPathValue->setTextInteractionFlags(Qt::TextSelectableByMouse);
     infoForm->addRow(i18n("OpenGL support:"), m_sysSupportValue);
@@ -1075,8 +1093,8 @@ QWidget *SettingsWindow::buildSystemPage()
     // Card 2: Active GPU Render Pipeline
     auto *pipelineCard = makeCardFrame(QStringLiteral("pipelineCard"), page);
     auto *pipelineLayout = new QVBoxLayout(pipelineCard);
-    pipelineLayout->setContentsMargins(14, 10, 14, 10);
-    pipelineLayout->setSpacing(6);
+    pipelineLayout->setContentsMargins(12, 9, 12, 9);
+    pipelineLayout->setSpacing(5);
     pipelineLayout->addWidget(makeSectionHeading(i18n("Active GPU Shader Pipeline"), pipelineCard));
 
     m_pipelineFlowLabel = new QLabel(pipelineCard);
@@ -1098,8 +1116,8 @@ QWidget *SettingsWindow::buildSystemPage()
     // Card 3: Live kwinrc INI Export
     auto *iniCard = makeCardFrame(QStringLiteral("iniExportCard"), page);
     auto *iniLayout = new QVBoxLayout(iniCard);
-    iniLayout->setContentsMargins(14, 10, 14, 10);
-    iniLayout->setSpacing(6);
+    iniLayout->setContentsMargins(12, 9, 12, 9);
+    iniLayout->setSpacing(5);
 
     auto *iniTop = new QHBoxLayout();
     iniTop->addWidget(makeSectionHeading(i18n("Live kwinrc Snippet"), iniCard));
@@ -1114,7 +1132,8 @@ QWidget *SettingsWindow::buildSystemPage()
     m_iniExportEdit->setObjectName(QStringLiteral("iniExportEdit"));
     m_iniExportEdit->setReadOnly(true);
     m_iniExportEdit->setFont(monoFont);
-    m_iniExportEdit->setMinimumHeight(92);
+    m_iniExportEdit->setMinimumHeight(56);
+    m_iniExportEdit->setMaximumHeight(116);
     iniLayout->addWidget(m_iniExportEdit, 1);
     layout->addWidget(iniCard, 1);
 
@@ -1128,9 +1147,9 @@ void SettingsWindow::applyPaletteStyling()
         const QColor fg = palette().color(QPalette::WindowText);
         const QColor bg = palette().color(QPalette::AlternateBase);
         return QColor::fromRgbF(
-                   fg.redF() * 0.70 + bg.redF() * 0.30,
-                   fg.greenF() * 0.70 + bg.greenF() * 0.30,
-                   fg.blueF() * 0.70 + bg.blueF() * 0.30)
+                   fg.redF() * 0.70f + bg.redF() * 0.30f,
+                   fg.greenF() * 0.70f + bg.greenF() * 0.30f,
+                   fg.blueF() * 0.70f + bg.blueF() * 0.30f)
             .name();
     }();
 
