@@ -34,6 +34,7 @@
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QShortcut>
 #include <QSignalBlocker>
@@ -183,8 +184,16 @@ SettingsWindow::SettingsWindow(QWidget *parent)
     if (!icon.isNull()) {
         setWindowIcon(icon);
     }
-    setMinimumSize(900, 620);
-    resize(1160, 740);
+    setMinimumSize(880, 590);
+    QSize initialSize(980, 670);
+    if (const QScreen *screen = QGuiApplication::primaryScreen()) {
+        const QRect avail = screen->availableGeometry();
+        if (avail.width() >= 920 && avail.height() >= 620) {
+            initialSize.setWidth(std::min(initialSize.width(), int(avail.width() * 0.90)));
+            initialSize.setHeight(std::min(initialSize.height(), int(avail.height() * 0.90)));
+        }
+    }
+    resize(initialSize);
 
     m_liveApplyTimer = new QTimer(this);
     m_liveApplyTimer->setSingleShot(true);
@@ -282,8 +291,8 @@ void SettingsWindow::buildUi()
 
     auto *bodyWidget = new QWidget(central);
     auto *bodyLayout = new QHBoxLayout(bodyWidget);
-    bodyLayout->setContentsMargins(16, 14, 16, 16);
-    bodyLayout->setSpacing(14);
+    bodyLayout->setContentsMargins(14, 12, 14, 14);
+    bodyLayout->setSpacing(12);
 
     bodyLayout->addWidget(buildPreviewStageColumn(), 5);
     bodyLayout->addWidget(buildControlsColumn(), 6);
@@ -317,13 +326,11 @@ QWidget *SettingsWindow::buildHeaderBar()
     tf.setBold(true);
     tf.setPointSizeF(tf.pointSizeF() + 2.5);
     titleLabel->setFont(tf);
-    auto *subLabel = makeMutedHint(i18n("Real-time per-pixel contrast studio for KDE Plasma Wayland"), bar);
+    auto *subLabel = makeMutedHint(i18n("Live per-pixel contrast studio"), bar);
     subLabel->setWordWrap(false);
     titleCol->addWidget(titleLabel);
     titleCol->addWidget(subLabel);
     layout->addLayout(titleCol);
-
-    layout->addStretch(1);
 
     m_kwinStatusPill = new QLabel(bar);
     m_kwinStatusPill->setObjectName(QStringLiteral("kwinStatusPill"));
@@ -336,22 +343,24 @@ QWidget *SettingsWindow::buildHeaderBar()
     connect(m_enableEffectButton, &QPushButton::clicked, this, &SettingsWindow::enableEffectInKwin);
     layout->addWidget(m_enableEffectButton);
 
+    layout->addStretch(1);
+
     m_themeModeButton = new QPushButton(i18n("Theme: Auto"), bar);
     m_themeModeButton->setObjectName(QStringLiteral("themeModeButton"));
-    m_themeModeButton->setToolTip(i18n("Cycle window theme between System Auto, Studio Dark, and Daylight."));
+    m_themeModeButton->setToolTip(i18n("Cycle window theme between System Auto, Studio Dark, and Daylight (Ctrl+T)."));
     connect(m_themeModeButton, &QPushButton::clicked, this, [this]() {
         setThemeMode(ThemeMode((int(m_themeMode) + 1) % 3));
     });
     layout->addWidget(m_themeModeButton);
 
-    m_liveApplyButton = new QPushButton(i18n("Live Apply: On"), bar);
+    m_liveApplyButton = new QPushButton(i18n("Live: On"), bar);
     m_liveApplyButton->setObjectName(QStringLiteral("liveApplyButton"));
     m_liveApplyButton->setCheckable(true);
     m_liveApplyButton->setChecked(true);
     m_liveApplyButton->setToolTip(i18n("Automatically save changes and reconfigure the active KWin effect as you edit."));
     connect(m_liveApplyButton, &QPushButton::toggled, this, [this](bool enabled) {
         m_liveApply = enabled;
-        m_liveApplyButton->setText(enabled ? i18n("Live Apply: On") : i18n("Live Apply: Off"));
+        m_liveApplyButton->setText(enabled ? i18n("Live: On") : i18n("Live: Off"));
         if (enabled && hasUnsavedChanges()) {
             saveAndApply();
         }
@@ -361,27 +370,17 @@ QWidget *SettingsWindow::buildHeaderBar()
 
     m_revertButton = new QPushButton(i18n("Revert"), bar);
     m_revertButton->setObjectName(QStringLiteral("revertButton"));
-    m_revertButton->setToolTip(i18n("Discard unapplied edits and reload saved settings."));
+    m_revertButton->setToolTip(i18n("Discard unapplied edits and reload saved settings (Ctrl+Z)."));
     connect(m_revertButton, &QPushButton::clicked, this, &SettingsWindow::revertChanges);
     layout->addWidget(m_revertButton);
 
-    m_defaultsButton = new QPushButton(i18n("Defaults"), bar);
-    m_defaultsButton->setObjectName(QStringLiteral("defaultsButton"));
-    m_defaultsButton->setToolTip(i18n("Reset all controls to the factory default preset (Adaptive — Recommended)."));
-    connect(m_defaultsButton, &QPushButton::clicked, this, &SettingsWindow::restoreDefaults);
-    layout->addWidget(m_defaultsButton);
-
-    m_applyButton = new QPushButton(i18n("Apply"), bar);
+    m_applyButton = new QPushButton(i18n("✓ Synced"), bar);
     m_applyButton->setObjectName(QStringLiteral("applyButton"));
+    m_applyButton->setMinimumWidth(86);
     m_applyButton->setProperty("primaryAction", true);
+    m_applyButton->setToolTip(i18n("Save configuration and reconfigure KWin immediately (Ctrl+S)."));
     connect(m_applyButton, &QPushButton::clicked, this, &SettingsWindow::saveAndApply);
     layout->addWidget(m_applyButton);
-
-    m_syncStatusLabel = new QLabel(bar);
-    m_syncStatusLabel->setObjectName(QStringLiteral("syncStatusLabel"));
-    m_syncStatusLabel->setMinimumWidth(82);
-    m_syncStatusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    layout->addWidget(m_syncStatusLabel);
 
     return bar;
 }
@@ -389,14 +388,14 @@ QWidget *SettingsWindow::buildHeaderBar()
 QWidget *SettingsWindow::buildPreviewStageColumn()
 {
     auto *col = new QWidget(this);
-    col->setMinimumWidth(465);
+    col->setMinimumWidth(405);
     auto *colLayout = new QVBoxLayout(col);
     colLayout->setContentsMargins(0, 0, 0, 0);
-    colLayout->setSpacing(10);
+    colLayout->setSpacing(0);
 
     auto *stageCard = makeCardFrame(QStringLiteral("stageCard"), col);
     auto *stageLayout = new QVBoxLayout(stageCard);
-    stageLayout->setContentsMargins(14, 12, 14, 12);
+    stageLayout->setContentsMargins(12, 10, 12, 12);
     stageLayout->setSpacing(8);
 
     auto *stageTop = new QHBoxLayout();
@@ -411,11 +410,11 @@ QWidget *SettingsWindow::buildPreviewStageColumn()
     m_preview = new AdaptiveCursorPreview(stageCard);
     m_preview->setObjectName(QStringLiteral("appearancePreview"));
     m_preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    m_preview->setMinimumHeight(230);
+    m_preview->setMinimumHeight(215);
     stageLayout->addWidget(m_preview, 1);
 
     auto *telemetryDock = new QHBoxLayout();
-    telemetryDock->setSpacing(10);
+    telemetryDock->setSpacing(8);
     m_pixelLoupe = new PixelLoupeWidget(stageCard);
     m_pixelLoupe->setObjectName(QStringLiteral("pixelLoupeWidget"));
     m_contrastScope = new ContrastScopeWidget(stageCard);
@@ -430,34 +429,7 @@ QWidget *SettingsWindow::buildPreviewStageColumn()
                 m_contrastScope->setTelemetry(t);
             });
 
-    m_stageSummaryLabel = makeMutedHint(QString(), stageCard);
-    m_stageSummaryLabel->setObjectName(QStringLiteral("stageSummaryLabel"));
-    stageLayout->addWidget(m_stageSummaryLabel);
-
     colLayout->addWidget(stageCard, 1);
-
-    auto *actionsCard = makeCardFrame(QStringLiteral("stageActionsCard"), col);
-    auto *actionsLayout = new QHBoxLayout(actionsCard);
-    actionsLayout->setContentsMargins(12, 10, 12, 10);
-    actionsLayout->setSpacing(8);
-
-    m_quickRestoreNativeButton = new QPushButton(i18n("Restore Native Pointer"), actionsCard);
-    m_quickRestoreNativeButton->setObjectName(QStringLiteral("quickRestoreNativeButton"));
-    m_quickRestoreNativeButton->setToolTip(i18n("Switch immediately to standard Plasma cursor pass-through."));
-    connect(m_quickRestoreNativeButton, &QPushButton::clicked, this, [this]() {
-        m_state = nativePassthroughState();
-        applyStateToWidgets(m_state);
-        commitPendingChange();
-    });
-    actionsLayout->addWidget(m_quickRestoreNativeButton, 1);
-
-    m_stageThemeButton = new QPushButton(i18n("KDE Cursor Theme…"), actionsCard);
-    m_stageThemeButton->setObjectName(QStringLiteral("stageThemeButton"));
-    m_stageThemeButton->setToolTip(i18n("Open KDE System Settings to change cursor theme and pointer size."));
-    connect(m_stageThemeButton, &QPushButton::clicked, this, &SettingsWindow::openCursorThemeSettings);
-    actionsLayout->addWidget(m_stageThemeButton, 1);
-
-    colLayout->addWidget(actionsCard);
     return col;
 }
 
@@ -494,7 +466,7 @@ QWidget *SettingsWindow::buildControlsColumn()
 
     m_tabPresetsButton = makeTab(QStringLiteral("tabPresetsButton"), i18n("Presets && Style"), 0);
     m_tabTuningButton = makeTab(QStringLiteral("tabTuningButton"), i18n("Fine Tuning"), 1);
-    m_tabSystemButton = makeTab(QStringLiteral("tabSystemButton"), i18n("Compositor && System"), 2);
+    m_tabSystemButton = makeTab(QStringLiteral("tabSystemButton"), i18n("System && Pipeline"), 2);
     m_tabPresetsButton->setChecked(true);
 
     tabRow->addWidget(m_tabContainer);
@@ -525,16 +497,48 @@ QWidget *SettingsWindow::buildPresetsPage()
     layout->setContentsMargins(0, 0, 4, 0);
     layout->setSpacing(9);
 
-    // Card 1: Visual Quick Profiles
+    // Card 1: Visual Quick Profiles + Named Preset Selector + Reset
     auto *profilesCard = makeCardFrame(QStringLiteral("profilesCard"), page);
     auto *profilesLayout = new QVBoxLayout(profilesCard);
-    profilesLayout->setContentsMargins(14, 12, 14, 12);
-    profilesLayout->setSpacing(10);
-    profilesLayout->addWidget(makeSectionHeading(i18n("Quick Profiles"), profilesCard));
+    profilesLayout->setContentsMargins(14, 11, 14, 12);
+    profilesLayout->setSpacing(9);
+
+    auto *profilesHeader = new QHBoxLayout();
+    profilesHeader->setSpacing(8);
+    profilesHeader->addWidget(makeSectionHeading(i18n("Quick Profiles"), profilesCard));
+    profilesHeader->addStretch(1);
+
+    m_presetCombo = new QComboBox(profilesCard);
+    m_presetCombo->setObjectName(QStringLiteral("presetCombo"));
+    m_presetCombo->setToolTip(i18n("All named ABI presets plus automatic Custom state."));
+    m_presetCombo->addItems({
+        i18n("Windows Inverted"),
+        i18n("Maximum Contrast"),
+        i18n("Adaptive — Recommended"),
+        i18n("Minimal"),
+        i18n("Custom"),
+        i18n("Ultimate Adaptive"),
+        i18n("Smart Contrast (preferred)"),
+    });
+    connect(m_presetCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        applyNamedPreset(index);
+        commitPendingChange();
+    });
+    profilesHeader->addWidget(m_presetCombo);
+
+    m_defaultsButton = new QPushButton(i18n("Reset"), profilesCard);
+    m_defaultsButton->setObjectName(QStringLiteral("defaultsButton"));
+    m_defaultsButton->setToolTip(i18n("Reset all settings to the factory default preset (Adaptive — Recommended)."));
+    connect(m_defaultsButton, &QPushButton::clicked, this, &SettingsWindow::restoreDefaults);
+    profilesHeader->addWidget(m_defaultsButton);
+    profilesLayout->addLayout(profilesHeader);
 
     auto *grid = new QGridLayout();
-    grid->setHorizontalSpacing(10);
-    grid->setVerticalSpacing(10);
+    grid->setHorizontalSpacing(8);
+    grid->setVerticalSpacing(8);
 
     m_smartCard = new ProfileCard(
         ProfileCard::SmartSplitEdge,
@@ -556,7 +560,7 @@ QWidget *SettingsWindow::buildPresetsPage()
         ProfileCard::ExactComplement,
         i18n("Exact Inversion"),
         i18n("Native shape · Windows RGB complement"),
-        i18n("Classic"),
+        i18n("RGB"),
         profilesCard);
     m_exactCard->setObjectName(QStringLiteral("exactProfileCard"));
 
@@ -598,35 +602,15 @@ QWidget *SettingsWindow::buildPresetsPage()
     // Card 2: Unified Appearance & Behavior
     auto *styleCard = makeCardFrame(QStringLiteral("styleCard"), page);
     auto *styleBox = new QVBoxLayout(styleCard);
-    styleBox->setContentsMargins(14, 12, 14, 12);
-    styleBox->setSpacing(10);
+    styleBox->setContentsMargins(14, 11, 14, 12);
+    styleBox->setSpacing(9);
     styleBox->addWidget(makeSectionHeading(i18n("Appearance & Behavior"), styleCard));
 
     auto *styleLayout = new QFormLayout();
     styleLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     styleLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    styleLayout->setHorizontalSpacing(16);
-    styleLayout->setVerticalSpacing(10);
-
-    m_presetCombo = new QComboBox(styleCard);
-    m_presetCombo->setObjectName(QStringLiteral("presetCombo"));
-    m_presetCombo->addItems({
-        i18n("Windows Inverted"),
-        i18n("Maximum Contrast"),
-        i18n("Adaptive — Recommended"),
-        i18n("Minimal"),
-        i18n("Custom"),
-        i18n("Ultimate Adaptive"),
-        i18n("Smart Contrast (preferred)"),
-    });
-    connect(m_presetCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
-        if (m_updatingWidgets) {
-            return;
-        }
-        applyNamedPreset(index);
-        commitPendingChange();
-    });
-    styleLayout->addRow(i18n("Named preset:"), m_presetCombo);
+    styleLayout->setHorizontalSpacing(14);
+    styleLayout->setVerticalSpacing(9);
 
     auto *shapePillBox = new QFrame(styleCard);
     shapePillBox->setObjectName(QStringLiteral("shapeSegmentedBox"));
@@ -642,7 +626,7 @@ QWidget *SettingsWindow::buildPresetsPage()
     m_shapeNativeButton->setProperty("segmentedOption", true);
     m_shapeNativeButton->setCursor(Qt::PointingHandCursor);
 
-    m_shapeMinimalButton = new QPushButton(i18n("Minimal geometric arrow"), shapePillBox);
+    m_shapeMinimalButton = new QPushButton(i18n("Minimal arrow"), shapePillBox);
     m_shapeMinimalButton->setObjectName(QStringLiteral("shapeMinimalButton"));
     m_shapeMinimalButton->setCheckable(true);
     m_shapeMinimalButton->setProperty("segmentedOption", true);
@@ -720,8 +704,8 @@ QWidget *SettingsWindow::buildPresetsPage()
     m_outlineWidthSpin->setRange(0.0, 8.0);
     m_outlineWidthSpin->setSingleStep(0.25);
     m_outlineWidthSpin->setDecimals(2);
-    m_outlineWidthSpin->setSuffix(i18n(" logical px"));
-    m_outlineWidthSpin->setMinimumWidth(134);
+    m_outlineWidthSpin->setSuffix(i18n(" px"));
+    m_outlineWidthSpin->setMinimumWidth(98);
 
     connect(m_outlineWidthSlider, &QSlider::valueChanged, this, [this](int steps) {
         if (m_updatingWidgets) {
@@ -816,8 +800,8 @@ QWidget *SettingsWindow::buildTuningPage()
     m_regionalRadiusSpin->setRange(1.0, 24.0);
     m_regionalRadiusSpin->setSingleStep(1.0);
     m_regionalRadiusSpin->setDecimals(1);
-    m_regionalRadiusSpin->setSuffix(i18n(" logical px"));
-    m_regionalRadiusSpin->setMinimumWidth(134);
+    m_regionalRadiusSpin->setSuffix(i18n(" px"));
+    m_regionalRadiusSpin->setMinimumWidth(98);
     connect(m_regionalRadiusSlider, &QSlider::valueChanged, this, [this](int tenths) {
         if (m_updatingWidgets) {
             return;
@@ -876,7 +860,7 @@ QWidget *SettingsWindow::buildTuningPage()
     m_minContrastSpin->setSingleStep(0.25);
     m_minContrastSpin->setDecimals(2);
     m_minContrastSpin->setSuffix(i18n(" : 1"));
-    m_minContrastSpin->setMinimumWidth(134);
+    m_minContrastSpin->setMinimumWidth(98);
     connect(m_minContrastSlider, &QSlider::valueChanged, this, [this](int hundredths) {
         if (m_updatingWidgets) {
             return;
@@ -905,7 +889,7 @@ QWidget *SettingsWindow::buildTuningPage()
     m_inversionStrengthSpin->setRange(0.0, 1.0);
     m_inversionStrengthSpin->setSingleStep(0.05);
     m_inversionStrengthSpin->setDecimals(2);
-    m_inversionStrengthSpin->setMinimumWidth(134);
+    m_inversionStrengthSpin->setMinimumWidth(98);
     connect(m_inversionStrengthSlider, &QSlider::valueChanged, this, [this](int pct) {
         if (m_updatingWidgets) {
             return;
@@ -1020,43 +1004,47 @@ QWidget *SettingsWindow::buildSystemPage()
     layout->setContentsMargins(0, 0, 4, 0);
     layout->setSpacing(9);
 
-    // Card 1: KWin Compositor Integration
+    // Card 1: KWin Compositor & KDE Cursor Theme
     auto *kwinCard = makeCardFrame(QStringLiteral("kwinSystemCard"), page);
     auto *kwinLayout = new QVBoxLayout(kwinCard);
-    kwinLayout->setContentsMargins(14, 12, 14, 12);
-    kwinLayout->setSpacing(10);
-    kwinLayout->addWidget(makeSectionHeading(i18n("KWin Compositor Integration"), kwinCard));
+    kwinLayout->setContentsMargins(14, 10, 14, 10);
+    kwinLayout->setSpacing(8);
+    kwinLayout->addWidget(makeSectionHeading(i18n("KWin Compositor & KDE Cursor Theme"), kwinCard));
 
     auto *infoForm = new QFormLayout();
     infoForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     infoForm->setHorizontalSpacing(14);
-    infoForm->setVerticalSpacing(6);
+    infoForm->setVerticalSpacing(4);
     m_sysSupportValue = new QLabel(kwinCard);
     m_sysSupportValue->setWordWrap(true);
+    m_sysSupportValue->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_sysLoadedValue = new QLabel(kwinCard);
     m_sysLoadedValue->setWordWrap(true);
+    m_sysLoadedValue->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_sysConfigPathValue = new QLabel(
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
             + QStringLiteral("/kwinrc"),
         kwinCard);
     m_sysConfigPathValue->setWordWrap(true);
+    m_sysConfigPathValue->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_sysConfigPathValue->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    infoForm->addRow(i18n("OpenGL effect support:"), m_sysSupportValue);
-    infoForm->addRow(i18n("Compositor plugin state:"), m_sysLoadedValue);
-    infoForm->addRow(i18n("Configuration store:"), m_sysConfigPathValue);
+    infoForm->addRow(i18n("OpenGL support:"), m_sysSupportValue);
+    infoForm->addRow(i18n("Effect state:"), m_sysLoadedValue);
+    infoForm->addRow(i18n("Config file:"), m_sysConfigPathValue);
     kwinLayout->addLayout(infoForm);
 
     auto *kwinBtnRow = new QHBoxLayout();
     kwinBtnRow->setSpacing(8);
     m_sysEnableButton = new QPushButton(i18n("Enable Effect in KWin"), kwinCard);
     m_sysEnableButton->setObjectName(QStringLiteral("sysEnableButton"));
+    m_sysEnableButton->setVisible(false);
     connect(m_sysEnableButton, &QPushButton::clicked, this, &SettingsWindow::enableEffectInKwin);
 
-    m_sysReconfigureButton = new QPushButton(i18n("Reconfigure Effect"), kwinCard);
+    m_sysReconfigureButton = new QPushButton(i18n("Reconfigure KWin"), kwinCard);
     m_sysReconfigureButton->setObjectName(QStringLiteral("sysReconfigureButton"));
     connect(m_sysReconfigureButton, &QPushButton::clicked, this, &SettingsWindow::triggerKwinReconfigure);
 
-    m_sysReloadButton = new QPushButton(i18n("Reload from kwinrc"), kwinCard);
+    m_sysReloadButton = new QPushButton(i18n("Reload Config"), kwinCard);
     m_sysReloadButton->setObjectName(QStringLiteral("sysReloadButton"));
     connect(m_sysReloadButton, &QPushButton::clicked, this, [this]() {
         loadFromDisk();
@@ -1068,35 +1056,55 @@ QWidget *SettingsWindow::buildSystemPage()
     kwinBtnRow->addWidget(m_sysReloadButton);
     kwinBtnRow->addStretch(1);
     kwinLayout->addLayout(kwinBtnRow);
+
+    auto *themeRow = new QHBoxLayout();
+    themeRow->setSpacing(8);
+    m_sysThemeButton = new QPushButton(i18n("KDE Cursor Theme && Size…"), kwinCard);
+    m_sysThemeButton->setObjectName(QStringLiteral("sysThemeButton"));
+    m_sysThemeButton->setToolTip(i18n("Configure pointer theme (such as optional Bibata Original Ice) and base cursor size in KDE System Settings."));
+    connect(m_sysThemeButton, &QPushButton::clicked, this, &SettingsWindow::openCursorThemeSettings);
+    themeRow->addWidget(m_sysThemeButton);
+    themeRow->addWidget(makeMutedHint(i18n("Native KDE pointer size & theme (e.g. 22 px, Bibata)"), kwinCard), 1);
+    kwinLayout->addLayout(themeRow);
+
+    m_sysThemeStatusLabel = makeMutedHint(QString(), kwinCard);
+    m_sysThemeStatusLabel->setVisible(false);
+    kwinLayout->addWidget(m_sysThemeStatusLabel);
     layout->addWidget(kwinCard);
 
     // Card 2: Active GPU Render Pipeline
     auto *pipelineCard = makeCardFrame(QStringLiteral("pipelineCard"), page);
     auto *pipelineLayout = new QVBoxLayout(pipelineCard);
-    pipelineLayout->setContentsMargins(14, 12, 14, 12);
-    pipelineLayout->setSpacing(8);
+    pipelineLayout->setContentsMargins(14, 10, 14, 10);
+    pipelineLayout->setSpacing(6);
     pipelineLayout->addWidget(makeSectionHeading(i18n("Active GPU Shader Pipeline"), pipelineCard));
 
     m_pipelineFlowLabel = new QLabel(pipelineCard);
     m_pipelineFlowLabel->setObjectName(QStringLiteral("pipelineFlowLabel"));
     m_pipelineFlowLabel->setWordWrap(true);
+    m_pipelineFlowLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     QFont monoFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    monoFont.setPointSizeF(std::max(8.5, monoFont.pointSizeF() - 0.5));
+    monoFont.setPointSizeF(std::max(8.0, monoFont.pointSizeF() - 0.8));
     m_pipelineFlowLabel->setFont(monoFont);
     m_pipelineFlowLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     pipelineLayout->addWidget(m_pipelineFlowLabel);
+    auto *pipelineHint = makeMutedHint(
+        i18n("SDR/sRGB GPU compositing · Zero CPU readback · Fails closed cleanly."),
+        pipelineCard);
+    pipelineHint->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    pipelineLayout->addWidget(pipelineHint);
     layout->addWidget(pipelineCard);
 
     // Card 3: Live kwinrc INI Export
     auto *iniCard = makeCardFrame(QStringLiteral("iniExportCard"), page);
     auto *iniLayout = new QVBoxLayout(iniCard);
-    iniLayout->setContentsMargins(14, 12, 14, 12);
-    iniLayout->setSpacing(8);
+    iniLayout->setContentsMargins(14, 10, 14, 10);
+    iniLayout->setSpacing(6);
 
     auto *iniTop = new QHBoxLayout();
     iniTop->addWidget(makeSectionHeading(i18n("Live kwinrc Snippet"), iniCard));
     iniTop->addStretch(1);
-    m_copyIniButton = new QPushButton(i18n("Copy kwinrc Snippet"), iniCard);
+    m_copyIniButton = new QPushButton(i18n("Copy Snippet"), iniCard);
     m_copyIniButton->setObjectName(QStringLiteral("copyIniButton"));
     connect(m_copyIniButton, &QPushButton::clicked, this, &SettingsWindow::copyIniSnippet);
     iniTop->addWidget(m_copyIniButton);
@@ -1106,47 +1114,9 @@ QWidget *SettingsWindow::buildSystemPage()
     m_iniExportEdit->setObjectName(QStringLiteral("iniExportEdit"));
     m_iniExportEdit->setReadOnly(true);
     m_iniExportEdit->setFont(monoFont);
-    m_iniExportEdit->setMinimumHeight(88);
-    m_iniExportEdit->setMaximumHeight(104);
-    iniLayout->addWidget(m_iniExportEdit);
-    layout->addWidget(iniCard);
-
-    // Card 4: KDE Cursor Theme & Size
-    auto *themeCard = makeCardFrame(QStringLiteral("themeSystemCard"), page);
-    auto *themeLayout = new QVBoxLayout(themeCard);
-    themeLayout->setContentsMargins(14, 12, 14, 12);
-    themeLayout->setSpacing(8);
-    themeLayout->addWidget(makeSectionHeading(i18n("KDE Cursor Theme & Size"), themeCard));
-    themeLayout->addWidget(makeMutedHint(
-        i18n("Cursor theme (such as optional Bibata Original Ice) and base pointer size (such as 22 px) remain native KDE settings. Pair Adaptive Cursor with your preferred theme directly in System Settings."),
-        themeCard));
-
-    m_sysThemeButton = new QPushButton(i18n("Configure KDE Cursor Theme && Size…"), themeCard);
-    m_sysThemeButton->setObjectName(QStringLiteral("sysThemeButton"));
-    connect(m_sysThemeButton, &QPushButton::clicked, this, &SettingsWindow::openCursorThemeSettings);
-    auto *themeBtnRow = new QHBoxLayout();
-    themeBtnRow->addWidget(m_sysThemeButton);
-    themeBtnRow->addStretch(1);
-    themeLayout->addLayout(themeBtnRow);
-
-    m_sysThemeStatusLabel = makeMutedHint(QString(), themeCard);
-    m_sysThemeStatusLabel->setVisible(false);
-    themeLayout->addWidget(m_sysThemeStatusLabel);
-    layout->addWidget(themeCard);
-
-    // Card 3: Rendering Guarantees
-    auto *safetyCard = makeCardFrame(QStringLiteral("safetyCard"), page);
-    auto *safetyLayout = new QVBoxLayout(safetyCard);
-    safetyLayout->setContentsMargins(14, 12, 14, 12);
-    safetyLayout->setSpacing(6);
-    safetyLayout->addWidget(makeSectionHeading(i18n("Compositor & Rendering Guarantees"), safetyCard));
-    safetyLayout->addWidget(makeMutedHint(
-        i18n("• Validated for OpenGL compositing on SDR/sRGB KDE Plasma Wayland outputs.\n"
-             "• GPU-resident analysis with zero synchronous CPU readback.\n"
-             "• Fails closed to the native cursor; changing settings never restarts your KWin session."),
-        safetyCard));
-    layout->addWidget(safetyCard);
-    layout->addStretch(1);
+    m_iniExportEdit->setMinimumHeight(92);
+    iniLayout->addWidget(m_iniExportEdit, 1);
+    layout->addWidget(iniCard, 1);
 
     scroll->setWidget(page);
     return scroll;
@@ -1269,7 +1239,7 @@ void SettingsWindow::applyPaletteStyling()
         "}"
         "QPushButton[primaryAction=\"true\"]:disabled {"
         "  background-color: palette(button);"
-        "  color: palette(mid);"
+        "  color: palette(button-text);"
         "  border-color: palette(mid);"
         "}").arg(mutedColorName));
 
@@ -1346,7 +1316,7 @@ void SettingsWindow::commitPendingChange()
 {
     updateActionButtons();
     if (m_liveApply) {
-        m_syncStatusLabel->setText(i18n("Syncing…"));
+        m_applyButton->setText(i18n("Syncing…"));
         m_liveApplyTimer->start();
     }
 }
@@ -1425,8 +1395,41 @@ void SettingsWindow::syncDerivedUi()
     m_nativeCard->setChecked(isNative);
 
     m_contrastScope->setState(m_state);
-    updateStageAndSummary();
+    updateStageBadge();
+    updateContextualEnablement();
     updatePipelineAndIniExport();
+}
+
+void SettingsWindow::updateContextualEnablement()
+{
+    const bool active = m_state.renderMode != 0;
+    const bool hasEdge = active && m_state.outlineStyle != 4;
+    const bool usesRegional = active && (m_state.decisionGranularity == 1 || m_state.decisionGranularity == 3);
+    const bool usesAuto = active && m_state.decisionGranularity == 3;
+    const bool usesSolver = active && (m_state.renderMode == 3 || m_state.renderMode == 4);
+    const bool usesInversion = active && m_state.renderMode != 2;
+
+    m_shapeNativeButton->setEnabled(active);
+    m_shapeMinimalButton->setEnabled(active);
+    m_outlineStyleCombo->setEnabled(active);
+    m_outlineWidthSlider->setEnabled(hasEdge);
+    m_outlineWidthSpin->setEnabled(hasEdge);
+
+    m_granularityPerPixelBtn->setEnabled(active);
+    m_granularityRegionalBtn->setEnabled(active);
+    m_granularityWholeBtn->setEnabled(active);
+    m_granularityAutoBtn->setEnabled(active);
+    m_regionalRadiusSlider->setEnabled(usesRegional);
+    m_regionalRadiusSpin->setEnabled(usesRegional);
+    m_hysteresisSpin->setEnabled(usesRegional);
+    m_autoComplexitySpin->setEnabled(usesAuto);
+    m_minContrastSlider->setEnabled(usesSolver);
+    m_minContrastSpin->setEnabled(usesSolver);
+    m_transitionSoftnessSpin->setEnabled(m_state.renderMode == 3);
+    m_inversionStrengthSlider->setEnabled(usesInversion);
+    m_inversionStrengthSpin->setEnabled(usesInversion);
+    m_adaptiveThresholdSpin->setEnabled(active);
+    m_adaptiveSoftnessSpin->setEnabled(active);
 }
 
 void SettingsWindow::setupShortcuts()
@@ -1451,7 +1454,7 @@ void SettingsWindow::setupShortcuts()
     bindClick(QKeySequence(Qt::ALT | Qt::Key_2), m_compactCard);
     bindClick(QKeySequence(Qt::ALT | Qt::Key_3), m_exactCard);
     bindClick(QKeySequence(Qt::ALT | Qt::Key_4), m_nativeCard);
-    bindClick(QKeySequence(Qt::ALT | Qt::Key_N), m_quickRestoreNativeButton);
+    bindClick(QKeySequence(Qt::ALT | Qt::Key_N), m_nativeCard);
     bindClick(QKeySequence(Qt::CTRL | Qt::Key_S), m_applyButton);
     bindClick(QKeySequence(Qt::CTRL | Qt::Key_Z), m_revertButton);
     bindClick(QKeySequence(Qt::CTRL | Qt::Key_T), m_themeModeButton);
@@ -1533,31 +1536,20 @@ void SettingsWindow::copyIniSnippet()
     }
     m_copyIniButton->setText(i18n("✓ Copied"));
     QTimer::singleShot(1400, this, [this]() {
-        m_copyIniButton->setText(i18n("Copy kwinrc Snippet"));
+        m_copyIniButton->setText(i18n("Copy Snippet"));
     });
 }
 
-void SettingsWindow::updateStageAndSummary()
+void SettingsWindow::updateStageBadge()
 {
     if (isNativePassthrough(m_state)) {
-        m_stageModeBadge->setText(i18n("Native Passthrough"));
-        m_stageSummaryLabel->setText(
-            i18n("Pass-through mode — desktop pointer stays completely unmodified."));
+        m_stageModeBadge->setText(i18n("Native"));
     } else if (isCompactRecommended(m_state)) {
         m_stageModeBadge->setText(i18n("Compact Bold"));
-        m_stageSummaryLabel->setText(
-            i18n("Minimal arrow · RGB inversion · 2.00 px split B/W edge · Regional radius 3.0 px."));
     } else if (m_state.preset == SmartContrastPresetIndex) {
         m_stageModeBadge->setText(i18n("Smart Contrast"));
-        m_stageSummaryLabel->setText(
-            i18n("Minimal arrow · RGB inversion · 1.00 px split B/W edge · Regional radius 3.0 px."));
     } else {
         m_stageModeBadge->setText(m_presetCombo->currentText());
-        m_stageSummaryLabel->setText(
-            i18n("%1 · %2 px perimeter · %3.")
-                .arg(m_renderModeCombo->currentText())
-                .arg(m_state.outlineWidth, 0, 'f', 2)
-                .arg(m_outlineStyleCombo->currentText()));
     }
 }
 
@@ -1567,9 +1559,9 @@ void SettingsWindow::updateActionButtons()
     m_revertButton->setEnabled(dirty);
     m_applyButton->setEnabled(dirty || !m_liveApply);
     if (dirty) {
-        m_syncStatusLabel->setText(m_liveApply ? i18n("Pending…") : i18n("Unsaved changes"));
+        m_applyButton->setText(m_liveApply ? i18n("Syncing…") : i18n("Apply"));
     } else {
-        m_syncStatusLabel->setText(m_liveApply ? i18n("✓ Synced") : i18n("Saved"));
+        m_applyButton->setText(m_liveApply ? i18n("✓ Synced") : i18n("Saved"));
     }
 }
 
@@ -1636,33 +1628,33 @@ void SettingsWindow::refreshCompositorStatus()
     }
 
     if (!m_kwinAvailable) {
-        m_kwinStatusPill->setText(i18n("Config & Preview Mode"));
+        m_kwinStatusPill->setText(i18n("Preview Mode"));
         m_enableEffectButton->setVisible(false);
         m_sysSupportValue->setText(i18n("KWin D-Bus service unavailable in this session"));
         m_sysLoadedValue->setText(i18n("Unavailable"));
-        m_sysEnableButton->setEnabled(false);
-        m_sysReconfigureButton->setEnabled(false);
+        m_sysEnableButton->setVisible(false);
+        m_sysReconfigureButton->setVisible(false);
     } else if (!m_effectSupported) {
-        m_kwinStatusPill->setText(i18n("Requires OpenGL Compositing"));
+        m_kwinStatusPill->setText(i18n("Requires OpenGL"));
         m_enableEffectButton->setVisible(false);
         m_sysSupportValue->setText(i18n("Unsupported (enable OpenGL compositing in KWin)"));
         m_sysLoadedValue->setText(m_effectLoaded ? i18n("Loaded (inactive)") : i18n("Not loaded"));
-        m_sysEnableButton->setEnabled(false);
-        m_sysReconfigureButton->setEnabled(true);
+        m_sysEnableButton->setVisible(false);
+        m_sysReconfigureButton->setVisible(true);
     } else if (m_effectLoaded) {
         m_kwinStatusPill->setText(i18n("● Active in KWin"));
         m_enableEffectButton->setVisible(false);
         m_sysSupportValue->setText(i18n("Supported (OpenGL / Wayland)"));
         m_sysLoadedValue->setText(i18n("Loaded & active"));
-        m_sysEnableButton->setEnabled(false);
-        m_sysReconfigureButton->setEnabled(true);
+        m_sysEnableButton->setVisible(false);
+        m_sysReconfigureButton->setVisible(true);
     } else {
         m_kwinStatusPill->setText(i18n("● Disabled in KWin"));
         m_enableEffectButton->setVisible(true);
         m_sysSupportValue->setText(i18n("Supported (OpenGL / Wayland)"));
         m_sysLoadedValue->setText(i18n("Disabled — click Enable Effect to activate"));
-        m_sysEnableButton->setEnabled(true);
-        m_sysReconfigureButton->setEnabled(false);
+        m_sysEnableButton->setVisible(true);
+        m_sysReconfigureButton->setVisible(false);
     }
 }
 

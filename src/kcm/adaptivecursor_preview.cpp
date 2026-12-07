@@ -447,20 +447,20 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     m_controlsBar = new QWidget(this);
     m_controlsBar->setCursor(Qt::ArrowCursor);
     m_controlsBar->setStyleSheet(QStringLiteral(
-        "QToolButton { padding: 2px 5px; font-size: 9pt; color: palette(button-text); }"));
+        "QToolButton { padding: 2px 4px; font-size: 8.5pt; color: palette(button-text); }"));
     auto *barLayout = new QHBoxLayout(m_controlsBar);
     barLayout->setContentsMargins(0, 4, 0, 0);
-    barLayout->setSpacing(2);
+    barLayout->setSpacing(1);
 
     const std::array<std::pair<BackgroundSample, QString>, 8> samples = {{
         {Panorama, tr("All")},
         {Dark, tr("Dark")},
         {MediumGray, tr("#808080")},
-        {Light, tr("Light")},
-        {Gradient, tr("Gradient")},
-        {Checkerboard, tr("Checker")},
+        {Gradient, tr("Grad")},
+        {SplitField, tr("Split")},
+        {Checkerboard, tr("Check")},
         {Dots, tr("Dots")},
-        {SplitField, tr("Split B/W")},
+        {Light, tr("Light")},
     }};
 
     for (size_t i = 0; i < samples.size(); ++i) {
@@ -632,12 +632,12 @@ QString AdaptiveCursorPreview::inspectorSummary() const
 
 QSize AdaptiveCursorPreview::minimumSizeHint() const
 {
-    return QSize(520, 232);
+    return QSize(360, 200);
 }
 
 QSize AdaptiveCursorPreview::sizeHint() const
 {
-    return QSize(660, 246);
+    return QSize(460, 240);
 }
 
 void AdaptiveCursorPreview::updateSampleButtons()

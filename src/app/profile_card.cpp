@@ -55,12 +55,12 @@ ProfileCard::ProfileCard(VisualStyle style,
 
 QSize ProfileCard::minimumSizeHint() const
 {
-    return QSize(220, 82);
+    return QSize(185, 76);
 }
 
 QSize ProfileCard::sizeHint() const
 {
-    return QSize(264, 86);
+    return QSize(228, 80);
 }
 
 void ProfileCard::enterEvent(QEnterEvent *event)
@@ -188,7 +188,7 @@ void ProfileCard::paintEvent(QPaintEvent *event)
     const qreal pad = 10.0;
     const QRectF thumbRect(cardRect.left() + pad,
                            cardRect.top() + pad,
-                           52.0,
+                           46.0,
                            cardRect.height() - 2.0 * pad);
     drawMiniCursorSwatches(painter, thumbRect);
 

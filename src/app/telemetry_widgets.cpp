@@ -66,12 +66,12 @@ void PixelLoupeWidget::setTelemetry(const AdaptiveCursorPreview::Telemetry &tele
 
 QSize PixelLoupeWidget::minimumSizeHint() const
 {
-    return QSize(148, 148);
+    return QSize(134, 134);
 }
 
 QSize PixelLoupeWidget::sizeHint() const
 {
-    return QSize(156, 156);
+    return QSize(144, 144);
 }
 
 void PixelLoupeWidget::paintEvent(QPaintEvent *event)
@@ -80,12 +80,20 @@ void PixelLoupeWidget::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
 
+    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    const QColor canvasBg = dark ? QColor("#11151b") : QColor("#eef2f6");
+    const QColor badgeBg = dark ? QColor(15, 19, 25, 200) : QColor(255, 255, 255, 215);
+    const QColor tipTagColor = dark ? QColor("#7dd3fc") : QColor("#0284c7");
+    const QColor lumTagColor = dark ? QColor("#cbd5e1") : QColor("#334155");
+    const QColor gridLineColor = dark ? QColor(255, 255, 255, 26) : QColor(15, 23, 42, 24);
+    const QColor reticleColor = dark ? QColor("#38bdf8") : QColor("#0284c7");
+
     const QRectF frameRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
     QPainterPath clipPath;
     clipPath.addRoundedRect(frameRect, 8.0, 8.0);
     painter.setClipPath(clipPath);
 
-    painter.fillRect(rect(), QColor("#11151b"));
+    painter.fillRect(rect(), canvasBg);
 
     if (!m_telemetry.tipPatch.isNull()) {
         const QImage scaled = m_telemetry.tipPatch.scaled(
@@ -99,7 +107,7 @@ void PixelLoupeWidget::paintEvent(QPaintEvent *event)
         if (cols > 0 && rows > 0) {
             const qreal cellW = qreal(width()) / cols;
             const qreal cellH = qreal(height()) / rows;
-            painter.setPen(QPen(QColor(255, 255, 255, 26), 1.0));
+            painter.setPen(QPen(gridLineColor, 1.0));
             for (int c = 1; c < cols; ++c) {
                 const qreal x = c * cellW;
                 painter.drawLine(QPointF(x, 0.0), QPointF(x, height()));
@@ -112,7 +120,7 @@ void PixelLoupeWidget::paintEvent(QPaintEvent *event)
             // Crisp hotspot reticle cell
             const qreal hx = m_telemetry.hotspotInPatch.x() * cellW;
             const qreal hy = m_telemetry.hotspotInPatch.y() * cellH;
-            painter.setPen(QPen(QColor("#38bdf8"), 1.5));
+            painter.setPen(QPen(reticleColor, 1.5));
             painter.setBrush(Qt::NoBrush);
             painter.drawRect(QRectF(hx, hy, cellW, cellH));
         }
@@ -125,16 +133,16 @@ void PixelLoupeWidget::paintEvent(QPaintEvent *event)
 
     const QRectF tagRect(6.0, 6.0, 56.0, 17.0);
     painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor(15, 19, 25, 200));
+    painter.setBrush(badgeBg);
     painter.drawRoundedRect(tagRect, 4.0, 4.0);
-    painter.setPen(QColor("#7dd3fc"));
+    painter.setPen(tipTagColor);
     painter.drawText(tagRect, Qt::AlignCenter, QStringLiteral("TIP 6×"));
 
     const QRectF lumRect(width() - 68.0, height() - 22.0, 62.0, 16.0);
     painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor(15, 19, 25, 200));
+    painter.setBrush(badgeBg);
     painter.drawRoundedRect(lumRect, 4.0, 4.0);
-    painter.setPen(QColor("#cbd5e1"));
+    painter.setPen(lumTagColor);
     painter.drawText(lumRect, Qt::AlignCenter,
                      QStringLiteral("Y=%1").arg(m_telemetry.bgLuminance, 0, 'f', 2));
 
@@ -167,12 +175,12 @@ void ContrastScopeWidget::setTelemetry(const AdaptiveCursorPreview::Telemetry &t
 
 QSize ContrastScopeWidget::minimumSizeHint() const
 {
-    return QSize(230, 148);
+    return QSize(210, 134);
 }
 
 QSize ContrastScopeWidget::sizeHint() const
 {
-    return QSize(300, 156);
+    return QSize(260, 144);
 }
 
 void ContrastScopeWidget::paintEvent(QPaintEvent *event)
@@ -181,51 +189,61 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
 
+    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    const QColor plotBg = dark ? QColor("#12161d") : QColor("#f8fafc");
+    const QColor stripBg = dark ? QColor("#181d26") : QColor("#eef2f6");
+    const QColor mutedText = dark ? QColor("#cbd5e1") : QColor("#334155");
+    const QColor axisLabelText = dark ? QColor("#94a3b8") : QColor("#64748b");
+    const QColor cyanCurve = dark ? QColor("#38bdf8") : QColor("#0284c7");
+    const QColor amberCurve = dark ? QColor("#fbbf24") : QColor("#d97706");
+    const QColor trackerColor = dark ? QColor(255, 255, 255, 95) : QColor(15, 23, 42, 90);
+    const QColor dotStroke = dark ? QColor("#0f172a") : QColor("#ffffff");
+
     const QRectF frameRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
     QPainterPath clipPath;
     clipPath.addRoundedRect(frameRect, 8.0, 8.0);
     painter.setClipPath(clipPath);
 
-    painter.fillRect(rect(), QColor("#12161d"));
+    painter.fillRect(rect(), plotBg);
 
     const QFont monoFont = [&]() {
         QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-        f.setPointSizeF(7.8);
+        f.setPointSizeF(7.6);
         return f;
     }();
     painter.setFont(monoFont);
 
     // Top telemetry strip inside scope
     const QRectF topStrip(0.0, 0.0, width(), 26.0);
-    painter.fillRect(topStrip, QColor("#181d26"));
+    painter.fillRect(topStrip, stripBg);
 
     const auto drawMetric = [&](qreal x, const QColor &chip, const QString &text, const QColor &textColor) -> qreal {
         const QFontMetricsF fm(monoFont);
         const qreal chipW = 9.0;
         const QRectF chipRect(x, 8.5, chipW, chipW);
-        painter.setPen(QPen(QColor(255, 255, 255, 70), 1.0));
+        painter.setPen(QPen(dark ? QColor(255, 255, 255, 70) : QColor(15, 23, 42, 70), 1.0));
         painter.setBrush(chip);
         painter.drawRoundedRect(chipRect, 2.0, 2.0);
         const qreal tw = fm.horizontalAdvance(text);
         painter.setPen(textColor);
         painter.drawText(QRectF(x + chipW + 4.0, 2.0, tw + 2.0, 22.0), Qt::AlignLeft | Qt::AlignVCenter, text);
-        return x + chipW + tw + 11.0;
+        return x + chipW + tw + 10.0;
     };
 
     qreal mx = 8.0;
     mx = drawMetric(mx, m_telemetry.bgColor,
                     QStringLiteral("BG ") + m_telemetry.bgColor.name().toUpper(),
-                    QColor("#cbd5e1"));
+                    mutedText);
     const QColor fillColor = m_telemetry.passthrough
-        ? QColor("#94a3b8")
-        : (m_telemetry.fillContrast >= 4.5 ? QColor("#38bdf8") : QColor("#fbbf24"));
+        ? axisLabelText
+        : (m_telemetry.fillContrast >= 4.5 ? cyanCurve : amberCurve);
     mx = drawMetric(mx, m_telemetry.interiorColor,
                     wcagBadgeText(m_telemetry.fillContrast, m_telemetry.hasPerimeter, m_telemetry.passthrough),
                     fillColor);
-    if (m_telemetry.hasPerimeter && mx + 52.0 < width()) {
+    if (m_telemetry.hasPerimeter && mx + 48.0 < width()) {
         drawMetric(mx, m_telemetry.perimeterColor,
                    QStringLiteral("E ") + QStringLiteral("%1:1").arg(m_telemetry.edgeContrast, 0, 'f', 1),
-                   QColor("#fcd34d"));
+                   amberCurve);
     }
 
     // Graph area
@@ -234,7 +252,7 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
     // Danger zone below 3:1
     const qreal y3 = plotRect.bottom() - ratioToYNorm(3.0) * plotRect.height();
     painter.fillRect(QRectF(plotRect.left(), y3, plotRect.width(), plotRect.bottom() - y3),
-                     QColor(239, 68, 68, 22));
+                     QColor(239, 68, 68, dark ? 22 : 16));
 
     // Horizontal WCAG reference lines
     struct RefLine {
@@ -243,10 +261,10 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
         QColor color;
     };
     const std::array<RefLine, 4> refs = {{
-        {3.0, "3:1", QColor(248, 113, 113, 80)},
-        {4.5, "4.5", QColor(56, 189, 248, 85)},
-        {7.0, "7.0", QColor(52, 211, 153, 80)},
-        {21.0, "21", QColor(148, 163, 184, 65)},
+        {3.0, "3:1", QColor(239, 68, 68, dark ? 80 : 100)},
+        {4.5, "4.5", QColor(cyanCurve.red(), cyanCurve.green(), cyanCurve.blue(), 95)},
+        {7.0, "7.0", QColor(16, 185, 129, dark ? 80 : 100)},
+        {21.0, "21", QColor(148, 163, 184, dark ? 65 : 95)},
     }};
     QFont labelFont = monoFont;
     labelFont.setPointSizeF(7.0);
@@ -255,7 +273,7 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
         const qreal y = plotRect.bottom() - ratioToYNorm(ref.ratio) * plotRect.height();
         painter.setPen(QPen(ref.color, 1.0, Qt::DotLine));
         painter.drawLine(QPointF(plotRect.left(), y), QPointF(plotRect.right(), y));
-        painter.setPen(QColor("#94a3b8"));
+        painter.setPen(axisLabelText);
         painter.drawText(QRectF(2.0, y - 7.0, 25.0, 14.0), Qt::AlignRight | Qt::AlignVCenter, QString::fromLatin1(ref.label));
     }
 
@@ -299,29 +317,29 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
     }
 
     if (hasAnyEdge) {
-        painter.setPen(QPen(QColor("#fbbf24"), 1.6, Qt::DashLine));
+        painter.setPen(QPen(amberCurve, 1.6, Qt::DashLine));
         painter.setBrush(Qt::NoBrush);
         painter.drawPath(edgeCurve);
     }
 
-    painter.setPen(QPen(QColor("#38bdf8"), 2.0));
+    painter.setPen(QPen(cyanCurve, 2.0));
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(fillCurve);
 
     // Live inspected background tracker line & point
     const qreal cursorSrgb = linearToSrgbApprox(m_telemetry.bgLuminance);
     const qreal cx = plotRect.left() + cursorSrgb * plotRect.width();
-    painter.setPen(QPen(QColor(255, 255, 255, 90), 1.0));
+    painter.setPen(QPen(trackerColor, 1.0));
     painter.drawLine(QPointF(cx, plotRect.top()), QPointF(cx, plotRect.bottom()));
 
     const qreal cyFill = plotRect.bottom() - ratioToYNorm(m_telemetry.fillContrast) * plotRect.height();
-    painter.setPen(QPen(QColor("#0f172a"), 1.5));
-    painter.setBrush(QColor("#38bdf8"));
+    painter.setPen(QPen(dotStroke, 1.5));
+    painter.setBrush(cyanCurve);
     painter.drawEllipse(QPointF(cx, cyFill), 4.0, 4.0);
 
     if (m_telemetry.hasPerimeter) {
         const qreal cyEdge = plotRect.bottom() - ratioToYNorm(m_telemetry.edgeContrast) * plotRect.height();
-        painter.setBrush(QColor("#fbbf24"));
+        painter.setBrush(amberCurve);
         painter.drawEllipse(QPointF(cx, cyEdge), 3.5, 3.5);
     }
 

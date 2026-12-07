@@ -76,8 +76,9 @@ private:
     void onIndividualControlChanged();
     void commitPendingChange();
     void syncDerivedUi();
-    void updateStageAndSummary();
+    void updateStageBadge();
     void updateActionButtons();
+    void updateContextualEnablement();
     void updatePipelineAndIniExport();
     void copyIniSnippet();
     void openCursorThemeSettings();
@@ -105,16 +106,12 @@ private:
     QPushButton *m_revertButton = nullptr;
     QPushButton *m_defaultsButton = nullptr;
     QPushButton *m_applyButton = nullptr;
-    QLabel *m_syncStatusLabel = nullptr;
 
     // Left sticky stage + telemetry
     QLabel *m_stageModeBadge = nullptr;
     AdaptiveCursorPreview *m_preview = nullptr;
     PixelLoupeWidget *m_pixelLoupe = nullptr;
     ContrastScopeWidget *m_contrastScope = nullptr;
-    QLabel *m_stageSummaryLabel = nullptr;
-    QPushButton *m_quickRestoreNativeButton = nullptr;
-    QPushButton *m_stageThemeButton = nullptr;
 
     // Navigation & pages
     QFrame *m_tabContainer = nullptr;

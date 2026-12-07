@@ -45,11 +45,11 @@ private Q_SLOTS:
         auto *tabSystem = window.findChild<QPushButton *>(QStringLiteral("tabSystemButton"));
         auto *smartCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("smartProfileCard"));
         auto *compactCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("compactProfileCard"));
+        auto *nativeCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("nativeProfileCard"));
         auto *liveApplyBtn = window.findChild<QPushButton *>(QStringLiteral("liveApplyButton"));
         auto *revertBtn = window.findChild<QPushButton *>(QStringLiteral("revertButton"));
         auto *applyBtn = window.findChild<QPushButton *>(QStringLiteral("applyButton"));
         auto *defaultsBtn = window.findChild<QPushButton *>(QStringLiteral("defaultsButton"));
-        auto *restoreNativeBtn = window.findChild<QPushButton *>(QStringLiteral("quickRestoreNativeButton"));
         auto *radiusSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("regionalRadiusSpin"));
         auto *preview = window.findChild<AdaptiveCursorPreview *>(QStringLiteral("appearancePreview"));
         auto *loupe = window.findChild<AdaptiveCursorApp::PixelLoupeWidget *>(QStringLiteral("pixelLoupeWidget"));
@@ -59,8 +59,8 @@ private Q_SLOTS:
         auto *themeBtn = window.findChild<QPushButton *>(QStringLiteral("themeModeButton"));
 
         QVERIFY(stack && tabPresets && tabTuning && tabSystem);
-        QVERIFY(smartCard && compactCard && liveApplyBtn && revertBtn && applyBtn && defaultsBtn);
-        QVERIFY(restoreNativeBtn && radiusSpin && preview && loupe && scope && pipelineLabel && iniEdit && themeBtn);
+        QVERIFY(smartCard && compactCard && nativeCard && liveApplyBtn && revertBtn && applyBtn && defaultsBtn);
+        QVERIFY(radiusSpin && preview && loupe && scope && pipelineLabel && iniEdit && themeBtn);
 
         // Live Apply persists Compact Bold automatically after debounce
         compactCard->click();
@@ -127,7 +127,7 @@ private Q_SLOTS:
         QCOMPARE(stack->currentIndex(), 0);
 
         // Restore Native & Defaults
-        restoreNativeBtn->click();
+        nativeCard->click();
         QCOMPARE(window.currentState().renderMode, 0);
         defaultsBtn->click();
         QCOMPARE(window.currentState().preset, 2);
