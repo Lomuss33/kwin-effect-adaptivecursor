@@ -173,6 +173,24 @@ if(BUILD_TESTING)
     set_tests_properties(adaptivecursor-preview PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    add_executable(adaptivecursor-kcm-test
+        tests/test_kcm.cpp
+    )
+    add_dependencies(adaptivecursor-kcm-test kwin_adaptivecursor_config)
+    target_compile_definitions(adaptivecursor-kcm-test PRIVATE
+        ADAPTIVECURSOR_KCM_PLUGIN_PATH="$<TARGET_FILE:kwin_adaptivecursor_config>"
+    )
+    target_link_libraries(adaptivecursor-kcm-test PRIVATE
+        Qt6::Widgets
+        Qt6::Test
+        KF6::CoreAddons
+        KF6::KCMUtils
+    )
+    add_test(NAME adaptivecursor-kcm
+        COMMAND adaptivecursor-kcm-test)
+    set_tests_properties(adaptivecursor-kcm PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_test(NAME adaptivecursor-shader-static
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_shader_static.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders)

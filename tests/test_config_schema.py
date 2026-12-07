@@ -113,6 +113,22 @@ def main() -> int:
         None,
     )
     assert preview is not None and preview.get("class") == "AdaptiveCursorPreview"
+    for required_widget in (
+        "supportWarningFrame",
+        "smartContrastButton",
+        "compactRecommendedButton",
+        "exactInversionButton",
+        "restoreNativeButton",
+        "outlineWidthSlider",
+        "configureCursorThemeButton",
+        "advancedToggleButton",
+        "advancedContainer",
+    ):
+        found = next(
+            (node for node in ui_root.iter("widget") if node.get("name") == required_widget),
+            None,
+        )
+        assert found is not None, f"missing KCM UI widget {required_widget}"
     assert "void AdaptiveCursorConfigModule::updatePreview()" in kcm_source
     for preview_field in (
         "kcfg_GeometryMode->currentIndex()",

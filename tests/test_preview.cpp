@@ -8,6 +8,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QTest>
+#include <QToolButton>
 
 namespace
 {
@@ -46,12 +47,15 @@ private Q_SLOTS:
     void fractionalAndMaximumWidthsRenderSafely();
     void ultimateMediumGrayRendersBlackWithWhiteOppositePerimeter();
     void smartContrastKeepsGrayInversionWithLocalBinaryPerimeter();
+    void splitFieldLocalAdaptivePerimeterSplitsBlackAndWhite();
+    void draggingMovesCursorAndSampleButtonsSwitch();
 };
 
 void PreviewTest::visibleControlsChangeRenderedPreview()
 {
     AdaptiveCursorPreview preview;
-    preview.resize(680, 210);
+    preview.resize(680, 260);
+    preview.setBackgroundSample(AdaptiveCursorPreview::Dark);
 
     preview.setConfiguration(0, 1, 4, 0.0, 0, 4.5, 1.0);
     const quint64 nativeWindows = imageFingerprint(renderPreview(preview));
@@ -60,7 +64,7 @@ void PreviewTest::visibleControlsChangeRenderedPreview()
     const quint64 ultimate = imageFingerprint(renderPreview(preview));
     QVERIFY(nativeWindows != ultimate);
 
-    preview.setConfiguration(1, 4, 6, 1.0, 3, 7.0, 0.5);
+    preview.setConfiguration(1, 4, 6, 1.0, 3, 4.5, 1.0);
     const quint64 complement = imageFingerprint(renderPreview(preview));
     QVERIFY(ultimate != complement);
 
@@ -72,7 +76,7 @@ void PreviewTest::visibleControlsChangeRenderedPreview()
 void PreviewTest::fractionalAndMaximumWidthsRenderSafely()
 {
     AdaptiveCursorPreview preview;
-    preview.resize(680, 210);
+    preview.resize(680, 260);
 
     preview.setConfiguration(1, 4, 5, 0.0, 3, 4.5, 1.0);
     const QImage zero = renderPreview(preview);
@@ -91,65 +95,118 @@ void PreviewTest::fractionalAndMaximumWidthsRenderSafely()
 void PreviewTest::ultimateMediumGrayRendersBlackWithWhiteOppositePerimeter()
 {
     AdaptiveCursorPreview preview;
-    preview.resize(680, 210);
+    preview.resize(680, 260);
+    preview.setBackgroundSample(AdaptiveCursorPreview::MediumGray);
     preview.setConfiguration(1, 4, 5, 1.0, 3, 4.5, 1.0);
     const QImage image = renderPreview(preview);
 
-    // The second tile is the explicit #808080 case. A deficient #7f7f7f
-    // complement must become pure black, with the Opposite perimeter white.
-    QCOMPARE(image.pixelColor(190, 60), QColor("#808080"));
+    const QRect canvas = preview.canvasRect().toAlignedRect();
+    QCOMPARE(image.pixelColor(canvas.left() + 12, canvas.top() + 12), QColor("#808080"));
     int blackPixels = 0;
     int whitePixels = 0;
-    for (int y = 70; y < 165; ++y) {
-        for (int x = 176; x < 338; ++x) {
+    for (int y = canvas.top(); y <= canvas.bottom(); ++y) {
+        for (int x = canvas.left(); x <= canvas.right(); ++x) {
             const QColor pixel = image.pixelColor(x, y);
             blackPixels += pixel.red() <= 5 && pixel.green() <= 5 && pixel.blue() <= 5;
             whitePixels += pixel.red() >= 250 && pixel.green() >= 250 && pixel.blue() >= 250;
         }
     }
-    QVERIFY(blackPixels > 100);
-    QVERIFY(whitePixels > 40);
-
-    const QByteArray output = qgetenv("ADAPTIVECURSOR_PREVIEW_OUTPUT");
-    if (!output.isEmpty()) {
-        QVERIFY(image.save(QString::fromLocal8Bit(output)));
-    }
+    QVERIFY(blackPixels > 200);
+    QVERIFY(whitePixels > 60);
 }
 
 void PreviewTest::smartContrastKeepsGrayInversionWithLocalBinaryPerimeter()
 {
     AdaptiveCursorPreview preview;
-    preview.resize(680, 210);
-    preview.setConfiguration(1, 1, 7, 1.0, 1, 4.5, 1.0);
+    preview.resize(680, 260);
+    preview.setBackgroundSample(AdaptiveCursorPreview::MediumGray);
+    preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
+    preview.setAdvancedConfiguration(3.0, 0.02, 0.18, 0.0, 0.0, 0.18);
     const QImage local = renderPreview(preview);
 
-    // On the explicit #808080 tile, exact inversion is #7f7f7f and the local
-    // luminance decision selects a pure black perimeter. The interior must not
-    // be replaced with a black/white contrast endpoint.
+    // On #808080, exact inversion is #7f7f7f and the local luminance decision
+    // selects a pure black perimeter.
+    const QRect canvas = preview.canvasRect().toAlignedRect();
     int invertedGrayPixels = 0;
     int blackPixels = 0;
-    for (int y = 70; y < 165; ++y) {
-        for (int x = 176; x < 338; ++x) {
+    for (int y = canvas.top(); y <= canvas.bottom(); ++y) {
+        for (int x = canvas.left(); x <= canvas.right(); ++x) {
             const QColor pixel = local.pixelColor(x, y);
             invertedGrayPixels += pixel.red() == 127
                 && pixel.green() == 127 && pixel.blue() == 127;
             blackPixels += pixel.red() <= 5 && pixel.green() <= 5 && pixel.blue() <= 5;
         }
     }
-    QVERIFY(invertedGrayPixels > 100);
-    QVERIFY(blackPixels > 40);
+    QVERIFY(invertedGrayPixels > 200);
+    QVERIFY(blackPixels > 60);
 
-    preview.setConfiguration(1, 1, 1, 1.0, 1, 4.5, 1.0);
+    preview.setBackgroundSample(AdaptiveCursorPreview::SplitField);
+    preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
+    const QImage splitLocal = renderPreview(preview);
+    preview.setConfiguration(1, 1, 1, 2.0, 1, 4.5, 1.0);
     const QImage fixedBlack = renderPreview(preview);
-    preview.setConfiguration(1, 1, 2, 1.0, 1, 4.5, 1.0);
+    preview.setConfiguration(1, 1, 2, 2.0, 1, 4.5, 1.0);
     const QImage fixedWhite = renderPreview(preview);
-    QVERIFY(imageFingerprint(local) != imageFingerprint(fixedBlack));
-    QVERIFY(imageFingerprint(local) != imageFingerprint(fixedWhite));
+    QVERIFY(imageFingerprint(splitLocal) != imageFingerprint(fixedBlack));
+    QVERIFY(imageFingerprint(splitLocal) != imageFingerprint(fixedWhite));
+}
 
-    const QByteArray output = qgetenv("ADAPTIVECURSOR_PREVIEW_OUTPUT");
-    if (!output.isEmpty()) {
-        QVERIFY(local.save(QString::fromLocal8Bit(output)));
+void PreviewTest::splitFieldLocalAdaptivePerimeterSplitsBlackAndWhite()
+{
+    AdaptiveCursorPreview preview;
+    preview.resize(680, 260);
+    preview.setBackgroundSample(AdaptiveCursorPreview::SplitField);
+    preview.setCursorNormalizedPosition(QPointF(0.5, 0.5));
+    preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
+    preview.setAdvancedConfiguration(3.0, 0.02, 0.18, 0.0, 0.0, 0.18);
+    const QImage image = renderPreview(preview);
+
+    const QRect canvas = preview.canvasRect().toAlignedRect();
+    const int midX = canvas.left() + canvas.width() / 2;
+    // Sample near the cursor region across the split boundary: left side has
+    // pure white perimeter over black; right side has pure black perimeter over white.
+    int whiteOnLeft = 0;
+    int blackOnRight = 0;
+    for (int y = canvas.center().y() - 45; y <= canvas.center().y() + 45; ++y) {
+        for (int x = midX - 40; x < midX - 6; ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            whiteOnLeft += pixel.red() >= 250 && pixel.green() >= 250 && pixel.blue() >= 250;
+        }
+        for (int x = midX + 6; x <= midX + 40; ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            blackOnRight += pixel.red() <= 5 && pixel.green() <= 5 && pixel.blue() <= 5;
+        }
     }
+    QVERIFY(whiteOnLeft > 30);
+    QVERIFY(blackOnRight > 30);
+}
+
+void PreviewTest::draggingMovesCursorAndSampleButtonsSwitch()
+{
+    AdaptiveCursorPreview preview;
+    preview.resize(680, 260);
+    preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
+    preview.show();
+
+    const QPointF initialPos = preview.cursorNormalizedPosition();
+    QCOMPARE(initialPos, QPointF(0.5, 0.5));
+    const quint64 initialHash = imageFingerprint(renderPreview(preview));
+
+    const QRect canvas = preview.canvasRect().toAlignedRect();
+    const QPoint start(canvas.center());
+    const QPoint dragged(canvas.left() + canvas.width() / 5, canvas.center().y());
+    QTest::mousePress(&preview, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(&preview, dragged);
+    QTest::mouseRelease(&preview, Qt::LeftButton, Qt::NoModifier, dragged);
+
+    QVERIFY(preview.cursorNormalizedPosition().x() < 0.35);
+    QVERIFY(imageFingerprint(renderPreview(preview)) != initialHash);
+
+    auto *splitButton = preview.findChild<QToolButton *>(QStringLiteral("previewSample_7"));
+    QVERIFY(splitButton != nullptr);
+    QTest::mouseClick(splitButton, Qt::LeftButton);
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
+    QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));
 }
 
 QTEST_MAIN(PreviewTest)

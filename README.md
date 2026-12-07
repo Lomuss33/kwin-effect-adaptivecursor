@@ -99,10 +99,14 @@ package default or a replacement for the Smart Contrast preset:
 - Decision hysteresis: **0.02**
 - Native fallback theme: **Bibata Original Ice**
 
-Set the effect values in its KDE configuration page. Cursor theme and native
-cursor size are separate KDE input settings; Bibata is optional and is not
-bundled. The complete GUI/terminal reference is in
-[docs/configuration.md](docs/configuration.md).
+Set the effect values in its KDE configuration page using **Compact
+Recommended**, or customize the five basic controls (**Preset**, **Cursor
+shape**, **Interior rendering**, **Perimeter style**, and **Perimeter
+thickness**), drag the cursor across the interactive offline preview, and
+expand **Advanced settings** when needed. Cursor theme and native cursor size
+are separate KDE input settings (accessible via the KCM's **Configure KDE
+Cursor Theme & Size…** button); Bibata is optional and is not bundled. The
+complete GUI/terminal reference is in [docs/configuration.md](docs/configuration.md).
 
 ## Smart Contrast preset
 
@@ -139,17 +143,19 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The release validation suite contains ten tests covering geometry, source
-policy, preview rendering, shader contracts, color math, transforms, schema,
-analysis policy, and the deterministic canvas self-test. Nested compositor
-smoke testing is isolated and never targets the live session. Packaging details
-are in [packaging/kwin-effect-adaptivecursor.spec](packaging/kwin-effect-adaptivecursor.spec).
+The validation suite contains eleven tests covering appstream metadata,
+geometry, source policy, interactive preview rendering, KCM controls/presets,
+shader contracts, color math, transforms, schema, analysis policy, and the
+deterministic canvas self-test. Nested compositor smoke testing is isolated and
+never targets the live session. Packaging details are in
+[packaging/kwin-effect-adaptivecursor.spec](packaging/kwin-effect-adaptivecursor.spec).
 
 ## Documentation
 
 - [INSTALL.md](INSTALL.md) — verified RPM/source installation and recovery
 - [COMPATIBILITY.md](COMPATIBILITY.md) — verified, unknown, and unsupported scope
 - [docs/configuration.md](docs/configuration.md) — complete KConfig reference
+- [docs/kcm-redesign-plan.md](docs/kcm-redesign-plan.md) — KCM control-center design and validation plan
 - [docs/architecture.md](docs/architecture.md) — rendering pipeline and tradeoffs
 - [docs/troubleshooting.md](docs/troubleshooting.md) — diagnosis and recovery
 - [docs/faq.md](docs/faq.md) — Windows-style inversion, Wayland, Bibata, and KWin

@@ -5,16 +5,28 @@
 
 #include "adaptivecursor_preview.h"
 
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPaintEvent>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <vector>
 
 namespace
 {
+
+struct Rgba {
+    qreal r = 0.0;
+    qreal g = 0.0;
+    qreal b = 0.0;
+};
 
 qreal srgbToLinear(qreal value)
 {
@@ -23,14 +35,14 @@ qreal srgbToLinear(qreal value)
                             : std::pow((value + 0.055) / 1.055, 2.4);
 }
 
-qreal luminance(const QColor &color)
+qreal luminance(const Rgba &color)
 {
-    return 0.2126 * srgbToLinear(color.redF())
-        + 0.7152 * srgbToLinear(color.greenF())
-        + 0.0722 * srgbToLinear(color.blueF());
+    return 0.2126 * srgbToLinear(color.r)
+        + 0.7152 * srgbToLinear(color.g)
+        + 0.0722 * srgbToLinear(color.b);
 }
 
-qreal contrast(const QColor &first, const QColor &second)
+qreal contrast(const Rgba &first, const Rgba &second)
 {
     const qreal firstLuminance = luminance(first);
     const qreal secondLuminance = luminance(second);
@@ -38,35 +50,39 @@ qreal contrast(const QColor &first, const QColor &second)
         / (std::min(firstLuminance, secondLuminance) + 0.05);
 }
 
-QColor complement(const QColor &color)
+Rgba complement(const Rgba &color)
 {
-    return QColor::fromRgbF(1.0 - color.redF(),
-                            1.0 - color.greenF(),
-                            1.0 - color.blueF());
+    return {1.0 - color.r, 1.0 - color.g, 1.0 - color.b};
 }
 
-QColor mix(const QColor &first, const QColor &second, qreal amount)
+Rgba mix(const Rgba &first, const Rgba &second, qreal amount)
 {
     amount = std::clamp(amount, 0.0, 1.0);
-    return QColor::fromRgbF(first.redF() * (1.0 - amount) + second.redF() * amount,
-                            first.greenF() * (1.0 - amount) + second.greenF() * amount,
-                            first.blueF() * (1.0 - amount) + second.blueF() * amount);
+    return {
+        first.r * (1.0 - amount) + second.r * amount,
+        first.g * (1.0 - amount) + second.g * amount,
+        first.b * (1.0 - amount) + second.b * amount,
+    };
 }
 
-QColor bestEndpoint(const QColor &reference)
+Rgba bestEndpoint(const Rgba &reference, qreal threshold)
 {
-    const QColor black(Qt::black);
-    const QColor white(Qt::white);
-    return contrast(reference, black) >= contrast(reference, white) ? black : white;
+    // Default 0.18 matches equal contrast crossover against black and white.
+    return luminance(reference) >= std::clamp(threshold, 0.10, 0.90)
+        ? Rgba{0.0, 0.0, 0.0}
+        : Rgba{1.0, 1.0, 1.0};
 }
 
-QColor minimumCorrected(const QColor &background, const QColor &candidate, qreal target)
+Rgba minimumCorrected(const Rgba &background,
+                      const Rgba &candidate,
+                      qreal target,
+                      qreal threshold)
 {
     target = std::clamp(target, 1.0, 21.0);
     if (contrast(background, candidate) >= target) {
         return candidate;
     }
-    const QColor endpoint = bestEndpoint(background);
+    const Rgba endpoint = bestEndpoint(background, threshold);
     if (contrast(background, endpoint) < target) {
         return endpoint;
     }
@@ -81,6 +97,22 @@ QColor minimumCorrected(const QColor &background, const QColor &candidate, qreal
         }
     }
     return mix(candidate, endpoint, high);
+}
+
+Rgba rgbToRgba(QRgb pixel)
+{
+    return {
+        qRed(pixel) / 255.0,
+        qGreen(pixel) / 255.0,
+        qBlue(pixel) / 255.0,
+    };
+}
+
+QRgb rgbaToRgb(const Rgba &color)
+{
+    return qRgb(std::clamp(int(std::lround(color.r * 255.0)), 0, 255),
+                std::clamp(int(std::lround(color.g * 255.0)), 0, 255),
+                std::clamp(int(std::lround(color.b * 255.0)), 0, 255));
 }
 
 QPainterPath cursorPath(bool minimal, const QPointF &tip, qreal unit)
@@ -111,14 +143,224 @@ QPainterPath cursorPath(bool minimal, const QPointF &tip, qreal unit)
     return path;
 }
 
+void fillCheckerboard(QPainter &painter, const QRect &rect, int tile)
+{
+    for (int y = rect.top(); y <= rect.bottom(); y += tile) {
+        for (int x = rect.left(); x <= rect.right(); x += tile) {
+            const bool isLight = (((x - rect.left()) / tile) + ((y - rect.top()) / tile)) % 2 != 0;
+            painter.fillRect(QRect(x, y, tile, tile).intersected(rect),
+                             isLight ? Qt::white : Qt::black);
+        }
+    }
+}
+
+void fillDots(QPainter &painter, const QRect &rect, int step, int dotSize)
+{
+    painter.fillRect(rect, QColor("#1f2329"));
+    for (int y = rect.top(); y <= rect.bottom(); y += step) {
+        for (int x = rect.left(); x <= rect.right(); x += step) {
+            const bool alt = (((x - rect.left()) / step) + ((y - rect.top()) / step)) % 2 == 0;
+            painter.fillRect(QRect(x, y, dotSize, dotSize).intersected(rect),
+                             alt ? QColor("#f5f5f5") : QColor("#808080"));
+        }
+    }
+}
+
+void paintBackgroundSample(QImage &canvas, AdaptiveCursorPreview::BackgroundSample sample)
+{
+    QPainter painter(&canvas);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const QRect full = canvas.rect();
+
+    switch (sample) {
+    case AdaptiveCursorPreview::Dark:
+        painter.fillRect(full, QColor("#20242a"));
+        break;
+    case AdaptiveCursorPreview::MediumGray:
+        painter.fillRect(full, QColor("#808080"));
+        break;
+    case AdaptiveCursorPreview::Light:
+        painter.fillRect(full, QColor("#f5f5f5"));
+        break;
+    case AdaptiveCursorPreview::Gradient: {
+        QLinearGradient gradient(full.topLeft(), full.topRight());
+        gradient.setColorAt(0.0, QColor("#14181f"));
+        gradient.setColorAt(0.5, QColor("#808080"));
+        gradient.setColorAt(1.0, QColor("#f5f5f5"));
+        painter.fillRect(full, gradient);
+        break;
+    }
+    case AdaptiveCursorPreview::Checkerboard:
+        fillCheckerboard(painter, full, 4);
+        break;
+    case AdaptiveCursorPreview::Dots:
+        fillDots(painter, full, 6, 3);
+        break;
+    case AdaptiveCursorPreview::SplitField: {
+        const int mid = full.width() / 2;
+        painter.fillRect(QRect(0, 0, mid, full.height()), Qt::black);
+        painter.fillRect(QRect(mid, 0, full.width() - mid, full.height()), Qt::white);
+        break;
+    }
+    case AdaptiveCursorPreview::Panorama:
+    default: {
+        constexpr int BandCount = 7;
+        for (int band = 0; band < BandCount; ++band) {
+            const int x0 = full.width() * band / BandCount;
+            const int x1 = full.width() * (band + 1) / BandCount;
+            const QRect bandRect(x0, 0, x1 - x0, full.height());
+            switch (band) {
+            case 0:
+                painter.fillRect(bandRect, QColor("#20242a"));
+                break;
+            case 1:
+                painter.fillRect(bandRect, QColor("#808080"));
+                break;
+            case 2: {
+                QLinearGradient gradient(bandRect.topLeft(), bandRect.topRight());
+                gradient.setColorAt(0.0, QColor("#1a1e24"));
+                gradient.setColorAt(1.0, QColor("#efefef"));
+                painter.fillRect(bandRect, gradient);
+                break;
+            }
+            case 3: {
+                const int mid = bandRect.left() + bandRect.width() / 2;
+                painter.fillRect(QRect(bandRect.left(), 0, mid - bandRect.left(), full.height()),
+                                 Qt::black);
+                painter.fillRect(QRect(mid, 0, bandRect.right() - mid + 1, full.height()),
+                                 Qt::white);
+                break;
+            }
+            case 4:
+                fillCheckerboard(painter, bandRect, 4);
+                break;
+            case 5:
+                fillDots(painter, bandRect, 6, 3);
+                break;
+            case 6:
+            default:
+                painter.fillRect(bandRect, QColor("#f5f5f5"));
+                break;
+            }
+        }
+        break;
+    }
+    }
+}
+
+struct IntegralRgb {
+    int width = 0;
+    int height = 0;
+    std::vector<qreal> r;
+    std::vector<qreal> g;
+    std::vector<qreal> b;
+
+    explicit IntegralRgb(const QImage &image)
+        : width(image.width())
+        , height(image.height())
+        , r(size_t(width + 1) * size_t(height + 1), 0.0)
+        , g(size_t(width + 1) * size_t(height + 1), 0.0)
+        , b(size_t(width + 1) * size_t(height + 1), 0.0)
+    {
+        const int stride = width + 1;
+        for (int y = 0; y < height; ++y) {
+            const QRgb *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+            qreal rowR = 0.0;
+            qreal rowG = 0.0;
+            qreal rowB = 0.0;
+            for (int x = 0; x < width; ++x) {
+                const Rgba px = rgbToRgba(line[x]);
+                rowR += px.r;
+                rowG += px.g;
+                rowB += px.b;
+                const size_t idx = size_t(y + 1) * size_t(stride) + size_t(x + 1);
+                const size_t above = size_t(y) * size_t(stride) + size_t(x + 1);
+                r[idx] = r[above] + rowR;
+                g[idx] = g[above] + rowG;
+                b[idx] = b[above] + rowB;
+            }
+        }
+    }
+
+    Rgba boxMean(int cx, int cy, int radius) const
+    {
+        const int x0 = std::max(0, cx - radius);
+        const int y0 = std::max(0, cy - radius);
+        const int x1 = std::min(width - 1, cx + radius);
+        const int y1 = std::min(height - 1, cy + radius);
+        const int stride = width + 1;
+        const auto sumAt = [&](const std::vector<qreal> &plane) {
+            return plane[size_t(y1 + 1) * stride + size_t(x1 + 1)]
+                - plane[size_t(y0) * stride + size_t(x1 + 1)]
+                - plane[size_t(y1 + 1) * stride + size_t(x0)]
+                + plane[size_t(y0) * stride + size_t(x0)];
+        };
+        const qreal count = qreal((x1 - x0 + 1) * (y1 - y0 + 1));
+        return {sumAt(r) / count, sumAt(g) / count, sumAt(b) / count};
+    }
+};
+
 } // namespace
 
 AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     : QWidget(parent)
 {
-    setAccessibleName(tr("Adaptive cursor appearance preview"));
-    setToolTip(tr("Preview of the selected cursor over dark, medium-gray, light, and high-frequency backgrounds."));
+    setAccessibleName(tr("Interactive adaptive cursor preview"));
+    setToolTip(tr("Drag the cursor across backgrounds or click a sample below to inspect interior inversion and perimeter splitting."));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    setMouseTracking(true);
+    setCursor(Qt::OpenHandCursor);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(8, 28, 8, 6);
+    layout->addStretch(1);
+
+    m_controlsBar = new QWidget(this);
+    m_controlsBar->setCursor(Qt::ArrowCursor);
+    auto *barLayout = new QHBoxLayout(m_controlsBar);
+    barLayout->setContentsMargins(0, 4, 0, 0);
+    barLayout->setSpacing(4);
+
+    const std::array<std::pair<BackgroundSample, QString>, 8> samples = {{
+        {Panorama, tr("All")},
+        {Dark, tr("Dark")},
+        {MediumGray, tr("#808080")},
+        {Light, tr("Light")},
+        {Gradient, tr("Gradient")},
+        {Checkerboard, tr("Checker")},
+        {Dots, tr("Dots")},
+        {SplitField, tr("Split B/W")},
+    }};
+
+    for (size_t i = 0; i < samples.size(); ++i) {
+        auto *button = new QToolButton(m_controlsBar);
+        button->setText(samples[i].second);
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        button->setFocusPolicy(Qt::TabFocus);
+        button->setObjectName(QStringLiteral("previewSample_%1").arg(int(samples[i].first)));
+        const BackgroundSample sampleValue = samples[i].first;
+        connect(button, &QToolButton::clicked, this, [this, sampleValue]() {
+            setBackgroundSample(sampleValue);
+            setCursorNormalizedPosition(QPointF(0.5, 0.5));
+        });
+        barLayout->addWidget(button);
+        m_sampleButtons[i] = button;
+    }
+
+    barLayout->addStretch(1);
+    m_centerButton = new QToolButton(m_controlsBar);
+    m_centerButton->setText(tr("Center"));
+    m_centerButton->setAutoRaise(true);
+    m_centerButton->setToolTip(tr("Re-center the preview cursor"));
+    m_centerButton->setFocusPolicy(Qt::TabFocus);
+    connect(m_centerButton, &QToolButton::clicked, this, [this]() {
+        setCursorNormalizedPosition(QPointF(0.5, 0.5));
+    });
+    barLayout->addWidget(m_centerButton);
+
+    layout->addWidget(m_controlsBar);
+    updateSampleButtons();
 }
 
 void AdaptiveCursorPreview::setConfiguration(int geometryMode,
@@ -139,180 +381,351 @@ void AdaptiveCursorPreview::setConfiguration(int geometryMode,
     update();
 }
 
+void AdaptiveCursorPreview::setAdvancedConfiguration(qreal regionalRadius,
+                                                     qreal decisionHysteresis,
+                                                     qreal adaptiveThreshold,
+                                                     qreal adaptiveSoftness,
+                                                     qreal transitionSoftness,
+                                                     qreal automaticComplexityThreshold)
+{
+    m_regionalRadius = std::clamp(regionalRadius, 1.0, 24.0);
+    m_decisionHysteresis = std::clamp(decisionHysteresis, 0.0, 0.10);
+    m_adaptiveThreshold = std::clamp(adaptiveThreshold, 0.10, 0.90);
+    m_adaptiveSoftness = std::clamp(adaptiveSoftness, 0.0, 0.40);
+    m_transitionSoftness = std::clamp(transitionSoftness, 0.0, 1.0);
+    m_automaticComplexityThreshold = std::clamp(automaticComplexityThreshold, 0.02, 0.50);
+    update();
+}
+
+void AdaptiveCursorPreview::setBackgroundSample(BackgroundSample sample)
+{
+    if (m_backgroundSample == sample) {
+        updateSampleButtons();
+        return;
+    }
+    m_backgroundSample = sample;
+    updateSampleButtons();
+    update();
+}
+
+AdaptiveCursorPreview::BackgroundSample AdaptiveCursorPreview::backgroundSample() const
+{
+    return m_backgroundSample;
+}
+
+void AdaptiveCursorPreview::setCursorNormalizedPosition(const QPointF &position)
+{
+    const QPointF clamped(std::clamp(position.x(), 0.06, 0.94),
+                          std::clamp(position.y(), 0.12, 0.88));
+    if (m_cursorNormalizedPos == clamped) {
+        return;
+    }
+    m_cursorNormalizedPos = clamped;
+    update();
+}
+
+QPointF AdaptiveCursorPreview::cursorNormalizedPosition() const
+{
+    return m_cursorNormalizedPos;
+}
+
+QRectF AdaptiveCursorPreview::canvasRect() const
+{
+    const int margin = 8;
+    const int headerHeight = 26;
+    const int controlsHeight = m_controlsBar ? std::max(32, m_controlsBar->sizeHint().height() + 8) : 36;
+    const qreal bottom = std::max<qreal>(headerHeight + 60, height() - controlsHeight - margin);
+    return QRectF(margin, headerHeight, std::max<qreal>(80, width() - 2 * margin), bottom - headerHeight);
+}
+
 QSize AdaptiveCursorPreview::minimumSizeHint() const
 {
-    return QSize(520, 190);
+    return QSize(540, 235);
 }
 
 QSize AdaptiveCursorPreview::sizeHint() const
 {
-    return QSize(680, 210);
+    return QSize(680, 260);
+}
+
+void AdaptiveCursorPreview::updateSampleButtons()
+{
+    for (QToolButton *button : m_sampleButtons) {
+        if (!button) {
+            continue;
+        }
+        const bool isActive = button->objectName()
+            == QStringLiteral("previewSample_%1").arg(int(m_backgroundSample));
+        button->setChecked(isActive);
+    }
+}
+
+void AdaptiveCursorPreview::updateCursorFromWidgetPos(const QPointF &widgetPos)
+{
+    const QRectF canvas = canvasRect();
+    if (canvas.width() <= 1.0 || canvas.height() <= 1.0) {
+        return;
+    }
+    const qreal nx = (widgetPos.x() - canvas.left()) / canvas.width();
+    const qreal ny = (widgetPos.y() - canvas.top()) / canvas.height();
+    setCursorNormalizedPosition(QPointF(nx, ny));
+}
+
+void AdaptiveCursorPreview::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton && canvasRect().contains(event->position())) {
+        m_dragging = true;
+        setCursor(Qt::ClosedHandCursor);
+        updateCursorFromWidgetPos(event->position());
+        event->accept();
+        return;
+    }
+    QWidget::mousePressEvent(event);
+}
+
+void AdaptiveCursorPreview::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_dragging) {
+        updateCursorFromWidgetPos(event->position());
+        event->accept();
+        return;
+    }
+    setCursor(canvasRect().contains(event->position()) ? Qt::OpenHandCursor : Qt::ArrowCursor);
+    QWidget::mouseMoveEvent(event);
+}
+
+void AdaptiveCursorPreview::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (m_dragging && event->button() == Qt::LeftButton) {
+        m_dragging = false;
+        setCursor(canvasRect().contains(event->position()) ? Qt::OpenHandCursor : Qt::ArrowCursor);
+        event->accept();
+        return;
+    }
+    QWidget::mouseReleaseEvent(event);
 }
 
 void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.fillRect(rect(), palette().window());
+    QPainter widgetPainter(this);
+    widgetPainter.setRenderHint(QPainter::Antialiasing, true);
+    widgetPainter.fillRect(rect(), palette().window());
 
-    const int margin = 8;
-    const int headingHeight = 24;
-    const QRectF content = QRectF(rect()).adjusted(margin, headingHeight + margin,
-                                                   -margin, -margin);
-    painter.setPen(palette().windowText().color());
-    painter.drawText(QRectF(margin, 2, width() - 2 * margin, headingHeight),
-                     Qt::AlignLeft | Qt::AlignVCenter,
-                     tr("Live configuration preview — Local Adaptive B/W can split on the patterned tile"));
-
-    const std::array<QString, 4> labels = {
-        tr("Dark"), tr("#808080"), tr("Light"), tr("Fine checker")
-    };
-    const std::array<QColor, 4> representativeBackgrounds = {
-        QColor("#20242a"), QColor("#808080"), QColor("#f5f5f5"), QColor("#bcbcbc")
-    };
-
-    for (int index = 0; index < 4; ++index) {
-        const qreal left = content.left() + content.width() * index / 4.0;
-        const qreal right = content.left() + content.width() * (index + 1) / 4.0;
-        const QRectF cell(left + 2, content.top(), right - left - 4, content.height());
-        painter.save();
-        painter.setClipRect(cell);
-
-        if (index == 3) {
-            const int tile = 4;
-            for (int y = int(cell.top()); y < int(cell.bottom()) + tile; y += tile) {
-                for (int x = int(cell.left()); x < int(cell.right()) + tile; x += tile) {
-                    painter.fillRect(QRect(x, y, tile, tile),
-                                     ((x / tile) + (y / tile)) % 2 ? Qt::white : Qt::black);
-                }
-            }
-        } else {
-            painter.fillRect(cell, representativeBackgrounds[index]);
-        }
-
-        const QColor background = representativeBackgrounds[index];
-        const QColor candidate = mix(background, complement(background), m_inversionStrength);
-        const bool forceCoherent = m_decisionGranularity == 2
-            || (m_decisionGranularity == 3 && index == 3);
-        QColor interior;
-        switch (m_renderMode) {
-        case 0:
-            interior = QColor("#eef5ff");
-            break;
-        case 1:
-            interior = candidate;
-            break;
-        case 2:
-            interior = bestEndpoint(background);
-            break;
-        case 3:
-            interior = minimumCorrected(background, candidate, m_minimumContrast);
-            break;
-        case 4:
-        default:
-            interior = forceCoherent
-                ? bestEndpoint(background)
-                : (contrast(background, candidate) >= m_minimumContrast
-                       ? candidate : bestEndpoint(background));
-            break;
-        }
-
-        QColor perimeter;
-        switch (m_perimeterMode) {
-        case 1:
-            perimeter = Qt::black;
-            break;
-        case 2:
-            perimeter = Qt::white;
-            break;
-        case 5:
-            perimeter = bestEndpoint(interior);
-            break;
-        case 6:
-            perimeter = complement(interior);
-            break;
-        case 7:
-            perimeter = bestEndpoint(background);
-            break;
-        case 0:
-        default:
-            perimeter = bestEndpoint(m_renderMode == 4 ? interior : background);
-            break;
-        }
-
-        const qreal unit = std::min(cell.width() * 0.38, cell.height() * 0.55);
-        const QPointF tip(cell.center().x() - unit * 0.28,
-                          cell.center().y() - unit * 0.40);
-        const QPainterPath path = cursorPath(m_geometryMode == 1, tip, unit);
-        const qreal previewScale = std::max<qreal>(1.0, unit / 30.0);
-        const qreal stroke = m_perimeterWidth * previewScale;
-
-        if (m_perimeterMode == 3 && stroke > 0.0) {
-            QPen outer(Qt::black, stroke * 2.0, Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin);
-            painter.setPen(outer);
-            painter.setBrush(Qt::NoBrush);
-            painter.drawPath(path);
-            QPen inner(Qt::white, std::max<qreal>(0.5, stroke), Qt::SolidLine,
-                       Qt::RoundCap, Qt::MiterJoin);
-            painter.setPen(inner);
-            painter.drawPath(path);
-        } else if (m_perimeterMode == 7 && index == 3 && stroke > 0.0) {
-            // Demonstrate a locally split categorical edge without blurring the
-            // visible stroke: each checker region clips the same crisp path and
-            // chooses the pure endpoint opposite its own background luminance.
-            const int tile = 4;
-            painter.setBrush(Qt::NoBrush);
-            for (int y = int(cell.top()); y < int(cell.bottom()) + tile; y += tile) {
-                for (int x = int(cell.left()); x < int(cell.right()) + tile; x += tile) {
-                    const QColor tileBackground = ((x / tile) + (y / tile)) % 2
-                        ? QColor(Qt::white) : QColor(Qt::black);
-                    painter.save();
-                    painter.setClipRect(QRect(x, y, tile, tile), Qt::IntersectClip);
-                    painter.setPen(QPen(bestEndpoint(tileBackground), stroke * 2.0,
-                                        Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin));
-                    painter.drawPath(path);
-                    painter.restore();
-                }
-            }
-        } else if (m_perimeterMode != 4 && stroke > 0.0) {
-            painter.setPen(QPen(perimeter, stroke * 2.0, Qt::SolidLine,
-                                Qt::RoundCap, Qt::MiterJoin));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawPath(path);
-        }
-
-        if (m_renderMode == 1 && index == 3) {
-            // Exact inversion remains local to the background under the body;
-            // it is intentionally independent from the perimeter decision.
-            const int tile = 4;
-            painter.setPen(Qt::NoPen);
-            for (int y = int(cell.top()); y < int(cell.bottom()) + tile; y += tile) {
-                for (int x = int(cell.left()); x < int(cell.right()) + tile; x += tile) {
-                    const QColor tileBackground = ((x / tile) + (y / tile)) % 2
-                        ? QColor(Qt::white) : QColor(Qt::black);
-                    painter.save();
-                    painter.setClipRect(QRect(x, y, tile, tile), Qt::IntersectClip);
-                    painter.setBrush(complement(tileBackground));
-                    painter.drawPath(path);
-                    painter.restore();
-                }
-            }
-        } else {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(interior);
-            painter.drawPath(path);
-        }
-
-        const QColor labelBackground(0, 0, 0, 150);
-        const QRectF labelRect(cell.left(), cell.bottom() - 24, cell.width(), 24);
-        painter.fillRect(labelRect, labelBackground);
-        painter.setPen(Qt::white);
-        painter.drawText(labelRect, Qt::AlignCenter, labels[index]);
-        painter.restore();
-
-        painter.setPen(QPen(palette().mid().color(), 1));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRect(cell);
+    const QRectF canvasF = canvasRect();
+    const QRect canvasInt = canvasF.toAlignedRect();
+    if (canvasInt.width() <= 2 || canvasInt.height() <= 2) {
+        return;
     }
+
+    widgetPainter.setPen(palette().windowText().color());
+    widgetPainter.drawText(
+        QRectF(canvasF.left(), 2.0, canvasF.width(), 22.0),
+        Qt::AlignLeft | Qt::AlignVCenter,
+        tr("Interactive preview (illustration) — drag the cursor or pick a background sample"));
+
+    QImage scene(canvasInt.size(), QImage::Format_RGB32);
+    paintBackgroundSample(scene, m_backgroundSample);
+
+    const qreal unit = std::clamp(std::min(canvasF.width() * 0.16, canvasF.height() * 0.62), 48.0, 96.0);
+    const QPointF cursorCenter(canvasInt.width() * m_cursorNormalizedPos.x(),
+                               canvasInt.height() * m_cursorNormalizedPos.y());
+    // Center the arrow visually around cursorCenter while preserving its shape.
+    const QPointF tip(cursorCenter.x() - unit * 0.30,
+                      cursorCenter.y() - unit * 0.44);
+    const QPainterPath path = cursorPath(m_geometryMode == 1, tip, unit);
+
+    const qreal previewScale = std::max<qreal>(1.0, unit / 32.0);
+    const qreal effectiveWidth = (m_renderMode == 0 && m_perimeterMode == 4)
+        ? 1.0
+        : m_perimeterWidth;
+    const qreal stroke = effectiveWidth * previewScale;
+
+    QRect box = path.boundingRect()
+                    .adjusted(-stroke - 3.0, -stroke - 3.0, stroke + 3.0, stroke + 3.0)
+                    .toAlignedRect()
+                    .intersected(scene.rect());
+
+    if (!box.isEmpty()) {
+        const QPainterPath localPath = path.translated(-box.topLeft());
+
+        QImage fillMask(box.size(), QImage::Format_Alpha8);
+        fillMask.fill(0);
+        {
+            QPainter maskPainter(&fillMask);
+            maskPainter.setRenderHint(QPainter::Antialiasing, true);
+            maskPainter.setPen(Qt::NoPen);
+            maskPainter.setBrush(Qt::white);
+            maskPainter.drawPath(localPath);
+        }
+
+        QImage outerStrokeMask(box.size(), QImage::Format_Alpha8);
+        outerStrokeMask.fill(0);
+        QImage innerStrokeMask(box.size(), QImage::Format_Alpha8);
+        innerStrokeMask.fill(0);
+
+        if (stroke > 0.0 && (m_perimeterMode != 4 || m_renderMode == 0)) {
+            QPainter strokePainter(&outerStrokeMask);
+            strokePainter.setRenderHint(QPainter::Antialiasing, true);
+            strokePainter.setBrush(Qt::NoBrush);
+            strokePainter.setPen(QPen(Qt::white, stroke * 2.0,
+                                      Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin));
+            strokePainter.drawPath(localPath);
+
+            if (m_perimeterMode == 3 && m_renderMode != 0) {
+                QPainter innerPainter(&innerStrokeMask);
+                innerPainter.setRenderHint(QPainter::Antialiasing, true);
+                innerPainter.setBrush(Qt::NoBrush);
+                innerPainter.setPen(QPen(Qt::white, std::max<qreal>(0.75, stroke),
+                                         Qt::SolidLine, Qt::RoundCap, Qt::MiterJoin));
+                innerPainter.drawPath(localPath);
+            }
+        }
+
+        const IntegralRgb integral(scene);
+        const int wholeRadius = std::max(box.width(), box.height()) / 2;
+        const Rgba wholeBg = integral.boxMean(box.center().x(), box.center().y(), wholeRadius);
+
+        qreal minLum = 1.0;
+        qreal maxLum = 0.0;
+        for (int y = box.top(); y <= box.bottom(); ++y) {
+            const QRgb *line = reinterpret_cast<const QRgb *>(scene.constScanLine(y));
+            for (int x = box.left(); x <= box.right(); ++x) {
+                const qreal lum = luminance(rgbToRgba(line[x]));
+                minLum = std::min(minLum, lum);
+                maxLum = std::max(maxLum, lum);
+            }
+        }
+        const bool automaticUsesWhole = (maxLum - minLum) >= m_automaticComplexityThreshold;
+        const int regionalRadiusPx = std::max(1, int(std::lround(m_regionalRadius * previewScale * 0.5)));
+
+        for (int ly = 0; ly < box.height(); ++ly) {
+            const int sy = box.top() + ly;
+            QRgb *sceneLine = reinterpret_cast<QRgb *>(scene.scanLine(sy));
+            const uchar *fillLine = fillMask.constScanLine(ly);
+            const uchar *outerLine = outerStrokeMask.constScanLine(ly);
+            const uchar *innerLine = innerStrokeMask.constScanLine(ly);
+
+            for (int lx = 0; lx < box.width(); ++lx) {
+                const qreal fillAlpha = fillLine[lx] / 255.0;
+                const qreal outerAlpha = outerLine[lx] / 255.0;
+                const qreal innerAlpha = innerLine[lx] / 255.0;
+                if (fillAlpha <= 0.0 && outerAlpha <= 0.0 && innerAlpha <= 0.0) {
+                    continue;
+                }
+
+                const int sx = box.left() + lx;
+                const Rgba bg = rgbToRgba(sceneLine[sx]);
+                Rgba decisionBg = bg;
+                if (m_decisionGranularity == 1) {
+                    decisionBg = integral.boxMean(sx, sy, regionalRadiusPx);
+                } else if (m_decisionGranularity == 2
+                           || (m_decisionGranularity == 3 && automaticUsesWhole)) {
+                    decisionBg = wholeBg;
+                }
+
+                const Rgba candidate = mix(bg, complement(bg), m_inversionStrength);
+                Rgba interior;
+                switch (m_renderMode) {
+                case 0:
+                    interior = rgbToRgba(QColor("#eef5ff").rgb());
+                    break;
+                case 1:
+                    interior = candidate;
+                    break;
+                case 2:
+                    interior = bestEndpoint(decisionBg, m_adaptiveThreshold);
+                    break;
+                case 3:
+                    interior = minimumCorrected(bg, candidate, m_minimumContrast, m_adaptiveThreshold);
+                    break;
+                case 4:
+                default: {
+                    const bool forceCoherent = m_decisionGranularity == 2
+                        || (m_decisionGranularity == 3 && automaticUsesWhole);
+                    interior = forceCoherent
+                        ? bestEndpoint(decisionBg, m_adaptiveThreshold)
+                        : (contrast(bg, candidate) >= m_minimumContrast
+                               ? candidate
+                               : bestEndpoint(decisionBg, m_adaptiveThreshold));
+                    break;
+                }
+                }
+
+                Rgba out = bg;
+                if (outerAlpha > 0.0) {
+                    Rgba perimeter;
+                    if (m_renderMode == 0 && m_perimeterMode == 4) {
+                        perimeter = {0.12, 0.14, 0.17};
+                    } else {
+                        switch (m_perimeterMode) {
+                        case 1:
+                            perimeter = {0.0, 0.0, 0.0};
+                            break;
+                        case 2:
+                            perimeter = {1.0, 1.0, 1.0};
+                            break;
+                        case 3:
+                            perimeter = {0.0, 0.0, 0.0};
+                            break;
+                        case 5:
+                            perimeter = bestEndpoint(interior, m_adaptiveThreshold);
+                            break;
+                        case 6:
+                            perimeter = complement(interior);
+                            break;
+                        case 7:
+                            perimeter = bestEndpoint(decisionBg, m_adaptiveThreshold);
+                            break;
+                        case 0:
+                        default:
+                            perimeter = bestEndpoint(m_renderMode == 4 ? interior : decisionBg,
+                                                     m_adaptiveThreshold);
+                            break;
+                        }
+                    }
+                    out = mix(out, perimeter, outerAlpha);
+                    if (m_perimeterMode == 3 && m_renderMode != 0 && innerAlpha > 0.0) {
+                        out = mix(out, {1.0, 1.0, 1.0}, innerAlpha);
+                    }
+                }
+
+                if (fillAlpha > 0.0) {
+                    out = mix(out, interior, fillAlpha);
+                }
+                sceneLine[sx] = rgbaToRgb(out);
+            }
+        }
+    }
+
+    widgetPainter.drawImage(canvasInt.topLeft(), scene);
+
+    if (m_backgroundSample == Panorama) {
+        const std::array<QString, 7> labels = {
+            tr("Dark"), tr("#808080"), tr("Gradient"), tr("Split"),
+            tr("Checker"), tr("Dots"), tr("Light"),
+        };
+        widgetPainter.save();
+        widgetPainter.setClipRect(canvasInt);
+        QFont labelFont = widgetPainter.font();
+        labelFont.setPointSizeF(std::max(8.0, labelFont.pointSizeF() - 1.5));
+        widgetPainter.setFont(labelFont);
+        for (int band = 0; band < 7; ++band) {
+            const int x0 = canvasInt.left() + canvasInt.width() * band / 7;
+            const int x1 = canvasInt.left() + canvasInt.width() * (band + 1) / 7;
+            const QRect tagRect(x0, canvasInt.bottom() - 18, x1 - x0, 19);
+            widgetPainter.fillRect(tagRect, QColor(0, 0, 0, 145));
+            widgetPainter.setPen(Qt::white);
+            widgetPainter.drawText(tagRect, Qt::AlignCenter, labels[size_t(band)]);
+            if (band > 0) {
+                widgetPainter.setPen(QColor(255, 255, 255, 45));
+                widgetPainter.drawLine(x0, canvasInt.top(), x0, canvasInt.bottom());
+            }
+        }
+        widgetPainter.restore();
+    }
+
+    widgetPainter.setPen(QPen(palette().mid().color(), 1));
+    widgetPainter.setBrush(Qt::NoBrush);
+    widgetPainter.drawRect(canvasInt);
 }

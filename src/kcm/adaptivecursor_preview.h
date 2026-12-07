@@ -5,13 +5,31 @@
 
 #pragma once
 
+#include <QPointF>
+#include <QRectF>
 #include <QWidget>
+
+#include <array>
+
+class QToolButton;
 
 class AdaptiveCursorPreview final : public QWidget
 {
     Q_OBJECT
 
 public:
+    enum BackgroundSample {
+        Panorama = 0,
+        Dark = 1,
+        MediumGray = 2,
+        Light = 3,
+        Gradient = 4,
+        Checkerboard = 5,
+        Dots = 6,
+        SplitField = 7,
+    };
+    Q_ENUM(BackgroundSample)
+
     explicit AdaptiveCursorPreview(QWidget *parent = nullptr);
 
     void setConfiguration(int geometryMode,
@@ -22,13 +40,33 @@ public:
                           qreal minimumContrast,
                           qreal inversionStrength);
 
+    void setAdvancedConfiguration(qreal regionalRadius,
+                                  qreal decisionHysteresis,
+                                  qreal adaptiveThreshold,
+                                  qreal adaptiveSoftness,
+                                  qreal transitionSoftness,
+                                  qreal automaticComplexityThreshold);
+
+    void setBackgroundSample(BackgroundSample sample);
+    BackgroundSample backgroundSample() const;
+
+    void setCursorNormalizedPosition(const QPointF &position);
+    QPointF cursorNormalizedPosition() const;
+    QRectF canvasRect() const;
+
     QSize minimumSizeHint() const override;
     QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
+    void updateSampleButtons();
+    void updateCursorFromWidgetPos(const QPointF &widgetPos);
+
     int m_geometryMode = 0;
     int m_renderMode = 4;
     int m_perimeterMode = 0;
@@ -36,4 +74,18 @@ private:
     int m_decisionGranularity = 0;
     qreal m_minimumContrast = 4.5;
     qreal m_inversionStrength = 1.0;
+    qreal m_regionalRadius = 6.0;
+    qreal m_decisionHysteresis = 0.0;
+    qreal m_adaptiveThreshold = 0.18;
+    qreal m_adaptiveSoftness = 0.08;
+    qreal m_transitionSoftness = 0.15;
+    qreal m_automaticComplexityThreshold = 0.18;
+
+    BackgroundSample m_backgroundSample = Panorama;
+    QPointF m_cursorNormalizedPos = QPointF(0.5, 0.5);
+    bool m_dragging = false;
+
+    std::array<QToolButton *, 8> m_sampleButtons{};
+    QToolButton *m_centerButton = nullptr;
+    QWidget *m_controlsBar = nullptr;
 };

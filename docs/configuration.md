@@ -54,9 +54,11 @@ This is a personal recommendation, not a changed package default:
 - Decision hysteresis: 0.02
 - Native fallback theme: Bibata Original Ice
 
-GUI: choose **Custom**, then set the controls above. Cursor theme and native
-cursor size are KDE input settings, separate from the effect. The terminal
-configuration equivalent is:
+GUI: click **Compact Recommended** in the configuration page (which populates
+the effect values above and selects **Custom** so no persisted enum changes),
+or choose **Custom** and set the controls manually. Click **Configure KDE Cursor
+Theme & Size…** to adjust the separate KDE cursor theme and `22 px` size. The
+terminal configuration equivalent is:
 
 ```sh
 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key Preset 4

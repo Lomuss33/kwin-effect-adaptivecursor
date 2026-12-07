@@ -1,0 +1,138 @@
+/*
+    SPDX-FileCopyrightText: 2026 Lovro Music
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include <KCModule>
+#include <KPluginFactory>
+#include <KPluginMetaData>
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QFile>
+#include <QPushButton>
+#include <QSlider>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QToolButton>
+
+#include <memory>
+
+class KcmTest : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase();
+    void quickPresetsAndSliderAndAdvancedToggleWork();
+
+private:
+    QTemporaryDir m_tempConfigDir;
+};
+
+void KcmTest::initTestCase()
+{
+    QVERIFY(m_tempConfigDir.isValid());
+    qputenv("XDG_CONFIG_HOME", m_tempConfigDir.path().toUtf8());
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+}
+
+void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
+{
+    const QString pluginPath = QStringLiteral(ADAPTIVECURSOR_KCM_PLUGIN_PATH);
+    QVERIFY2(QFile::exists(pluginPath), qPrintable(pluginPath));
+
+    const KPluginMetaData metaData(pluginPath);
+    QVERIFY(metaData.isValid());
+    const auto result = KPluginFactory::instantiatePlugin<KCModule>(metaData, this);
+    QVERIFY2(result.plugin != nullptr, qPrintable(result.errorText));
+
+    std::unique_ptr<KCModule> kcm(result.plugin);
+    kcm->load();
+    QWidget *root = kcm->widget();
+    QVERIFY(root != nullptr);
+    root->show();
+
+    auto *preset = root->findChild<QComboBox *>(QStringLiteral("kcfg_Preset"));
+    auto *geometry = root->findChild<QComboBox *>(QStringLiteral("kcfg_GeometryMode"));
+    auto *render = root->findChild<QComboBox *>(QStringLiteral("kcfg_RenderMode"));
+    auto *outlineStyle = root->findChild<QComboBox *>(QStringLiteral("kcfg_OutlineStyle"));
+    auto *outlineWidth = root->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_OutlineWidth"));
+    auto *outlineSlider = root->findChild<QSlider *>(QStringLiteral("outlineWidthSlider"));
+    auto *granularity = root->findChild<QComboBox *>(QStringLiteral("kcfg_DecisionGranularity"));
+    auto *regionalRadius = root->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_RegionalRadius"));
+    auto *hysteresis = root->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_DecisionHysteresis"));
+
+    auto *smartButton = root->findChild<QPushButton *>(QStringLiteral("smartContrastButton"));
+    auto *compactButton = root->findChild<QPushButton *>(QStringLiteral("compactRecommendedButton"));
+    auto *exactButton = root->findChild<QPushButton *>(QStringLiteral("exactInversionButton"));
+    auto *nativeButton = root->findChild<QPushButton *>(QStringLiteral("restoreNativeButton"));
+    auto *advancedToggle = root->findChild<QToolButton *>(QStringLiteral("advancedToggleButton"));
+    auto *advancedContainer = root->findChild<QWidget *>(QStringLiteral("advancedContainer"));
+    auto *cursorThemeButton = root->findChild<QPushButton *>(QStringLiteral("configureCursorThemeButton"));
+
+    QVERIFY(preset && geometry && render && outlineStyle && outlineWidth && outlineSlider);
+    QVERIFY(granularity && regionalRadius && hysteresis);
+    QVERIFY(smartButton && compactButton && exactButton && nativeButton);
+    QVERIFY(advancedToggle && advancedContainer && cursorThemeButton);
+
+    // Advanced section starts collapsed.
+    QVERIFY(!advancedToggle->isChecked());
+    QVERIFY(advancedContainer->isHidden());
+
+    QTest::mouseClick(advancedToggle, Qt::LeftButton);
+    QVERIFY(advancedToggle->isChecked());
+    QVERIFY(!advancedContainer->isHidden());
+
+    QTest::mouseClick(advancedToggle, Qt::LeftButton);
+    QVERIFY(!advancedToggle->isChecked());
+    QVERIFY(advancedContainer->isHidden());
+
+    // Compact Recommended populates the compact profile and keeps Preset=Custom (4).
+    QTest::mouseClick(compactButton, Qt::LeftButton);
+    QCOMPARE(preset->currentIndex(), 4);
+    QCOMPARE(geometry->currentIndex(), 1);
+    QCOMPARE(render->currentIndex(), 1);
+    QCOMPARE(outlineStyle->currentIndex(), 7);
+    QCOMPARE(outlineWidth->value(), 2.0);
+    QCOMPARE(outlineSlider->value(), 8);
+    QCOMPARE(granularity->currentIndex(), 1);
+    QCOMPARE(regionalRadius->value(), 3.0);
+    QCOMPARE(hysteresis->value(), 0.02);
+    QVERIFY(compactButton->isChecked());
+
+    // Smart Contrast selects persisted preset 6.
+    QTest::mouseClick(smartButton, Qt::LeftButton);
+    QCOMPARE(preset->currentIndex(), 6);
+    QCOMPARE(outlineWidth->value(), 1.0);
+    QCOMPARE(outlineSlider->value(), 4);
+    QVERIFY(smartButton->isChecked());
+
+    // Exact Inversion selects persisted preset 0.
+    QTest::mouseClick(exactButton, Qt::LeftButton);
+    QCOMPARE(preset->currentIndex(), 0);
+    QCOMPARE(render->currentIndex(), 1);
+    QCOMPARE(outlineStyle->currentIndex(), 4);
+    QCOMPARE(outlineWidth->value(), 0.0);
+    QCOMPARE(outlineSlider->value(), 0);
+    QVERIFY(exactButton->isChecked());
+
+    // Thickness slider and spinbox stay synced in 0.25 logical px steps.
+    outlineSlider->setValue(12);
+    QCOMPARE(outlineWidth->value(), 3.0);
+    QCOMPARE(preset->currentIndex(), 4);
+
+    outlineWidth->setValue(1.5);
+    QCOMPARE(outlineSlider->value(), 6);
+
+    // Restore Native Cursor sets RenderMode=0 (Native) and Custom preset.
+    QTest::mouseClick(nativeButton, Qt::LeftButton);
+    QCOMPARE(render->currentIndex(), 0);
+    QCOMPARE(outlineStyle->currentIndex(), 4);
+    QCOMPARE(outlineWidth->value(), 0.0);
+    QCOMPARE(preset->currentIndex(), 4);
+    QVERIFY(nativeButton->isChecked());
+}
+
+QTEST_MAIN(KcmTest)
+
+#include "test_kcm.moc"
