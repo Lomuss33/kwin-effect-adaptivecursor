@@ -8,7 +8,7 @@
 
 Name:           kwin-effect-adaptivecursor
 Version:        0.2.6
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
@@ -75,6 +75,9 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.6-2
+- Compact preview sample strip padding and elide inspector readout cleanly on split-pane widths.
+
 * Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.6-1
 - Add standalone adaptivecursor-settings desktop app with two-column Live Stage, custom-painted ProfileCard tiles, segmented Fine Tuning/System views, and debounced Live Apply sync.
 - Point org.kde.adaptivecursor.desktop directly to adaptivecursor-settings while preserving KCM support in System Settings.

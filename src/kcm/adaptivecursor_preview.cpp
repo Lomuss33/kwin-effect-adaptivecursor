@@ -446,9 +446,11 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
 
     m_controlsBar = new QWidget(this);
     m_controlsBar->setCursor(Qt::ArrowCursor);
+    m_controlsBar->setStyleSheet(QStringLiteral(
+        "QToolButton { padding: 2px 5px; font-size: 9pt; }"));
     auto *barLayout = new QHBoxLayout(m_controlsBar);
     barLayout->setContentsMargins(0, 4, 0, 0);
-    barLayout->setSpacing(3);
+    barLayout->setSpacing(2);
 
     const std::array<std::pair<BackgroundSample, QString>, 8> samples = {{
         {Panorama, tr("All")},
@@ -1000,11 +1002,14 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     }
 
     QFont infoFont = widgetPainter.font();
-    infoFont.setPointSizeF(std::max(8.5, infoFont.pointSizeF() - 1.0));
+    infoFont.setPointSizeF(std::max(8.0, infoFont.pointSizeF() - 1.2));
     widgetPainter.setFont(infoFont);
     widgetPainter.setPen(palette().windowText().color());
+    const int availInfoWidth = std::max(40, canvasInt.right() - textLeft - 6);
+    const QString shownInfo = QFontMetrics(infoFont).elidedText(
+        m_inspectorSummary, Qt::ElideRight, availInfoWidth);
     widgetPainter.drawText(
-        QRect(textLeft, inspectorY, std::max(40, canvasInt.right() - textLeft - 6), 24),
+        QRect(textLeft, inspectorY, availInfoWidth, 24),
         Qt::AlignLeft | Qt::AlignVCenter,
-        m_inspectorSummary);
+        shownInfo);
 }
