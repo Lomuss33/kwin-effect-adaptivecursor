@@ -8,6 +8,7 @@
 #include "cursor_presets.h"
 
 #include <QMainWindow>
+#include <QPalette>
 
 class QButtonGroup;
 class QCloseEvent;
@@ -15,6 +16,7 @@ class QComboBox;
 class QDoubleSpinBox;
 class QFrame;
 class QLabel;
+class QPlainTextEdit;
 class QPushButton;
 class QSlider;
 class QStackedWidget;
@@ -24,6 +26,8 @@ class AdaptiveCursorPreview;
 namespace AdaptiveCursorApp
 {
 
+class ContrastScopeWidget;
+class PixelLoupeWidget;
 class ProfileCard;
 
 class SettingsWindow final : public QMainWindow
@@ -31,12 +35,19 @@ class SettingsWindow final : public QMainWindow
     Q_OBJECT
 
 public:
+    enum ThemeMode {
+        SystemTheme = 0,
+        StudioDarkTheme = 1,
+        DaylightTheme = 2,
+    };
+
     explicit SettingsWindow(QWidget *parent = nullptr);
     ~SettingsWindow() override;
 
     [[nodiscard]] CursorSettingsState currentState() const;
     [[nodiscard]] bool isLiveApplyEnabled() const;
     [[nodiscard]] bool hasUnsavedChanges() const;
+    [[nodiscard]] ThemeMode themeMode() const;
 
 public Q_SLOTS:
     void loadFromDisk();
@@ -44,12 +55,14 @@ public Q_SLOTS:
     void revertChanges();
     void restoreDefaults();
     void refreshCompositorStatus();
+    void setThemeMode(ThemeMode mode);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
     void buildUi();
+    void setupShortcuts();
     QWidget *buildHeaderBar();
     QWidget *buildPreviewStageColumn();
     QWidget *buildControlsColumn();
@@ -65,7 +78,8 @@ private:
     void syncDerivedUi();
     void updateStageAndSummary();
     void updateActionButtons();
-    void updateWindowMinimumHeights();
+    void updatePipelineAndIniExport();
+    void copyIniSnippet();
     void openCursorThemeSettings();
     void enableEffectInKwin();
     void triggerKwinReconfigure();
@@ -77,6 +91,8 @@ private:
     bool m_effectLoaded = false;
     bool m_effectSupported = true;
     bool m_kwinAvailable = false;
+    ThemeMode m_themeMode = SystemTheme;
+    QPalette m_systemPalette;
 
     QTimer *m_liveApplyTimer = nullptr;
 
@@ -84,15 +100,18 @@ private:
     QLabel *m_headerLogoLabel = nullptr;
     QLabel *m_kwinStatusPill = nullptr;
     QPushButton *m_enableEffectButton = nullptr;
+    QPushButton *m_themeModeButton = nullptr;
     QPushButton *m_liveApplyButton = nullptr;
     QPushButton *m_revertButton = nullptr;
     QPushButton *m_defaultsButton = nullptr;
     QPushButton *m_applyButton = nullptr;
     QLabel *m_syncStatusLabel = nullptr;
 
-    // Left sticky stage
+    // Left sticky stage + telemetry
     QLabel *m_stageModeBadge = nullptr;
     AdaptiveCursorPreview *m_preview = nullptr;
+    PixelLoupeWidget *m_pixelLoupe = nullptr;
+    ContrastScopeWidget *m_contrastScope = nullptr;
     QLabel *m_stageSummaryLabel = nullptr;
     QPushButton *m_quickRestoreNativeButton = nullptr;
     QPushButton *m_stageThemeButton = nullptr;
@@ -144,6 +163,9 @@ private:
     QPushButton *m_sysEnableButton = nullptr;
     QPushButton *m_sysReconfigureButton = nullptr;
     QPushButton *m_sysReloadButton = nullptr;
+    QLabel *m_pipelineFlowLabel = nullptr;
+    QPlainTextEdit *m_iniExportEdit = nullptr;
+    QPushButton *m_copyIniButton = nullptr;
     QPushButton *m_sysThemeButton = nullptr;
     QLabel *m_sysThemeStatusLabel = nullptr;
 };

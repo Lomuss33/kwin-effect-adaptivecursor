@@ -447,7 +447,7 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     m_controlsBar = new QWidget(this);
     m_controlsBar->setCursor(Qt::ArrowCursor);
     m_controlsBar->setStyleSheet(QStringLiteral(
-        "QToolButton { padding: 2px 5px; font-size: 9pt; }"));
+        "QToolButton { padding: 2px 5px; font-size: 9pt; color: palette(button-text); }"));
     auto *barLayout = new QHBoxLayout(m_controlsBar);
     barLayout->setContentsMargins(0, 4, 0, 0);
     barLayout->setSpacing(2);
@@ -492,6 +492,56 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
 
     layout->addWidget(m_controlsBar);
     updateSampleButtons();
+}
+
+AdaptiveCursorPreview::ColorSampleEvaluation AdaptiveCursorPreview::evaluateGrayscaleSample(
+    qreal srgbGray,
+    int renderMode,
+    int perimeterMode,
+    qreal perimeterWidth,
+    int decisionGranularity,
+    qreal minimumContrast,
+    qreal inversionStrength,
+    qreal adaptiveThreshold,
+    qreal adaptiveSoftness,
+    qreal transitionSoftness)
+{
+    const qreal clamped = std::clamp(srgbGray, 0.0, 1.0);
+    const Rgba bg{clamped, clamped, clamped};
+    const PreviewParams params{
+        renderMode,
+        perimeterMode,
+        perimeterWidth,
+        decisionGranularity,
+        minimumContrast,
+        inversionStrength,
+        adaptiveThreshold,
+        adaptiveSoftness,
+        transitionSoftness,
+        false,
+    };
+    const EvaluatedColors eval = evaluateColors(bg, bg, params);
+
+    ColorSampleEvaluation out;
+    out.interior = QColor(rgbaToRgb(eval.interior));
+    out.perimeter = QColor(rgbaToRgb(eval.perimeter));
+    out.hasPerimeter = eval.hasPerimeter;
+    out.dualPerimeter = eval.dualPerimeter;
+    out.bgLuminance = luminance(bg);
+    out.fillContrast = contrast(bg, eval.interior);
+    if (eval.hasPerimeter) {
+        if (eval.dualPerimeter) {
+            out.edgeContrast = std::max(contrast(bg, {0.0, 0.0, 0.0}), contrast(bg, {1.0, 1.0, 1.0}));
+        } else {
+            out.edgeContrast = contrast(bg, eval.perimeter);
+        }
+    }
+    return out;
+}
+
+AdaptiveCursorPreview::Telemetry AdaptiveCursorPreview::latestTelemetry() const
+{
+    return m_latestTelemetry;
 }
 
 AdaptiveCursorPreview::~AdaptiveCursorPreview() = default;
@@ -666,6 +716,23 @@ void AdaptiveCursorPreview::refreshInspectorForScene(const QRect &box,
     m_inspectedInterior = QColor(rgbaToRgb(eval.interior));
     m_inspectedHasPerimeter = eval.hasPerimeter;
     m_inspectedPerimeter = QColor(rgbaToRgb(eval.perimeter));
+
+    m_latestTelemetry.bgColor = m_inspectedBg;
+    m_latestTelemetry.interiorColor = m_inspectedInterior;
+    m_latestTelemetry.perimeterColor = m_inspectedPerimeter;
+    m_latestTelemetry.hasPerimeter = eval.hasPerimeter;
+    m_latestTelemetry.dualPerimeter = eval.dualPerimeter;
+    m_latestTelemetry.passthrough = (m_renderMode == 0);
+    m_latestTelemetry.bgLuminance = luminance(bg);
+    m_latestTelemetry.fillContrast = contrast(bg, eval.interior);
+    if (eval.hasPerimeter) {
+        m_latestTelemetry.edgeContrast = eval.dualPerimeter
+            ? std::max(contrast(bg, {0.0, 0.0, 0.0}), contrast(bg, {1.0, 1.0, 1.0}))
+            : contrast(bg, eval.perimeter);
+    } else {
+        m_latestTelemetry.edgeContrast = 1.0;
+    }
+    m_latestTelemetry.automaticUsesWhole = automaticUsesWhole;
 
     if (m_renderMode == 0) {
         m_inspectorSummary = tr("Native cursor pass-through — desktop pointer stays unmodified");
@@ -936,6 +1003,24 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
 
     refreshInspectorForScene(box, tip, unit, previewScale, automaticUsesWhole,
                              QColor(rgbaToRgb(wholeBg)));
+
+    constexpr int PatchSize = 25;
+    constexpr int HalfPatch = PatchSize / 2;
+    QImage patch(PatchSize, PatchSize, QImage::Format_RGB32);
+    patch.fill(QColor("#14181e"));
+    const QPoint tipPx = tip.toPoint();
+    for (int dy = -HalfPatch; dy <= HalfPatch; ++dy) {
+        const int py = std::clamp(tipPx.y() + dy, 0, scene.height() - 1);
+        const QRgb *src = reinterpret_cast<const QRgb *>(scene.constScanLine(py));
+        QRgb *dst = reinterpret_cast<QRgb *>(patch.scanLine(dy + HalfPatch));
+        for (int dx = -HalfPatch; dx <= HalfPatch; ++dx) {
+            const int px = std::clamp(tipPx.x() + dx, 0, scene.width() - 1);
+            dst[dx + HalfPatch] = src[px];
+        }
+    }
+    m_latestTelemetry.tipPatch = patch;
+    m_latestTelemetry.hotspotInPatch = QPoint(HalfPatch, HalfPatch);
+    Q_EMIT telemetryUpdated(m_latestTelemetry);
 
     QPainterPath canvasClip;
     canvasClip.addRoundedRect(QRectF(canvasInt), 4.0, 4.0);

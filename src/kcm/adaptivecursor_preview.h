@@ -34,8 +34,44 @@ public:
     };
     Q_ENUM(BackgroundSample)
 
+    struct ColorSampleEvaluation {
+        QColor interior;
+        QColor perimeter;
+        bool hasPerimeter = false;
+        bool dualPerimeter = false;
+        qreal bgLuminance = 0.0;
+        qreal fillContrast = 1.0;
+        qreal edgeContrast = 1.0;
+    };
+
+    struct Telemetry {
+        QImage tipPatch;
+        QPoint hotspotInPatch = QPoint(12, 12);
+        QColor bgColor = QColor("#808080");
+        QColor interiorColor = QColor("#7f7f7f");
+        QColor perimeterColor = QColor(Qt::black);
+        bool hasPerimeter = false;
+        bool dualPerimeter = false;
+        bool passthrough = false;
+        qreal bgLuminance = 0.21586;
+        qreal fillContrast = 1.0;
+        qreal edgeContrast = 1.0;
+        bool automaticUsesWhole = false;
+    };
+
     explicit AdaptiveCursorPreview(QWidget *parent = nullptr);
     ~AdaptiveCursorPreview() override;
+
+    static ColorSampleEvaluation evaluateGrayscaleSample(qreal srgbGray,
+                                                         int renderMode,
+                                                         int perimeterMode,
+                                                         qreal perimeterWidth,
+                                                         int decisionGranularity,
+                                                         qreal minimumContrast,
+                                                         qreal inversionStrength,
+                                                         qreal adaptiveThreshold,
+                                                         qreal adaptiveSoftness,
+                                                         qreal transitionSoftness);
 
     void setConfiguration(int geometryMode,
                           int renderMode,
@@ -59,9 +95,13 @@ public:
     QPointF cursorNormalizedPosition() const;
     QRectF canvasRect() const;
     QString inspectorSummary() const;
+    Telemetry latestTelemetry() const;
 
     QSize minimumSizeHint() const override;
     QSize sizeHint() const override;
+
+Q_SIGNALS:
+    void telemetryUpdated(const AdaptiveCursorPreview::Telemetry &telemetry);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -111,6 +151,7 @@ private:
     QColor m_inspectedPerimeter = QColor(Qt::black);
     bool m_inspectedHasPerimeter = true;
     QString m_inspectorSummary;
+    Telemetry m_latestTelemetry;
 
     std::array<QToolButton *, 8> m_sampleButtons{};
     QToolButton *m_centerButton = nullptr;

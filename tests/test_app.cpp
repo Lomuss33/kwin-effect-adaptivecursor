@@ -12,10 +12,14 @@
 #include <KSharedConfig>
 
 #include <QDoubleSpinBox>
+#include <QLabel>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QtTest>
+
+#include "telemetry_widgets.h"
 
 class TestAdaptiveCursorApp final : public QObject
 {
@@ -48,10 +52,15 @@ private Q_SLOTS:
         auto *restoreNativeBtn = window.findChild<QPushButton *>(QStringLiteral("quickRestoreNativeButton"));
         auto *radiusSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("regionalRadiusSpin"));
         auto *preview = window.findChild<AdaptiveCursorPreview *>(QStringLiteral("appearancePreview"));
+        auto *loupe = window.findChild<AdaptiveCursorApp::PixelLoupeWidget *>(QStringLiteral("pixelLoupeWidget"));
+        auto *scope = window.findChild<AdaptiveCursorApp::ContrastScopeWidget *>(QStringLiteral("contrastScopeWidget"));
+        auto *pipelineLabel = window.findChild<QLabel *>(QStringLiteral("pipelineFlowLabel"));
+        auto *iniEdit = window.findChild<QPlainTextEdit *>(QStringLiteral("iniExportEdit"));
+        auto *themeBtn = window.findChild<QPushButton *>(QStringLiteral("themeModeButton"));
 
         QVERIFY(stack && tabPresets && tabTuning && tabSystem);
         QVERIFY(smartCard && compactCard && liveApplyBtn && revertBtn && applyBtn && defaultsBtn);
-        QVERIFY(restoreNativeBtn && radiusSpin && preview);
+        QVERIFY(restoreNativeBtn && radiusSpin && preview && loupe && scope && pipelineLabel && iniEdit && themeBtn);
 
         // Live Apply persists Compact Bold automatically after debounce
         compactCard->click();
@@ -103,6 +112,17 @@ private Q_SLOTS:
 
         tabSystem->click();
         QCOMPARE(stack->currentIndex(), 2);
+        QVERIFY(pipelineLabel->text().contains(QStringLiteral("Regional Stats")));
+        QVERIFY(iniEdit->toPlainText().contains(QStringLiteral("[Effect-adaptivecursor]")));
+
+        QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::SystemTheme);
+        themeBtn->click();
+        QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::StudioDarkTheme);
+        themeBtn->click();
+        QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::DaylightTheme);
+        themeBtn->click();
+        QCOMPARE(window.themeMode(), AdaptiveCursorApp::SettingsWindow::SystemTheme);
+
         tabPresets->click();
         QCOMPARE(stack->currentIndex(), 0);
 

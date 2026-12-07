@@ -8,6 +8,7 @@
 #include "adaptivecursor_preview.h"
 #include "adaptivecursorconfig.h"
 #include "profile_card.h"
+#include "telemetry_widgets.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -15,25 +16,31 @@
 
 #include <QApplication>
 #include <QButtonGroup>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDoubleSpinBox>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QKeySequence>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -75,6 +82,50 @@ QLabel *makeMutedHint(const QString &text, QWidget *parent = nullptr)
     f.setPointSizeF(std::max(8.0, f.pointSizeF() - 0.8));
     label->setFont(f);
     return label;
+}
+
+QPalette makeStudioDarkPalette()
+{
+    QPalette pal;
+    pal.setColor(QPalette::Window, QColor("#11151b"));
+    pal.setColor(QPalette::WindowText, QColor("#e5ecf4"));
+    pal.setColor(QPalette::Base, QColor("#0c1015"));
+    pal.setColor(QPalette::AlternateBase, QColor("#181e27"));
+    pal.setColor(QPalette::ToolTipBase, QColor("#1e2530"));
+    pal.setColor(QPalette::ToolTipText, QColor("#e5ecf4"));
+    pal.setColor(QPalette::Text, QColor("#e5ecf4"));
+    pal.setColor(QPalette::Button, QColor("#222a36"));
+    pal.setColor(QPalette::ButtonText, QColor("#e5ecf4"));
+    pal.setColor(QPalette::BrightText, Qt::white);
+    pal.setColor(QPalette::Link, QColor("#38bdf8"));
+    pal.setColor(QPalette::Highlight, QColor("#38bdf8"));
+    pal.setColor(QPalette::HighlightedText, QColor("#09111a"));
+    pal.setColor(QPalette::Mid, QColor("#2f3948"));
+    pal.setColor(QPalette::Dark, QColor("#0a0d12"));
+    pal.setColor(QPalette::Light, QColor("#334155"));
+    return pal;
+}
+
+QPalette makeDaylightPalette()
+{
+    QPalette pal;
+    pal.setColor(QPalette::Window, QColor("#f3f5f8"));
+    pal.setColor(QPalette::WindowText, QColor("#141920"));
+    pal.setColor(QPalette::Base, QColor("#ffffff"));
+    pal.setColor(QPalette::AlternateBase, QColor("#fcfdfe"));
+    pal.setColor(QPalette::ToolTipBase, QColor("#ffffff"));
+    pal.setColor(QPalette::ToolTipText, QColor("#141920"));
+    pal.setColor(QPalette::Text, QColor("#141920"));
+    pal.setColor(QPalette::Button, QColor("#e7ecf2"));
+    pal.setColor(QPalette::ButtonText, QColor("#141920"));
+    pal.setColor(QPalette::BrightText, Qt::black);
+    pal.setColor(QPalette::Link, QColor("#0284c7"));
+    pal.setColor(QPalette::Highlight, QColor("#0284c7"));
+    pal.setColor(QPalette::HighlightedText, Qt::white);
+    pal.setColor(QPalette::Mid, QColor("#cbd5e1"));
+    pal.setColor(QPalette::Dark, QColor("#94a3b8"));
+    pal.setColor(QPalette::Light, QColor("#ffffff"));
+    return pal;
 }
 
 CursorSettingsState readConfigState()
@@ -123,6 +174,7 @@ void writeConfigState(const CursorSettingsState &state)
 
 SettingsWindow::SettingsWindow(QWidget *parent)
     : QMainWindow(parent)
+    , m_systemPalette(qApp ? qApp->palette() : palette())
 {
     KWin::AdaptiveCursorConfig::instance(KSharedConfig::openConfig(QStringLiteral("kwinrc")));
 
@@ -131,8 +183,8 @@ SettingsWindow::SettingsWindow(QWidget *parent)
     if (!icon.isNull()) {
         setWindowIcon(icon);
     }
-    setMinimumSize(860, 580);
-    resize(1120, 700);
+    setMinimumSize(900, 620);
+    resize(1160, 740);
 
     m_liveApplyTimer = new QTimer(this);
     m_liveApplyTimer->setSingleShot(true);
@@ -142,12 +194,57 @@ SettingsWindow::SettingsWindow(QWidget *parent)
     });
 
     buildUi();
+    setupShortcuts();
     applyPaletteStyling();
     loadFromDisk();
     refreshCompositorStatus();
 }
 
 SettingsWindow::~SettingsWindow() = default;
+
+SettingsWindow::ThemeMode SettingsWindow::themeMode() const
+{
+    return m_themeMode;
+}
+
+void SettingsWindow::setThemeMode(ThemeMode mode)
+{
+    m_themeMode = mode;
+    QPalette targetPal = m_systemPalette;
+    switch (mode) {
+    case StudioDarkTheme:
+        targetPal = makeStudioDarkPalette();
+        m_themeModeButton->setText(i18n("Theme: Studio"));
+        break;
+    case DaylightTheme:
+        targetPal = makeDaylightPalette();
+        m_themeModeButton->setText(i18n("Theme: Light"));
+        break;
+    case SystemTheme:
+    default:
+        targetPal = m_systemPalette;
+        m_themeModeButton->setText(i18n("Theme: Auto"));
+        break;
+    }
+    setStyleSheet(QString());
+    if (qApp) {
+        qApp->setPalette(targetPal);
+    }
+    setPalette(targetPal);
+    const auto allChildren = findChildren<QWidget *>();
+    for (QWidget *w : allChildren) {
+        w->setPalette(targetPal);
+        if (w->style()) {
+            w->style()->unpolish(w);
+            w->style()->polish(w);
+        }
+    }
+    applyPaletteStyling();
+    m_preview->update();
+    m_pixelLoupe->update();
+    m_contrastScope->update();
+    update();
+}
 
 CursorSettingsState SettingsWindow::currentState() const
 {
@@ -239,6 +336,14 @@ QWidget *SettingsWindow::buildHeaderBar()
     connect(m_enableEffectButton, &QPushButton::clicked, this, &SettingsWindow::enableEffectInKwin);
     layout->addWidget(m_enableEffectButton);
 
+    m_themeModeButton = new QPushButton(i18n("Theme: Auto"), bar);
+    m_themeModeButton->setObjectName(QStringLiteral("themeModeButton"));
+    m_themeModeButton->setToolTip(i18n("Cycle window theme between System Auto, Studio Dark, and Daylight."));
+    connect(m_themeModeButton, &QPushButton::clicked, this, [this]() {
+        setThemeMode(ThemeMode((int(m_themeMode) + 1) % 3));
+    });
+    layout->addWidget(m_themeModeButton);
+
     m_liveApplyButton = new QPushButton(i18n("Live Apply: On"), bar);
     m_liveApplyButton->setObjectName(QStringLiteral("liveApplyButton"));
     m_liveApplyButton->setCheckable(true);
@@ -306,8 +411,24 @@ QWidget *SettingsWindow::buildPreviewStageColumn()
     m_preview = new AdaptiveCursorPreview(stageCard);
     m_preview->setObjectName(QStringLiteral("appearancePreview"));
     m_preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    m_preview->setMinimumHeight(290);
+    m_preview->setMinimumHeight(230);
     stageLayout->addWidget(m_preview, 1);
+
+    auto *telemetryDock = new QHBoxLayout();
+    telemetryDock->setSpacing(10);
+    m_pixelLoupe = new PixelLoupeWidget(stageCard);
+    m_pixelLoupe->setObjectName(QStringLiteral("pixelLoupeWidget"));
+    m_contrastScope = new ContrastScopeWidget(stageCard);
+    m_contrastScope->setObjectName(QStringLiteral("contrastScopeWidget"));
+    telemetryDock->addWidget(m_pixelLoupe);
+    telemetryDock->addWidget(m_contrastScope, 1);
+    stageLayout->addLayout(telemetryDock);
+
+    connect(m_preview, &AdaptiveCursorPreview::telemetryUpdated,
+            this, [this](const AdaptiveCursorPreview::Telemetry &t) {
+                m_pixelLoupe->setTelemetry(t);
+                m_contrastScope->setTelemetry(t);
+            });
 
     m_stageSummaryLabel = makeMutedHint(QString(), stageCard);
     m_stageSummaryLabel->setObjectName(QStringLiteral("stageSummaryLabel"));
@@ -402,7 +523,7 @@ QWidget *SettingsWindow::buildPresetsPage()
     auto *page = new QWidget(scroll);
     auto *layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 4, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(9);
 
     // Card 1: Visual Quick Profiles
     auto *profilesCard = makeCardFrame(QStringLiteral("profilesCard"), page);
@@ -640,7 +761,7 @@ QWidget *SettingsWindow::buildTuningPage()
     auto *page = new QWidget(scroll);
     auto *layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 4, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(9);
 
     // Card 1: Spatial Decision Granularity
     auto *spatialCard = makeCardFrame(QStringLiteral("spatialCard"), page);
@@ -897,7 +1018,7 @@ QWidget *SettingsWindow::buildSystemPage()
     auto *page = new QWidget(scroll);
     auto *layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 4, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(9);
 
     // Card 1: KWin Compositor Integration
     auto *kwinCard = makeCardFrame(QStringLiteral("kwinSystemCard"), page);
@@ -949,7 +1070,48 @@ QWidget *SettingsWindow::buildSystemPage()
     kwinLayout->addLayout(kwinBtnRow);
     layout->addWidget(kwinCard);
 
-    // Card 2: KDE Cursor Theme & Size
+    // Card 2: Active GPU Render Pipeline
+    auto *pipelineCard = makeCardFrame(QStringLiteral("pipelineCard"), page);
+    auto *pipelineLayout = new QVBoxLayout(pipelineCard);
+    pipelineLayout->setContentsMargins(14, 12, 14, 12);
+    pipelineLayout->setSpacing(8);
+    pipelineLayout->addWidget(makeSectionHeading(i18n("Active GPU Shader Pipeline"), pipelineCard));
+
+    m_pipelineFlowLabel = new QLabel(pipelineCard);
+    m_pipelineFlowLabel->setObjectName(QStringLiteral("pipelineFlowLabel"));
+    m_pipelineFlowLabel->setWordWrap(true);
+    QFont monoFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    monoFont.setPointSizeF(std::max(8.5, monoFont.pointSizeF() - 0.5));
+    m_pipelineFlowLabel->setFont(monoFont);
+    m_pipelineFlowLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    pipelineLayout->addWidget(m_pipelineFlowLabel);
+    layout->addWidget(pipelineCard);
+
+    // Card 3: Live kwinrc INI Export
+    auto *iniCard = makeCardFrame(QStringLiteral("iniExportCard"), page);
+    auto *iniLayout = new QVBoxLayout(iniCard);
+    iniLayout->setContentsMargins(14, 12, 14, 12);
+    iniLayout->setSpacing(8);
+
+    auto *iniTop = new QHBoxLayout();
+    iniTop->addWidget(makeSectionHeading(i18n("Live kwinrc Snippet"), iniCard));
+    iniTop->addStretch(1);
+    m_copyIniButton = new QPushButton(i18n("Copy kwinrc Snippet"), iniCard);
+    m_copyIniButton->setObjectName(QStringLiteral("copyIniButton"));
+    connect(m_copyIniButton, &QPushButton::clicked, this, &SettingsWindow::copyIniSnippet);
+    iniTop->addWidget(m_copyIniButton);
+    iniLayout->addLayout(iniTop);
+
+    m_iniExportEdit = new QPlainTextEdit(iniCard);
+    m_iniExportEdit->setObjectName(QStringLiteral("iniExportEdit"));
+    m_iniExportEdit->setReadOnly(true);
+    m_iniExportEdit->setFont(monoFont);
+    m_iniExportEdit->setMinimumHeight(88);
+    m_iniExportEdit->setMaximumHeight(104);
+    iniLayout->addWidget(m_iniExportEdit);
+    layout->addWidget(iniCard);
+
+    // Card 4: KDE Cursor Theme & Size
     auto *themeCard = makeCardFrame(QStringLiteral("themeSystemCard"), page);
     auto *themeLayout = new QVBoxLayout(themeCard);
     themeLayout->setContentsMargins(14, 12, 14, 12);
@@ -992,7 +1154,37 @@ QWidget *SettingsWindow::buildSystemPage()
 
 void SettingsWindow::applyPaletteStyling()
 {
+    const QString mutedColorName = [&]() {
+        const QColor fg = palette().color(QPalette::WindowText);
+        const QColor bg = palette().color(QPalette::AlternateBase);
+        return QColor::fromRgbF(
+                   fg.redF() * 0.70 + bg.redF() * 0.30,
+                   fg.greenF() * 0.70 + bg.greenF() * 0.30,
+                   fg.blueF() * 0.70 + bg.blueF() * 0.30)
+            .name();
+    }();
+
     setStyleSheet(QStringLiteral(
+        "QWidget#studioCentral {"
+        "  background-color: palette(window);"
+        "  color: palette(window-text);"
+        "}"
+        "QLabel {"
+        "  color: palette(window-text);"
+        "}"
+        "QLabel[mutedText=\"true\"] {"
+        "  color: %1;"
+        "}"
+        "QPushButton, QToolButton {"
+        "  color: palette(button-text);"
+        "}"
+        "QPlainTextEdit#iniExportEdit {"
+        "  background-color: palette(base);"
+        "  color: palette(text);"
+        "  border: 1px solid palette(mid);"
+        "  border-radius: 6px;"
+        "  padding: 6px;"
+        "}"
         "QFrame#studioHeaderBar {"
         "  background-color: palette(alternate-base);"
         "  border-bottom: 1px solid palette(mid);"
@@ -1012,6 +1204,7 @@ void SettingsWindow::applyPaletteStyling()
         "  border-radius: 6px;"
         "  padding: 6px 14px;"
         "  background: transparent;"
+        "  color: palette(window-text);"
         "  font-weight: 600;"
         "}"
         "QPushButton[segmentedTab=\"true\"]:hover {"
@@ -1031,6 +1224,7 @@ void SettingsWindow::applyPaletteStyling()
         "  border-radius: 5px;"
         "  padding: 5px 10px;"
         "  background: transparent;"
+        "  color: palette(window-text);"
         "}"
         "QPushButton[segmentedOption=\"true\"]:hover {"
         "  background-color: palette(button);"
@@ -1049,6 +1243,7 @@ void SettingsWindow::applyPaletteStyling()
         "}"
         "QLabel#kwinStatusPill {"
         "  background-color: palette(button);"
+        "  color: palette(button-text);"
         "  border: 1px solid palette(mid);"
         "  border-radius: 11px;"
         "  padding: 3px 10px;"
@@ -1058,6 +1253,7 @@ void SettingsWindow::applyPaletteStyling()
         "  border-radius: 11px;"
         "  padding: 4px 10px;"
         "  background-color: palette(button);"
+        "  color: palette(button-text);"
         "}"
         "QPushButton#liveApplyButton:checked {"
         "  border-color: palette(highlight);"
@@ -1075,7 +1271,14 @@ void SettingsWindow::applyPaletteStyling()
         "  background-color: palette(button);"
         "  color: palette(mid);"
         "  border-color: palette(mid);"
-        "}"));
+        "}").arg(mutedColorName));
+
+    const auto allLabels = findChildren<QLabel *>();
+    for (QLabel *lbl : allLabels) {
+        if (lbl->property("mutedText").toBool()) {
+            lbl->setStyleSheet(QStringLiteral("color: %1;").arg(mutedColorName));
+        }
+    }
 }
 
 void SettingsWindow::loadFromDisk()
@@ -1221,7 +1424,117 @@ void SettingsWindow::syncDerivedUi()
     m_exactCard->setChecked(m_state.preset == ExactInversionPresetIndex && !isNative);
     m_nativeCard->setChecked(isNative);
 
+    m_contrastScope->setState(m_state);
     updateStageAndSummary();
+    updatePipelineAndIniExport();
+}
+
+void SettingsWindow::setupShortcuts()
+{
+    const auto bindTab = [&](const QKeySequence &seq, int idx) {
+        auto *sc = new QShortcut(seq, this);
+        connect(sc, &QShortcut::activated, this, [this, idx]() {
+            if (auto *btn = m_tabGroup->button(idx)) {
+                btn->click();
+            }
+        });
+    };
+    bindTab(QKeySequence(Qt::CTRL | Qt::Key_1), 0);
+    bindTab(QKeySequence(Qt::CTRL | Qt::Key_2), 1);
+    bindTab(QKeySequence(Qt::CTRL | Qt::Key_3), 2);
+
+    const auto bindClick = [&](const QKeySequence &seq, QAbstractButton *btn) {
+        auto *sc = new QShortcut(seq, this);
+        connect(sc, &QShortcut::activated, btn, &QAbstractButton::click);
+    };
+    bindClick(QKeySequence(Qt::ALT | Qt::Key_1), m_smartCard);
+    bindClick(QKeySequence(Qt::ALT | Qt::Key_2), m_compactCard);
+    bindClick(QKeySequence(Qt::ALT | Qt::Key_3), m_exactCard);
+    bindClick(QKeySequence(Qt::ALT | Qt::Key_4), m_nativeCard);
+    bindClick(QKeySequence(Qt::ALT | Qt::Key_N), m_quickRestoreNativeButton);
+    bindClick(QKeySequence(Qt::CTRL | Qt::Key_S), m_applyButton);
+    bindClick(QKeySequence(Qt::CTRL | Qt::Key_Z), m_revertButton);
+    bindClick(QKeySequence(Qt::CTRL | Qt::Key_T), m_themeModeButton);
+}
+
+void SettingsWindow::updatePipelineAndIniExport()
+{
+    QStringList passes;
+    if (isNativePassthrough(m_state)) {
+        passes << i18n("[0. Hardware/Cursor Plane Passthrough]")
+               << i18n("[0 GPU shader passes active]");
+    } else {
+        passes << i18n("[1. Local BG Capture FBO]");
+        switch (m_state.decisionGranularity) {
+        case 1:
+            passes << i18n("[2. Regional Stats (r=%1 px, H=%2)]")
+                          .arg(m_state.regionalRadius, 0, 'f', 1)
+                          .arg(m_state.decisionHysteresis, 0, 'f', 3);
+            break;
+        case 2:
+            passes << i18n("[2. Whole-Cursor Reduction]");
+            break;
+        case 3:
+            passes << i18n("[2. Intelligent Auto (range ≥ %1)]")
+                          .arg(m_state.automaticComplexityThreshold, 0, 'f', 2);
+            break;
+        default:
+            passes << i18n("[2. Per-Pixel Sampling]");
+            break;
+        }
+        const QString geom = m_state.geometryMode == 1
+            ? i18n("Minimal Arrow")
+            : i18n("Native Shape");
+        const QString edge = (m_state.outlineStyle == 4 || m_state.outlineWidth <= 0.0)
+            ? i18n("No Edge")
+            : i18n("%1 (%2 px)").arg(m_outlineStyleCombo->currentText()).arg(m_state.outlineWidth, 0, 'f', 2);
+        passes << i18n("[3. %1 + %2]").arg(m_renderModeCombo->currentText(), edge);
+        passes << i18n("[4. Premult Composite (%1)]").arg(geom);
+    }
+    m_pipelineFlowLabel->setText(passes.join(QStringLiteral("  →  ")));
+
+    const QString iniText = QStringLiteral(
+        "[Effect-adaptivecursor]\n"
+        "Preset=%1\n"
+        "GeometryMode=%2\n"
+        "RenderMode=%3\n"
+        "OutlineStyle=%4\n"
+        "OutlineWidth=%5\n"
+        "DecisionGranularity=%6\n"
+        "MinimumContrast=%7\n"
+        "InversionStrength=%8\n"
+        "RegionalRadius=%9\n"
+        "DecisionHysteresis=%10\n"
+        "AdaptiveThreshold=%11\n"
+        "AdaptiveSoftness=%12\n"
+        "TransitionSoftness=%13\n"
+        "AutomaticComplexityThreshold=%14")
+        .arg(m_state.preset)
+        .arg(m_state.geometryMode)
+        .arg(m_state.renderMode)
+        .arg(m_state.outlineStyle)
+        .arg(m_state.outlineWidth, 0, 'f', 2)
+        .arg(m_state.decisionGranularity)
+        .arg(m_state.minimumContrast, 0, 'f', 2)
+        .arg(m_state.inversionStrength, 0, 'f', 2)
+        .arg(m_state.regionalRadius, 0, 'f', 1)
+        .arg(m_state.decisionHysteresis, 0, 'f', 3)
+        .arg(m_state.adaptiveThreshold, 0, 'f', 3)
+        .arg(m_state.adaptiveSoftness, 0, 'f', 2)
+        .arg(m_state.transitionSoftness, 0, 'f', 2)
+        .arg(m_state.automaticComplexityThreshold, 0, 'f', 2);
+    m_iniExportEdit->setPlainText(iniText);
+}
+
+void SettingsWindow::copyIniSnippet()
+{
+    if (QClipboard *cb = QGuiApplication::clipboard()) {
+        cb->setText(m_iniExportEdit->toPlainText() + QLatin1Char('\n'));
+    }
+    m_copyIniButton->setText(i18n("✓ Copied"));
+    QTimer::singleShot(1400, this, [this]() {
+        m_copyIniButton->setText(i18n("Copy kwinrc Snippet"));
+    });
 }
 
 void SettingsWindow::updateStageAndSummary()

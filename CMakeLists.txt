@@ -128,6 +128,8 @@ set(adaptivecursor_app_sources
     src/app/settings_window.h
     src/app/profile_card.cpp
     src/app/profile_card.h
+    src/app/telemetry_widgets.cpp
+    src/app/telemetry_widgets.h
     src/app/cursor_presets.h
     src/kcm/adaptivecursor_preview.cpp
     src/kcm/adaptivecursor_preview.h
@@ -253,6 +255,8 @@ if(BUILD_TESTING)
         src/app/settings_window.h
         src/app/profile_card.cpp
         src/app/profile_card.h
+        src/app/telemetry_widgets.cpp
+        src/app/telemetry_widgets.h
         src/app/cursor_presets.h
         src/kcm/adaptivecursor_preview.cpp
         src/kcm/adaptivecursor_preview.h
