@@ -4,8 +4,10 @@
 */
 
 #include <KCModule>
+#include <KConfigGroup>
 #include <KPluginFactory>
 #include <KPluginMetaData>
+#include <KSharedConfig>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -168,6 +170,26 @@ void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
     QCOMPARE(reloadedRoot->findChild<QComboBox *>(QStringLiteral("kcfg_Preset"))->currentIndex(), 2);
     QCOMPARE(reloadedRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_OutlineWidth"))->value(), 1.0);
     QCOMPARE(reloadedRoot->findChild<QSlider *>(QStringLiteral("outlineWidthSlider"))->value(), 4);
+
+    // Simulate an external edit to kwinrc while the singleton is already alive
+    // in-process, then verify a fresh KCModule::load() picks up the new value.
+    reloaded.reset();
+    {
+        auto cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+        KConfigGroup group(cfg, QStringLiteral("Effect-adaptivecursor"));
+        group.writeEntry(QStringLiteral("OutlineWidth"), 3.25);
+        group.writeEntry(QStringLiteral("Preset"), 4);
+        cfg->sync();
+    }
+
+    const auto externalResult = KPluginFactory::instantiatePlugin<KCModule>(metaData, this);
+    QVERIFY2(externalResult.plugin != nullptr, qPrintable(externalResult.errorText));
+    std::unique_ptr<KCModule> external(externalResult.plugin);
+    external->load();
+    QWidget *externalRoot = external->widget();
+    QVERIFY(externalRoot != nullptr);
+    QCOMPARE(externalRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_OutlineWidth"))->value(), 3.25);
+    QCOMPARE(externalRoot->findChild<QSlider *>(QStringLiteral("outlineWidthSlider"))->value(), 13);
 }
 
 QTEST_MAIN(KcmTest)

@@ -22,7 +22,6 @@
 namespace KWin
 {
 
-class Cursor;
 class GLFramebuffer;
 class GLShader;
 class GLTexture;
@@ -65,7 +64,6 @@ private Q_SLOTS:
     void cursorShapeChanged();
     void cursorVisibilityChanged();
     void screenRemoved(LogicalOutput *screen);
-    void toggleEnabled();
 
 private:
     struct OutputAnalysis;
@@ -112,11 +110,8 @@ private:
     int targetEncoding(const RenderTarget &renderTarget) const;
     int sampledBackgroundEncoding(const RenderTarget &renderTarget) const;
 
-    Cursor *m_cursor = nullptr;
-
     bool m_userEnabled = true;
     bool m_cursorHiddenByUs = false;
-    bool m_externalCursorHidden = false;
     bool m_valid = false;
     bool m_cursorTextureDirty = true;
     bool m_trace = false;
@@ -146,7 +141,6 @@ private:
     std::unordered_map<LogicalOutput *, std::unique_ptr<OutputAnalysis>> m_outputAnalysis;
     std::vector<std::unique_ptr<OutputAnalysis>> m_retiredAnalysis;
 
-    LogicalOutput *m_cursorOutput = nullptr;
     QSizeF m_cursorLogicalSize;
     QPointF m_cursorHotspot;
     RectF m_lastCursorRect;
@@ -166,7 +160,7 @@ private:
     qreal m_regionalRadius = 6.0;
     qreal m_decisionHysteresis = 0.0;
     qreal m_automaticComplexityThreshold = 0.18;
-    qreal m_adaptiveThreshold = 0.5;
+    qreal m_adaptiveThreshold = 0.18;
     qreal m_adaptiveSoftness = 0.08;
     qreal m_minimumContrast = 4.5;
     qreal m_transitionSoftness = 0.15;

@@ -61,11 +61,11 @@ public:
     {
         glGetIntegerv(GL_VIEWPORT, m_viewport.data());
         glGetIntegerv(GL_ACTIVE_TEXTURE, &m_activeTexture);
-        for (int unit = 0; unit < 4; ++unit) {
-            glActiveTexture(GL_TEXTURE0 + unit);
+        for (size_t unit = 0; unit < m_textureBindings.size(); ++unit) {
+            glActiveTexture(GL_TEXTURE0 + GLenum(unit));
             glGetIntegerv(GL_TEXTURE_BINDING_2D, &m_textureBindings[unit]);
         }
-        glActiveTexture(m_activeTexture);
+        glActiveTexture(GLenum(m_activeTexture));
 
         m_blendEnabled = glIsEnabled(GL_BLEND);
         glGetIntegerv(GL_BLEND_SRC_RGB, &m_blendSourceRgb);
@@ -82,11 +82,11 @@ public:
 
     ~ScopedAdaptiveCursorGlState()
     {
-        for (int unit = 0; unit < 4; ++unit) {
-            glActiveTexture(GL_TEXTURE0 + unit);
+        for (size_t unit = 0; unit < m_textureBindings.size(); ++unit) {
+            glActiveTexture(GL_TEXTURE0 + GLenum(unit));
             glBindTexture(GL_TEXTURE_2D, GLuint(m_textureBindings[unit]));
         }
-        glActiveTexture(m_activeTexture);
+        glActiveTexture(GLenum(m_activeTexture));
 
         glBlendFuncSeparate(GLenum(m_blendSourceRgb), GLenum(m_blendDestinationRgb),
                             GLenum(m_blendSourceAlpha), GLenum(m_blendDestinationAlpha));
@@ -193,7 +193,6 @@ struct AdaptiveCursorEffect::OutputAnalysis
 };
 
 AdaptiveCursorEffect::AdaptiveCursorEffect()
-    : m_cursor(Cursors::self()->mouse())
 {
     // Opt-in diagnostics for nested/manual validation only. Normal operation
     // does not log or accumulate repaint statistics.
@@ -207,20 +206,13 @@ AdaptiveCursorEffect::AdaptiveCursorEffect()
             this, &AdaptiveCursorEffect::cursorShapeChanged);
     connect(effects, &EffectsHandler::screenRemoved,
             this, &AdaptiveCursorEffect::screenRemoved);
-    connect(Cursors::self(), &Cursors::hiddenChanged,
-            this, &AdaptiveCursorEffect::cursorVisibilityChanged);
-    connect(m_cursor, &Cursor::posChanged, this, [this](const QPointF &) {
-        // The EffectsHandler signal carries the old position and is used for
-        // localized repaint scheduling. This connection only invalidates the
-        // output lookup cache.
-        m_cursorOutput = nullptr;
-    });
+    if (Cursors::self()) {
+        connect(Cursors::self(), &Cursors::hiddenChanged,
+                this, &AdaptiveCursorEffect::cursorVisibilityChanged);
+    }
 
     reconfigure(ReconfigureAll);
     m_valid = supported() && ensureShaders();
-
-    // Never take ownership of a hide reference created by another effect.
-    m_externalCursorHidden = effects->isCursorHidden();
 }
 
 AdaptiveCursorEffect::~AdaptiveCursorEffect()
@@ -493,7 +485,7 @@ AdaptiveCursorEffect::OutputAnalysis *AdaptiveCursorEffect::ensureAnalysisResour
         || !allocateAttachment(candidate->globalStats, QSize(1, 1))) {
         return nullptr;
     }
-    for (int index = 0; index < 2; ++index) {
+    for (size_t index = 0; index < candidate->localState.size(); ++index) {
         if (!allocateAttachment(candidate->localState[index], stateSize)
             || !allocateAttachment(candidate->globalState[index], QSize(1, 1))) {
             return nullptr;
@@ -522,7 +514,7 @@ AdaptiveCursorEffect::OutputAnalysis *AdaptiveCursorEffect::ensureAnalysisResour
         || !clearAttachment(candidate->globalStats)) {
         return nullptr;
     }
-    for (int index = 0; index < 2; ++index) {
+    for (size_t index = 0; index < candidate->localState.size(); ++index) {
         if (!clearAttachment(candidate->localState[index])
             || !clearAttachment(candidate->globalState[index])) {
             return nullptr;
@@ -641,10 +633,12 @@ bool AdaptiveCursorEffect::runAnalysisPasses(OutputAnalysis &analysis,
 
     const int readIndex = analysis.readIndex;
     const int writeIndex = 1 - readIndex;
+    const size_t readIdx = size_t(readIndex);
+    const size_t writeIdx = size_t(writeIndex);
 
     // Pass C: whole-cursor endpoint plus hysteretic Automatic mode code.
     {
-        ScopedFramebufferPush framebuffer(analysis.globalState[writeIndex].framebuffer.get());
+        ScopedFramebufferPush framebuffer(analysis.globalState[writeIdx].framebuffer.get());
         if (!framebuffer.active()) {
             return false;
         }
@@ -655,7 +649,7 @@ bool AdaptiveCursorEffect::runAnalysisPasses(OutputAnalysis &analysis,
         m_globalStateShader->setUniform("globalStatsTextureMatrix",
                                         analysis.globalStats.texture->matrix(NormalizedCoordinates));
         m_globalStateShader->setUniform("previousGlobalStateTextureMatrix",
-                                        analysis.globalState[readIndex].texture->matrix(NormalizedCoordinates));
+                                        analysis.globalState[readIdx].texture->matrix(NormalizedCoordinates));
         m_globalStateShader->setUniform("adaptiveThreshold", float(m_adaptiveThreshold));
         m_globalStateShader->setUniform("decisionHysteresis", float(m_decisionHysteresis));
         m_globalStateShader->setUniform("automaticComplexityThreshold",
@@ -664,16 +658,16 @@ bool AdaptiveCursorEffect::runAnalysisPasses(OutputAnalysis &analysis,
         glActiveTexture(GL_TEXTURE0);
         analysis.globalStats.texture->bind();
         glActiveTexture(GL_TEXTURE1);
-        analysis.globalState[readIndex].texture->bind();
+        analysis.globalState[readIdx].texture->bind();
         m_fullscreenQuad->render(GL_TRIANGLES);
-        analysis.globalState[readIndex].texture->unbind();
+        analysis.globalState[readIdx].texture->unbind();
         glActiveTexture(GL_TEXTURE0);
         analysis.globalStats.texture->unbind();
     }
 
     // Pass D: cursor-local Per-Pixel and Regional Schmitt state.
     {
-        ScopedFramebufferPush framebuffer(analysis.localState[writeIndex].framebuffer.get());
+        ScopedFramebufferPush framebuffer(analysis.localState[writeIdx].framebuffer.get());
         if (!framebuffer.active()) {
             return false;
         }
@@ -687,7 +681,7 @@ bool AdaptiveCursorEffect::runAnalysisPasses(OutputAnalysis &analysis,
         m_localStateShader->setUniform("localStatsTextureMatrix",
                                        analysis.localStats.texture->matrix(NormalizedCoordinates));
         m_localStateShader->setUniform("previousLocalStateTextureMatrix",
-                                       analysis.localState[readIndex].texture->matrix(NormalizedCoordinates));
+                                       analysis.localState[readIdx].texture->matrix(NormalizedCoordinates));
         m_localStateShader->setUniform("fullToBackgroundScale", fullToBackgroundScale);
         m_localStateShader->setUniform("fullToBackgroundOffset", fullToBackgroundOffset);
         m_localStateShader->setUniform("adaptiveThreshold", float(m_adaptiveThreshold));
@@ -699,9 +693,9 @@ bool AdaptiveCursorEffect::runAnalysisPasses(OutputAnalysis &analysis,
         glActiveTexture(GL_TEXTURE1);
         analysis.localStats.texture->bind();
         glActiveTexture(GL_TEXTURE2);
-        analysis.localState[readIndex].texture->bind();
+        analysis.localState[readIdx].texture->bind();
         m_fullscreenQuad->render(GL_TRIANGLES);
-        analysis.localState[readIndex].texture->unbind();
+        analysis.localState[readIdx].texture->unbind();
         glActiveTexture(GL_TEXTURE1);
         analysis.localStats.texture->unbind();
         glActiveTexture(GL_TEXTURE0);
@@ -772,9 +766,6 @@ void AdaptiveCursorEffect::screenRemoved(LogicalOutput *screen)
     if (it != m_outputAnalysis.end()) {
         m_retiredAnalysis.push_back(std::move(it->second));
         m_outputAnalysis.erase(it);
-    }
-    if (m_cursorOutput == screen) {
-        m_cursorOutput = nullptr;
     }
 }
 
@@ -919,7 +910,6 @@ void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
     repaintCursor(oldRect);
     repaintCursor(newRect);
     m_lastCursorRect = newRect;
-    m_cursorOutput = nullptr;
 }
 
 void AdaptiveCursorEffect::cursorShapeChanged()
@@ -937,7 +927,6 @@ void AdaptiveCursorEffect::cursorShapeChanged()
     const RectF newRect = cursorRect();
     repaintCursor(newRect);
     m_lastCursorRect = newRect;
-    m_cursorOutput = nullptr;
 }
 
 void AdaptiveCursorEffect::cursorVisibilityChanged()
@@ -949,7 +938,6 @@ void AdaptiveCursorEffect::cursorVisibilityChanged()
         m_cursorHiddenByUs = false;
     }
 
-    m_externalCursorHidden = hidden && !m_cursorHiddenByUs;
     repaintCursor(m_lastCursorRect.isEmpty() ? cursorRect() : m_lastCursorRect);
 }
 
@@ -963,7 +951,6 @@ void AdaptiveCursorEffect::acquireCursorVisibility()
     // synchronous in KWin 6.8 and must not mistake our own hide for external.
     m_cursorHiddenByUs = true;
     effects->hideCursor();
-    m_externalCursorHidden = false;
 }
 
 void AdaptiveCursorEffect::releaseCursorVisibility()
@@ -985,15 +972,6 @@ bool AdaptiveCursorEffect::externalCursorSubstituteActive() const
     return effects->isEffectActive(QStringLiteral("shakecursor"))
         || effects->isEffectActive(QStringLiteral("hidecursor"))
         || effects->isEffectActive(QStringLiteral("reflectcursor"));
-}
-
-void AdaptiveCursorEffect::toggleEnabled()
-{
-    m_userEnabled = !m_userEnabled;
-    if (!m_userEnabled) {
-        releaseCursorVisibility();
-    }
-    repaintCursor(m_lastCursorRect.isEmpty() ? cursorRect() : m_lastCursorRect);
 }
 
 void AdaptiveCursorEffect::paintCursor(const RenderTarget &renderTarget,
@@ -1051,10 +1029,11 @@ void AdaptiveCursorEffect::paintCursor(const RenderTarget &renderTarget,
         float((sourceRect.y() - paddedRect.y()) / paddedRect.height()));
 
     const bool analysisAvailable = analysis && analysis->initialized;
+    const size_t readIdx = analysisAvailable ? size_t(analysis->readIndex) : 0;
     GLTexture *localStateTexture = analysisAvailable
-        ? analysis->localState[analysis->readIndex].texture.get() : nullptr;
+        ? analysis->localState[readIdx].texture.get() : nullptr;
     GLTexture *globalStateTexture = analysisAvailable
-        ? analysis->globalState[analysis->readIndex].texture.get() : nullptr;
+        ? analysis->globalState[readIdx].texture.get() : nullptr;
     QMatrix4x4 localStateMatrix;
     QMatrix4x4 globalStateMatrix;
     if (analysisAvailable) {
@@ -1152,10 +1131,9 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
         return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
     }
 
-    if (m_cursorHiddenByUs && externalCursorSubstituteActive()) {
-        traceOnce(1U << 2, "external-substitute-after-acquire");
+    if (externalCursorSubstituteActive()) {
+        traceOnce(1U << 2, "external-substitute-active");
         releaseCursorVisibility();
-        m_externalCursorHidden = true;
         return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
     }
 
@@ -1164,7 +1142,6 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
             traceOnce(1U << 3, "cursor-already-hidden-externally");
             // Another effect is already substituting the cursor. Public KWin
             // 6.8 does not expose the hide owner/refcount, so do not interfere.
-            m_externalCursorHidden = true;
             return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
         }
         acquireCursorVisibility();
@@ -1254,7 +1231,6 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
     paintCursor(renderTarget, viewport, sourceRect, fullCursorRect,
                 padded, analysis, forcePerPixel);
     m_lastCursorRect = fullCursorRect;
-    m_cursorOutput = screen;
     return true;
 }
 

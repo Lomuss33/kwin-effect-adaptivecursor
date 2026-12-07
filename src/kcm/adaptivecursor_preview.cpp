@@ -407,7 +407,7 @@ struct IntegralRgb {
         const int y0 = std::max(0, cy - radius);
         const int x1 = std::min(width - 1, cx + radius);
         const int y1 = std::min(height - 1, cy + radius);
-        const int stride = width + 1;
+        const size_t stride = size_t(width + 1);
         const auto sumAt = [&](const std::vector<qreal> &plane) {
             return plane[size_t(y1 + 1) * stride + size_t(x1 + 1)]
                 - plane[size_t(y0) * stride + size_t(x1 + 1)]

@@ -145,12 +145,16 @@ AdaptiveCursorConfigModule::~AdaptiveCursorConfigModule() = default;
 
 void AdaptiveCursorConfigModule::load()
 {
+    // Refresh the singleton from kwinrc so reopening the KCM in the same
+    // System Settings process always reflects external edits.
+    KWin::AdaptiveCursorConfig::self()->read();
     m_applyingPreset = true;
     KCModule::load();
     m_applyingPreset = false;
     syncThicknessSlider();
     syncQuickPresetButtons();
     updatePreview();
+    refreshSupportStatus();
 }
 
 void AdaptiveCursorConfigModule::defaults()
@@ -441,8 +445,14 @@ void AdaptiveCursorConfigModule::enableEffectInKwin()
                            QDBusConnection::sessionBus());
     if (effects.isValid()) {
         effects.setTimeout(500);
-        effects.call(QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
-        effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+        const QDBusReply<bool> loaded = effects.call(
+            QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
+        if (loaded.isValid() && loaded.value()) {
+            effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+        } else {
+            m_ui->effectDisabledLabel->setText(
+                tr("<b>Effect is currently disabled:</b> KWin could not load Adaptive Cursor automatically. Enable it in Desktop Effects and click Apply."));
+        }
     }
     refreshSupportStatus();
 }
@@ -516,13 +526,20 @@ void AdaptiveCursorConfigModule::save()
 {
     KCModule::save();
 
-    // KWin watches its effect configuration, but explicitly requesting the
-    // effect reconfigure makes changes take effect immediately on Plasma 6.8.
-    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                           QStringLiteral("/Effects"),
-                           QStringLiteral("org.kde.kwin.Effects"),
-                           QDBusConnection::sessionBus());
-    effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.isConnected()) {
+        // KWin watches its effect configuration, but explicitly requesting the
+        // effect reconfigure makes changes take effect immediately on Plasma 6.8.
+        QDBusInterface effects(QStringLiteral("org.kde.KWin"),
+                               QStringLiteral("/Effects"),
+                               QStringLiteral("org.kde.kwin.Effects"),
+                               bus);
+        if (effects.isValid()) {
+            effects.setTimeout(300);
+            effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+        }
+    }
+    refreshSupportStatus();
 }
 
 K_PLUGIN_CLASS_WITH_JSON(AdaptiveCursorConfigModule, "metadata.json")
