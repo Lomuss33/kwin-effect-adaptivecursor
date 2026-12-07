@@ -441,14 +441,14 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     setCursor(Qt::OpenHandCursor);
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 28, 8, 6);
+    layout->setContentsMargins(6, 28, 6, 4);
     layout->addStretch(1);
 
     m_controlsBar = new QWidget(this);
     m_controlsBar->setCursor(Qt::ArrowCursor);
     auto *barLayout = new QHBoxLayout(m_controlsBar);
     barLayout->setContentsMargins(0, 4, 0, 0);
-    barLayout->setSpacing(4);
+    barLayout->setSpacing(3);
 
     const std::array<std::pair<BackgroundSample, QString>, 8> samples = {{
         {Panorama, tr("All")},
@@ -562,10 +562,10 @@ QPointF AdaptiveCursorPreview::cursorNormalizedPosition() const
 
 QRectF AdaptiveCursorPreview::canvasRect() const
 {
-    const int margin = 8;
+    const int margin = 6;
     const int headerHeight = 26;
-    const int inspectorHeight = 22;
-    const int controlsHeight = m_controlsBar ? std::max(30, m_controlsBar->sizeHint().height() + 6) : 34;
+    const int inspectorHeight = 28;
+    const int controlsHeight = m_controlsBar ? std::max(32, m_controlsBar->sizeHint().height() + 6) : 34;
     const qreal bottom = std::max<qreal>(headerHeight + 60,
                                          height() - controlsHeight - inspectorHeight - margin);
     return QRectF(margin, headerHeight,
@@ -580,12 +580,12 @@ QString AdaptiveCursorPreview::inspectorSummary() const
 
 QSize AdaptiveCursorPreview::minimumSizeHint() const
 {
-    return QSize(540, 255);
+    return QSize(520, 232);
 }
 
 QSize AdaptiveCursorPreview::sizeHint() const
 {
-    return QSize(680, 280);
+    return QSize(660, 246);
 }
 
 void AdaptiveCursorPreview::updateSampleButtons()
@@ -788,11 +788,16 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
         return;
     }
 
-    widgetPainter.setPen(palette().windowText().color());
+    QFont headerFont = widgetPainter.font();
+    headerFont.setPointSizeF(std::max(8.5, headerFont.pointSizeF() - 0.5));
+    widgetPainter.setFont(headerFont);
+    QColor mutedText = palette().windowText().color();
+    mutedText.setAlphaF(0.75f);
+    widgetPainter.setPen(mutedText);
     widgetPainter.drawText(
         QRectF(canvasF.left(), 2.0, canvasF.width(), 22.0),
         Qt::AlignLeft | Qt::AlignVCenter,
-        tr("Interactive preview (illustration) — drag the cursor or use arrow keys"));
+        tr("Drag cursor across sample surfaces or use arrow keys (Shift = fine step)"));
 
     ensureCachedScene(canvasInt.size());
     QImage scene = m_cachedBackground;
@@ -930,6 +935,10 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     refreshInspectorForScene(box, tip, unit, previewScale, automaticUsesWhole,
                              QColor(rgbaToRgb(wholeBg)));
 
+    QPainterPath canvasClip;
+    canvasClip.addRoundedRect(QRectF(canvasInt), 4.0, 4.0);
+    widgetPainter.save();
+    widgetPainter.setClipPath(canvasClip);
     widgetPainter.drawImage(canvasInt.topLeft(), scene);
 
     if (m_backgroundSample == Panorama) {
@@ -937,8 +946,6 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
             tr("Dark"), tr("#808080"), tr("Gradient"), tr("Split"),
             tr("Checker"), tr("Dots"), tr("Light"),
         };
-        widgetPainter.save();
-        widgetPainter.setClipRect(canvasInt);
         QFont labelFont = widgetPainter.font();
         labelFont.setPointSizeF(std::max(8.0, labelFont.pointSizeF() - 1.5));
         widgetPainter.setFont(labelFont);
@@ -954,16 +961,25 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
                 widgetPainter.drawLine(x0, canvasInt.top(), x0, canvasInt.bottom());
             }
         }
-        widgetPainter.restore();
     }
+    widgetPainter.restore();
 
-    widgetPainter.setPen(QPen(palette().mid().color(), 1));
+    QColor borderColor = palette().mid().color();
+    borderColor.setAlphaF(0.65f);
+    widgetPainter.setPen(QPen(borderColor, 1.0));
     widgetPainter.setBrush(Qt::NoBrush);
-    widgetPainter.drawRect(canvasInt);
+    widgetPainter.drawRoundedRect(QRectF(canvasInt).adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
 
     // Draw live under-cursor color & contrast readout directly below the canvas.
     const int inspectorY = canvasInt.bottom() + 6;
-    int textLeft = canvasInt.left();
+    const QRectF inspectorPill(canvasInt.left(), inspectorY, canvasInt.width(), 24.0);
+    QColor pillBorder = palette().mid().color();
+    pillBorder.setAlphaF(0.4f);
+    widgetPainter.setPen(QPen(pillBorder, 1.0));
+    widgetPainter.setBrush(palette().alternateBase());
+    widgetPainter.drawRoundedRect(inspectorPill.adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+
+    int textLeft = canvasInt.left() + 8;
     if (m_renderMode != 0) {
         const std::array<QColor, 3> swatches = {
             m_inspectedBg,
@@ -974,11 +990,11 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
             if (idx == 2 && !m_inspectedHasPerimeter) {
                 continue;
             }
-            const QRect swatchRect(textLeft, inspectorY + 3, 11, 11);
-            widgetPainter.fillRect(swatchRect, swatches[idx]);
-            widgetPainter.setPen(palette().mid().color());
-            widgetPainter.drawRect(swatchRect);
-            textLeft += 15;
+            const QRectF swatchRect(textLeft, inspectorY + 6.0, 12.0, 12.0);
+            widgetPainter.setPen(QPen(palette().mid().color(), 1.0));
+            widgetPainter.setBrush(swatches[idx]);
+            widgetPainter.drawRoundedRect(swatchRect, 2.0, 2.0);
+            textLeft += 16;
         }
         textLeft += 4;
     }
@@ -988,7 +1004,7 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     widgetPainter.setFont(infoFont);
     widgetPainter.setPen(palette().windowText().color());
     widgetPainter.drawText(
-        QRect(textLeft, inspectorY, std::max(40, canvasInt.right() - textLeft), 18),
+        QRect(textLeft, inspectorY, std::max(40, canvasInt.right() - textLeft - 6), 24),
         Qt::AlignLeft | Qt::AlignVCenter,
         m_inspectorSummary);
 }

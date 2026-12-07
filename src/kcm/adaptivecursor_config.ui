@@ -5,7 +5,7 @@
  <class>AdaptiveCursorConfigForm</class>
  <widget class="QWidget" name="AdaptiveCursorConfigForm">
   <property name="geometry">
-   <rect><x>0</x><y>0</y><width>720</width><height>660</height></rect>
+   <rect><x>0</x><y>0</y><width>760</width><height>740</height></rect>
   </property>
   <property name="windowTitle"><string>Adaptive Cursor</string></property>
   <layout class="QVBoxLayout" name="outerLayout">
@@ -19,262 +19,386 @@
      <property name="widgetResizable"><bool>true</bool></property>
      <widget class="QWidget" name="scrollAreaWidgetContents">
       <layout class="QVBoxLayout" name="verticalLayout">
-   <item>
-    <widget class="QFrame" name="supportWarningFrame">
-     <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
-     <property name="autoFillBackground"><bool>true</bool></property>
-     <property name="backgroundRole"><enum>QPalette::AlternateBase</enum></property>
-     <property name="visible"><bool>false</bool></property>
-     <layout class="QHBoxLayout" name="supportWarningLayout">
-      <item>
-       <widget class="QLabel" name="supportWarningLabel">
-        <property name="text"><string>&lt;b&gt;Compositor support notice:&lt;/b&gt; KWin reports that Adaptive Cursor is currently unavailable (OpenGL compositing is required). Saved settings stay preserved, and the native cursor remains active until OpenGL compositing is enabled.</string></property>
-        <property name="wordWrap"><bool>true</bool></property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
+       <property name="spacing"><number>10</number></property>
+       <property name="leftMargin"><number>12</number></property>
+       <property name="topMargin"><number>10</number></property>
+       <property name="rightMargin"><number>12</number></property>
+       <property name="bottomMargin"><number>10</number></property>
 
-   <item>
-    <widget class="QFrame" name="effectDisabledFrame">
-     <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
-     <property name="autoFillBackground"><bool>true</bool></property>
-     <property name="backgroundRole"><enum>QPalette::AlternateBase</enum></property>
-     <property name="visible"><bool>false</bool></property>
-     <layout class="QHBoxLayout" name="effectDisabledLayout">
-      <item>
-       <widget class="QLabel" name="effectDisabledLabel">
-        <property name="text"><string>&lt;b&gt;Effect is currently disabled:&lt;/b&gt; Enable Adaptive Cursor in KWin so saved settings apply to your desktop pointer.</string></property>
-        <property name="wordWrap"><bool>true</bool></property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="enableEffectButton">
-        <property name="text"><string>Enable Effect</string></property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-
-   <item>
-    <widget class="QLabel" name="descriptionLabel">
-     <property name="text"><string>Choose a preset or customize how Adaptive Cursor recolors the pointer over live desktop pixels. Native semantic shapes, animations, client Wayland cursors, DPR, and hotspots remain authoritative.</string></property>
-     <property name="wordWrap"><bool>true</bool></property>
-    </widget>
-   </item>
-
-   <item>
-    <layout class="QGridLayout" name="quickPresetsLayout">
-     <item row="0" column="0">
-      <widget class="QPushButton" name="smartContrastButton">
-       <property name="text"><string>Smart Contrast</string></property>
-       <property name="toolTip"><string>Minimal arrow, exact RGB inversion, 1 logical px Local Adaptive B/W perimeter (persisted preset 6).</string></property>
-       <property name="checkable"><bool>true</bool></property>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QPushButton" name="compactRecommendedButton">
-       <property name="text"><string>Compact Recommended</string></property>
-       <property name="toolTip"><string>Applies the compact profile (Minimal, exact RGB inversion, 2 logical px Local Adaptive B/W, radius 3, hysteresis 0.02) as Custom. Set 22 px and Bibata separately in KDE Cursor Theme settings.</string></property>
-       <property name="checkable"><bool>true</bool></property>
-      </widget>
-     </item>
-     <item row="1" column="0">
-      <widget class="QPushButton" name="exactInversionButton">
-       <property name="text"><string>Exact Inversion</string></property>
-       <property name="toolTip"><string>Windows-style exact RGB inversion without an added perimeter (persisted preset 0).</string></property>
-       <property name="checkable"><bool>true</bool></property>
-      </widget>
-     </item>
-     <item row="1" column="1">
-      <widget class="QPushButton" name="restoreNativeButton">
-       <property name="text"><string>Restore Native Cursor</string></property>
-       <property name="toolTip"><string>Pass through the native cursor and release custom rendering when applied.</string></property>
-       <property name="checkable"><bool>true</bool></property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-
-   <item>
-    <widget class="QLabel" name="modeStatusLabel">
-     <property name="wordWrap"><bool>true</bool></property>
-    </widget>
-   </item>
-
-   <item>
-    <widget class="AdaptiveCursorPreview" name="appearancePreview"/>
-   </item>
-
-   <item>
-    <layout class="QFormLayout" name="formLayout">
-     <item row="0" column="0"><widget class="QLabel" name="presetLabel"><property name="text"><string>Preset:</string></property></widget></item>
-     <item row="0" column="1">
-      <widget class="QComboBox" name="kcfg_Preset">
-       <item><property name="text"><string>Windows Inverted</string></property></item>
-       <item><property name="text"><string>Maximum Contrast</string></property></item>
-       <item><property name="text"><string>Adaptive — Recommended</string></property></item>
-       <item><property name="text"><string>Minimal</string></property></item>
-       <item><property name="text"><string>Custom</string></property></item>
-       <item><property name="text"><string>Ultimate Adaptive</string></property></item>
-       <item><property name="text"><string>Smart Contrast (preferred)</string></property></item>
-      </widget>
-     </item>
-
-     <item row="1" column="0"><widget class="QLabel" name="geometryModeLabel"><property name="text"><string>Cursor shape:</string></property></widget></item>
-     <item row="1" column="1">
-      <widget class="QComboBox" name="kcfg_GeometryMode">
-       <property name="toolTip"><string>Minimal replaces only a verified static canonical theme arrow. I-beams, resize cursors, hands, busy animations, and surface cursors stay native.</string></property>
-       <item><property name="text"><string>Native semantic geometry</string></property></item>
-       <item><property name="text"><string>Minimal geometric arrow when safe</string></property></item>
-      </widget>
-     </item>
-
-     <item row="2" column="0"><widget class="QLabel" name="renderModeLabel"><property name="text"><string>Interior rendering:</string></property></widget></item>
-     <item row="2" column="1">
-      <widget class="QComboBox" name="kcfg_RenderMode">
-       <property name="toolTip"><string>Controls how the cursor interior is colored against the background underneath it.</string></property>
-       <item><property name="text"><string>Native cursor</string></property></item>
-       <item><property name="text"><string>Exact Windows-style RGB inversion</string></property></item>
-       <item><property name="text"><string>Pure black/white contrast</string></property></item>
-       <item><property name="text"><string>Inversion with minimum contrast correction</string></property></item>
-       <item><property name="text"><string>Hybrid inversion with binary fallback</string></property></item>
-      </widget>
-     </item>
-
-     <item row="3" column="0"><widget class="QLabel" name="outlineStyleLabel"><property name="text"><string>Perimeter style:</string></property></widget></item>
-     <item row="3" column="1">
-      <widget class="QComboBox" name="kcfg_OutlineStyle">
-       <property name="toolTip"><string>Selects the outline coloring rule around the cursor perimeter.</string></property>
-       <item><property name="text"><string>Adaptive black/white</string></property></item>
-       <item><property name="text"><string>Black</string></property></item>
-       <item><property name="text"><string>White</string></property></item>
-       <item><property name="text"><string>Dual white/black</string></property></item>
-       <item><property name="text"><string>None</string></property></item>
-       <item><property name="text"><string>Opposite interior polarity</string></property></item>
-       <item><property name="text"><string>Exact RGB complement of interior</string></property></item>
-       <item><property name="text"><string>Local Adaptive B/W (split perimeter)</string></property></item>
-      </widget>
-     </item>
-
-     <item row="4" column="0"><widget class="QLabel" name="outlineWidthLabel"><property name="text"><string>Perimeter thickness:</string></property></widget></item>
-     <item row="4" column="1">
-      <layout class="QHBoxLayout" name="outlineWidthLayout">
        <item>
-        <widget class="QSlider" name="outlineWidthSlider">
-         <property name="toolTip"><string>Adjust perimeter thickness from 0 to 8 logical pixels in 0.25 px steps.</string></property>
-         <property name="orientation"><enum>Qt::Horizontal</enum></property>
-         <property name="minimum"><number>0</number></property>
-         <property name="maximum"><number>32</number></property>
-         <property name="singleStep"><number>1</number></property>
-         <property name="pageStep"><number>4</number></property>
-         <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
-         <property name="tickInterval"><number>4</number></property>
+        <widget class="QWidget" name="headerWidget">
+         <layout class="QHBoxLayout" name="headerLayout">
+          <property name="spacing"><number>12</number></property>
+          <property name="leftMargin"><number>2</number></property>
+          <property name="topMargin"><number>0</number></property>
+          <property name="rightMargin"><number>2</number></property>
+          <property name="bottomMargin"><number>2</number></property>
+          <item>
+           <widget class="QLabel" name="headerIconLabel">
+            <property name="minimumSize"><size><width>42</width><height>42</height></size></property>
+            <property name="maximumSize"><size><width>42</width><height>42</height></size></property>
+            <property name="alignment"><set>Qt::AlignCenter</set></property>
+            <property name="accessibleName"><string>Adaptive Cursor emblem</string></property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QVBoxLayout" name="headerTextLayout">
+            <property name="spacing"><number>2</number></property>
+            <item>
+             <widget class="QLabel" name="headerTitleLabel">
+              <property name="text"><string>Adaptive Cursor</string></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="descriptionLabel">
+              <property name="text"><string>Recolor your cursor per pixel from the desktop behind it. Semantic shapes, animations, Wayland surface cursors, DPR, and hotspots stay native.</string></property>
+              <property name="wordWrap"><bool>true</bool></property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
         </widget>
        </item>
+
        <item>
-        <widget class="QDoubleSpinBox" name="kcfg_OutlineWidth">
-         <property name="toolTip"><string>Thickness in logical pixels, independent of output scale and cursor-image DPR.</string></property>
-         <property name="minimum"><double>0.00</double></property>
-         <property name="maximum"><double>8.00</double></property>
-         <property name="singleStep"><double>0.25</double></property>
-         <property name="decimals"><number>2</number></property>
-         <property name="suffix"><string> logical px</string></property>
+        <widget class="QFrame" name="supportWarningFrame">
+         <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+         <property name="autoFillBackground"><bool>true</bool></property>
+         <property name="backgroundRole"><enum>QPalette::AlternateBase</enum></property>
+         <property name="visible"><bool>false</bool></property>
+         <layout class="QHBoxLayout" name="supportWarningLayout">
+          <property name="leftMargin"><number>12</number></property>
+          <property name="topMargin"><number>8</number></property>
+          <property name="rightMargin"><number>12</number></property>
+          <property name="bottomMargin"><number>8</number></property>
+          <item>
+           <widget class="QLabel" name="supportWarningLabel">
+            <property name="text"><string>&lt;b&gt;Compositor support notice:&lt;/b&gt; KWin reports that Adaptive Cursor is currently unavailable (OpenGL compositing is required). Saved settings stay preserved, and the native cursor remains active until OpenGL compositing is enabled.</string></property>
+            <property name="wordWrap"><bool>true</bool></property>
+           </widget>
+          </item>
+         </layout>
         </widget>
        </item>
-      </layout>
-     </item>
-    </layout>
-   </item>
 
-   <item>
-    <widget class="QGroupBox" name="nativeCursorGroup">
-     <property name="title"><string>KDE cursor theme and size</string></property>
-     <layout class="QHBoxLayout" name="nativeCursorLayout">
-      <item>
-       <widget class="QLabel" name="nativeCursorLabel">
-        <property name="text"><string>Cursor theme (such as optional Bibata Original Ice) and size (such as 22 px) are native KDE settings outside this effect.</string></property>
-        <property name="wordWrap"><bool>true</bool></property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="configureCursorThemeButton">
-        <property name="text"><string>Configure KDE Cursor Theme &amp;&amp; Size…</string></property>
-        <property name="toolTip"><string>Opens KDE System Settings for cursor theme and size.</string></property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
+       <item>
+        <widget class="QFrame" name="effectDisabledFrame">
+         <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+         <property name="autoFillBackground"><bool>true</bool></property>
+         <property name="backgroundRole"><enum>QPalette::AlternateBase</enum></property>
+         <property name="visible"><bool>false</bool></property>
+         <layout class="QHBoxLayout" name="effectDisabledLayout">
+          <property name="spacing"><number>12</number></property>
+          <property name="leftMargin"><number>12</number></property>
+          <property name="topMargin"><number>8</number></property>
+          <property name="rightMargin"><number>12</number></property>
+          <property name="bottomMargin"><number>8</number></property>
+          <item>
+           <widget class="QLabel" name="effectDisabledLabel">
+            <property name="text"><string>&lt;b&gt;Effect is currently disabled:&lt;/b&gt; Enable Adaptive Cursor in KWin so saved settings apply to your desktop pointer.</string></property>
+            <property name="wordWrap"><bool>true</bool></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="enableEffectButton">
+            <property name="text"><string>Enable Effect</string></property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
 
-   <item>
-    <widget class="QLabel" name="nativeCursorStatusLabel">
-     <property name="visible"><bool>false</bool></property>
-     <property name="wordWrap"><bool>true</bool></property>
-    </widget>
-   </item>
+       <item>
+        <widget class="QGroupBox" name="quickProfilesGroup">
+         <property name="title"><string>Quick profiles</string></property>
+         <layout class="QVBoxLayout" name="quickProfilesContainerLayout">
+          <property name="spacing"><number>6</number></property>
+          <property name="leftMargin"><number>10</number></property>
+          <property name="topMargin"><number>8</number></property>
+          <property name="rightMargin"><number>10</number></property>
+          <property name="bottomMargin"><number>8</number></property>
+          <item>
+           <layout class="QGridLayout" name="quickPresetsLayout">
+            <property name="horizontalSpacing"><number>8</number></property>
+            <property name="verticalSpacing"><number>6</number></property>
+            <item row="0" column="0">
+             <widget class="QPushButton" name="smartContrastButton">
+              <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+              <property name="text"><string>Smart Contrast
+Minimal arrow · RGB invert · 1 px split B/W edge</string></property>
+              <property name="toolTip"><string>Minimal arrow, exact RGB inversion, 1 logical px Local Adaptive B/W perimeter (persisted preset 6).</string></property>
+              <property name="checkable"><bool>true</bool></property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QPushButton" name="compactRecommendedButton">
+              <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+              <property name="text"><string>Compact Recommended
+Minimal arrow · RGB invert · 2 px split B/W edge</string></property>
+              <property name="toolTip"><string>Applies the compact profile (Minimal, exact RGB inversion, 2 logical px Local Adaptive B/W, radius 3, hysteresis 0.02) as Custom. Set 22 px and Bibata separately in KDE Cursor Theme settings.</string></property>
+              <property name="checkable"><bool>true</bool></property>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QPushButton" name="exactInversionButton">
+              <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+              <property name="text"><string>Exact Inversion
+Native shape · Windows-style RGB complement</string></property>
+              <property name="toolTip"><string>Windows-style exact RGB inversion without an added perimeter (persisted preset 0).</string></property>
+              <property name="checkable"><bool>true</bool></property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QPushButton" name="restoreNativeButton">
+              <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+              <property name="text"><string>Restore Native Cursor
+Pass through standard Plasma pointer unchanged</string></property>
+              <property name="toolTip"><string>Pass through the native cursor and release custom rendering when applied.</string></property>
+              <property name="checkable"><bool>true</bool></property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QFrame" name="modeStatusFrame">
+            <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+            <property name="autoFillBackground"><bool>true</bool></property>
+            <property name="backgroundRole"><enum>QPalette::AlternateBase</enum></property>
+            <layout class="QHBoxLayout" name="modeStatusLayout">
+             <property name="leftMargin"><number>10</number></property>
+             <property name="topMargin"><number>6</number></property>
+             <property name="rightMargin"><number>10</number></property>
+             <property name="bottomMargin"><number>6</number></property>
+             <item>
+              <widget class="QLabel" name="modeStatusLabel">
+               <property name="wordWrap"><bool>true</bool></property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
 
-   <item>
-    <widget class="QToolButton" name="advancedToggleButton">
-     <property name="text"><string>Advanced settings</string></property>
-     <property name="checkable"><bool>true</bool></property>
-     <property name="checked"><bool>false</bool></property>
-     <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
-     <property name="arrowType"><enum>Qt::RightArrow</enum></property>
-     <property name="autoRaise"><bool>true</bool></property>
-    </widget>
-   </item>
+       <item>
+        <widget class="QGroupBox" name="previewGroup">
+         <property name="title"><string>Live interactive preview</string></property>
+         <layout class="QVBoxLayout" name="previewGroupLayout">
+          <property name="leftMargin"><number>10</number></property>
+          <property name="topMargin"><number>8</number></property>
+          <property name="rightMargin"><number>10</number></property>
+          <property name="bottomMargin"><number>10</number></property>
+          <item>
+           <widget class="AdaptiveCursorPreview" name="appearancePreview"/>
+          </item>
+         </layout>
+        </widget>
+       </item>
 
-   <item>
-    <widget class="QWidget" name="advancedContainer">
-     <layout class="QFormLayout" name="advancedFormLayout">
-      <item row="0" column="0"><widget class="QLabel" name="decisionGranularityLabel"><property name="text"><string>Decision granularity:</string></property></widget></item>
-      <item row="0" column="1">
-       <widget class="QComboBox" name="kcfg_DecisionGranularity">
-        <property name="toolTip"><string>Spatial reference for black/white decisions. Regional keeps nearby edge segments stable while allowing split perimeters.</string></property>
-        <item><property name="text"><string>Per Pixel</string></property></item>
-        <item><property name="text"><string>Regional</string></property></item>
-        <item><property name="text"><string>Whole Cursor</string></property></item>
-        <item><property name="text"><string>Intelligent Automatic</string></property></item>
-       </widget>
-      </item>
+       <item>
+        <widget class="QGroupBox" name="appearanceGroup">
+         <property name="title"><string>Cursor appearance</string></property>
+         <layout class="QFormLayout" name="formLayout">
+          <property name="fieldGrowthPolicy"><enum>QFormLayout::AllNonFixedFieldsGrow</enum></property>
+          <property name="labelAlignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+          <property name="horizontalSpacing"><number>14</number></property>
+          <property name="verticalSpacing"><number>10</number></property>
+          <property name="leftMargin"><number>12</number></property>
+          <property name="topMargin"><number>10</number></property>
+          <property name="rightMargin"><number>12</number></property>
+          <property name="bottomMargin"><number>12</number></property>
 
-      <item row="1" column="0"><widget class="QLabel" name="regionalRadiusLabel"><property name="text"><string>Regional radius:</string></property></widget></item>
-      <item row="1" column="1"><widget class="QDoubleSpinBox" name="kcfg_RegionalRadius"><property name="toolTip"><string>Neighborhood radius in logical pixels for Regional background decisions.</string></property><property name="minimum"><double>1.00</double></property><property name="maximum"><double>24.00</double></property><property name="singleStep"><double>1.00</double></property><property name="decimals"><number>1</number></property><property name="suffix"><string> logical px</string></property></widget></item>
+          <item row="0" column="0"><widget class="QLabel" name="presetLabel"><property name="text"><string>Preset:</string></property></widget></item>
+          <item row="0" column="1">
+           <widget class="QComboBox" name="kcfg_Preset">
+            <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+            <item><property name="text"><string>Windows Inverted</string></property></item>
+            <item><property name="text"><string>Maximum Contrast</string></property></item>
+            <item><property name="text"><string>Adaptive — Recommended</string></property></item>
+            <item><property name="text"><string>Minimal</string></property></item>
+            <item><property name="text"><string>Custom</string></property></item>
+            <item><property name="text"><string>Ultimate Adaptive</string></property></item>
+            <item><property name="text"><string>Smart Contrast (preferred)</string></property></item>
+           </widget>
+          </item>
 
-      <item row="2" column="0"><widget class="QLabel" name="decisionHysteresisLabel"><property name="text"><string>Decision hysteresis:</string></property></widget></item>
-      <item row="2" column="1"><widget class="QDoubleSpinBox" name="kcfg_DecisionHysteresis"><property name="toolTip"><string>Linear-luminance margin to keep black/white decisions from flickering near the threshold.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>0.10</double></property><property name="singleStep"><double>0.005</double></property><property name="decimals"><number>3</number></property></widget></item>
+          <item row="1" column="0"><widget class="QLabel" name="geometryModeLabel"><property name="text"><string>Cursor shape:</string></property></widget></item>
+          <item row="1" column="1">
+           <widget class="QComboBox" name="kcfg_GeometryMode">
+            <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+            <property name="toolTip"><string>Minimal replaces only a verified static canonical theme arrow. I-beams, resize cursors, hands, busy animations, and surface cursors stay native.</string></property>
+            <item><property name="text"><string>Native semantic geometry</string></property></item>
+            <item><property name="text"><string>Minimal geometric arrow when safe</string></property></item>
+           </widget>
+          </item>
 
-      <item row="3" column="0"><widget class="QLabel" name="minimumContrastLabel"><property name="text"><string>Minimum contrast:</string></property></widget></item>
-      <item row="3" column="1"><widget class="QDoubleSpinBox" name="kcfg_MinimumContrast"><property name="toolTip"><string>Target contrast ratio used by Minimum Contrast and Hybrid modes.</string></property><property name="minimum"><double>1.00</double></property><property name="maximum"><double>21.00</double></property><property name="singleStep"><double>0.25</double></property><property name="decimals"><number>2</number></property><property name="suffix"><string> : 1</string></property></widget></item>
+          <item row="2" column="0"><widget class="QLabel" name="renderModeLabel"><property name="text"><string>Interior rendering:</string></property></widget></item>
+          <item row="2" column="1">
+           <widget class="QComboBox" name="kcfg_RenderMode">
+            <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+            <property name="toolTip"><string>Controls how the cursor interior is colored against the background underneath it.</string></property>
+            <item><property name="text"><string>Native cursor</string></property></item>
+            <item><property name="text"><string>Exact Windows-style RGB inversion</string></property></item>
+            <item><property name="text"><string>Pure black/white contrast</string></property></item>
+            <item><property name="text"><string>Inversion with minimum contrast correction</string></property></item>
+            <item><property name="text"><string>Hybrid inversion with binary fallback</string></property></item>
+           </widget>
+          </item>
 
-      <item row="4" column="0"><widget class="QLabel" name="inversionStrengthLabel"><property name="text"><string>Inversion strength:</string></property></widget></item>
-      <item row="4" column="1"><widget class="QDoubleSpinBox" name="kcfg_InversionStrength"><property name="toolTip"><string>Blend factor from original background color to exact RGB complement.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>1.00</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>2</number></property></widget></item>
+          <item row="3" column="0"><widget class="QLabel" name="outlineStyleLabel"><property name="text"><string>Perimeter style:</string></property></widget></item>
+          <item row="3" column="1">
+           <widget class="QComboBox" name="kcfg_OutlineStyle">
+            <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+            <property name="toolTip"><string>Selects the outline coloring rule around the cursor perimeter.</string></property>
+            <item><property name="text"><string>Adaptive black/white</string></property></item>
+            <item><property name="text"><string>Black</string></property></item>
+            <item><property name="text"><string>White</string></property></item>
+            <item><property name="text"><string>Dual white/black</string></property></item>
+            <item><property name="text"><string>None</string></property></item>
+            <item><property name="text"><string>Opposite interior polarity</string></property></item>
+            <item><property name="text"><string>Exact RGB complement of interior</string></property></item>
+            <item><property name="text"><string>Local Adaptive B/W (split perimeter)</string></property></item>
+           </widget>
+          </item>
 
-      <item row="5" column="0"><widget class="QLabel" name="adaptiveThresholdLabel"><property name="text"><string>Adaptive threshold:</string></property></widget></item>
-      <item row="5" column="1"><widget class="QDoubleSpinBox" name="kcfg_AdaptiveThreshold"><property name="toolTip"><string>Linear-luminance crossover for black/white decisions (~0.18 balances black and white contrast).</string></property><property name="minimum"><double>0.10</double></property><property name="maximum"><double>0.90</double></property><property name="value"><double>0.18</double></property><property name="singleStep"><double>0.01</double></property><property name="decimals"><number>3</number></property></widget></item>
+          <item row="4" column="0"><widget class="QLabel" name="outlineWidthLabel"><property name="text"><string>Perimeter thickness:</string></property></widget></item>
+          <item row="4" column="1">
+           <layout class="QHBoxLayout" name="outlineWidthLayout">
+            <property name="spacing"><number>10</number></property>
+            <item>
+             <widget class="QSlider" name="outlineWidthSlider">
+              <property name="toolTip"><string>Adjust perimeter thickness from 0 to 8 logical pixels in 0.25 px steps.</string></property>
+              <property name="orientation"><enum>Qt::Horizontal</enum></property>
+              <property name="minimum"><number>0</number></property>
+              <property name="maximum"><number>32</number></property>
+              <property name="singleStep"><number>1</number></property>
+              <property name="pageStep"><number>4</number></property>
+              <property name="tickPosition"><enum>QSlider::TicksBelow</enum></property>
+              <property name="tickInterval"><number>4</number></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QDoubleSpinBox" name="kcfg_OutlineWidth">
+              <property name="minimumSize"><size><width>128</width><height>0</height></size></property>
+              <property name="toolTip"><string>Thickness in logical pixels, independent of output scale and cursor-image DPR.</string></property>
+              <property name="minimum"><double>0.00</double></property>
+              <property name="maximum"><double>8.00</double></property>
+              <property name="singleStep"><double>0.25</double></property>
+              <property name="decimals"><number>2</number></property>
+              <property name="suffix"><string> logical px</string></property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
 
-      <item row="6" column="0"><widget class="QLabel" name="adaptiveSoftnessLabel"><property name="text"><string>Adaptive softness:</string></property></widget></item>
-      <item row="6" column="1"><widget class="QDoubleSpinBox" name="kcfg_AdaptiveSoftness"><property name="toolTip"><string>Legacy soft adaptive perimeter transition width; binary modes stay crisp.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>0.40</double></property><property name="singleStep"><double>0.02</double></property><property name="decimals"><number>2</number></property></widget></item>
+       <item>
+        <widget class="QGroupBox" name="nativeCursorGroup">
+         <property name="title"><string>KDE cursor theme and size</string></property>
+         <layout class="QHBoxLayout" name="nativeCursorLayout">
+          <property name="spacing"><number>12</number></property>
+          <property name="leftMargin"><number>12</number></property>
+          <property name="topMargin"><number>10</number></property>
+          <property name="rightMargin"><number>12</number></property>
+          <property name="bottomMargin"><number>10</number></property>
+          <item>
+           <widget class="QLabel" name="nativeCursorLabel">
+            <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Preferred"><horstretch>1</horstretch><verstretch>0</verstretch></sizepolicy></property>
+            <property name="text"><string>Cursor theme (such as optional Bibata Original Ice) and size (such as 22 px) are native KDE settings managed alongside this effect.</string></property>
+            <property name="wordWrap"><bool>true</bool></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="configureCursorThemeButton">
+            <property name="text"><string>Configure KDE Cursor Theme &amp;&amp; Size…</string></property>
+            <property name="toolTip"><string>Opens KDE System Settings for cursor theme and size.</string></property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
 
-      <item row="7" column="0"><widget class="QLabel" name="transitionSoftnessLabel"><property name="text"><string>Transition softness:</string></property></widget></item>
-      <item row="7" column="1"><widget class="QDoubleSpinBox" name="kcfg_TransitionSoftness"><property name="toolTip"><string>Margin used by the minimum-contrast correction solver.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>1.00</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>2</number></property></widget></item>
+       <item>
+        <widget class="QLabel" name="nativeCursorStatusLabel">
+         <property name="visible"><bool>false</bool></property>
+         <property name="wordWrap"><bool>true</bool></property>
+        </widget>
+       </item>
 
-      <item row="8" column="0"><widget class="QLabel" name="automaticComplexityThresholdLabel"><property name="text"><string>Automatic complexity threshold:</string></property></widget></item>
-      <item row="8" column="1"><widget class="QDoubleSpinBox" name="kcfg_AutomaticComplexityThreshold"><property name="toolTip"><string>Luminance range and edge threshold used only by Intelligent Automatic.</string></property><property name="minimum"><double>0.02</double></property><property name="maximum"><double>0.50</double></property><property name="singleStep"><double>0.01</double></property><property name="decimals"><number>2</number></property></widget></item>
-     </layout>
-    </widget>
-   </item>
+       <item>
+        <widget class="QToolButton" name="advancedToggleButton">
+         <property name="text"><string>Advanced settings</string></property>
+         <property name="checkable"><bool>true</bool></property>
+         <property name="checked"><bool>false</bool></property>
+         <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
+         <property name="arrowType"><enum>Qt::RightArrow</enum></property>
+         <property name="autoRaise"><bool>true</bool></property>
+        </widget>
+       </item>
 
-   <item>
-    <widget class="QLabel" name="compatibilityLabel">
-     <property name="text"><string>Validated for OpenGL compositing on SDR/sRGB Wayland outputs. Click Apply below to activate changes; KWin is never restarted automatically.</string></property>
-     <property name="wordWrap"><bool>true</bool></property>
-    </widget>
-   </item>
-   <item><spacer name="verticalSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item>
+       <item>
+        <widget class="QFrame" name="advancedContainer">
+         <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+         <layout class="QFormLayout" name="advancedFormLayout">
+          <property name="fieldGrowthPolicy"><enum>QFormLayout::AllNonFixedFieldsGrow</enum></property>
+          <property name="labelAlignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+          <property name="horizontalSpacing"><number>14</number></property>
+          <property name="verticalSpacing"><number>8</number></property>
+          <property name="leftMargin"><number>12</number></property>
+          <property name="topMargin"><number>10</number></property>
+          <property name="rightMargin"><number>12</number></property>
+          <property name="bottomMargin"><number>12</number></property>
+
+          <item row="0" column="0"><widget class="QLabel" name="decisionGranularityLabel"><property name="text"><string>Decision granularity:</string></property></widget></item>
+          <item row="0" column="1">
+           <widget class="QComboBox" name="kcfg_DecisionGranularity">
+            <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+            <property name="toolTip"><string>Spatial reference for black/white decisions. Regional keeps nearby edge segments stable while allowing split perimeters.</string></property>
+            <item><property name="text"><string>Per Pixel</string></property></item>
+            <item><property name="text"><string>Regional</string></property></item>
+            <item><property name="text"><string>Whole Cursor</string></property></item>
+            <item><property name="text"><string>Intelligent Automatic</string></property></item>
+           </widget>
+          </item>
+
+          <item row="1" column="0"><widget class="QLabel" name="regionalRadiusLabel"><property name="text"><string>Regional radius:</string></property></widget></item>
+          <item row="1" column="1"><widget class="QDoubleSpinBox" name="kcfg_RegionalRadius"><property name="toolTip"><string>Neighborhood radius in logical pixels for Regional background decisions.</string></property><property name="minimum"><double>1.00</double></property><property name="maximum"><double>24.00</double></property><property name="singleStep"><double>1.00</double></property><property name="decimals"><number>1</number></property><property name="suffix"><string> logical px</string></property></widget></item>
+
+          <item row="2" column="0"><widget class="QLabel" name="decisionHysteresisLabel"><property name="text"><string>Decision hysteresis:</string></property></widget></item>
+          <item row="2" column="1"><widget class="QDoubleSpinBox" name="kcfg_DecisionHysteresis"><property name="toolTip"><string>Linear-luminance margin to keep black/white decisions from flickering near the threshold.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>0.10</double></property><property name="singleStep"><double>0.005</double></property><property name="decimals"><number>3</number></property></widget></item>
+
+          <item row="3" column="0"><widget class="QLabel" name="minimumContrastLabel"><property name="text"><string>Minimum contrast:</string></property></widget></item>
+          <item row="3" column="1"><widget class="QDoubleSpinBox" name="kcfg_MinimumContrast"><property name="toolTip"><string>Target contrast ratio used by Minimum Contrast and Hybrid modes.</string></property><property name="minimum"><double>1.00</double></property><property name="maximum"><double>21.00</double></property><property name="singleStep"><double>0.25</double></property><property name="decimals"><number>2</number></property><property name="suffix"><string> : 1</string></property></widget></item>
+
+          <item row="4" column="0"><widget class="QLabel" name="inversionStrengthLabel"><property name="text"><string>Inversion strength:</string></property></widget></item>
+          <item row="4" column="1"><widget class="QDoubleSpinBox" name="kcfg_InversionStrength"><property name="toolTip"><string>Blend factor from original background color to exact RGB complement.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>1.00</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>2</number></property></widget></item>
+
+          <item row="5" column="0"><widget class="QLabel" name="adaptiveThresholdLabel"><property name="text"><string>Adaptive threshold:</string></property></widget></item>
+          <item row="5" column="1"><widget class="QDoubleSpinBox" name="kcfg_AdaptiveThreshold"><property name="toolTip"><string>Linear-luminance crossover for black/white decisions (~0.18 balances black and white contrast).</string></property><property name="minimum"><double>0.10</double></property><property name="maximum"><double>0.90</double></property><property name="value"><double>0.18</double></property><property name="singleStep"><double>0.01</double></property><property name="decimals"><number>3</number></property></widget></item>
+
+          <item row="6" column="0"><widget class="QLabel" name="adaptiveSoftnessLabel"><property name="text"><string>Adaptive softness:</string></property></widget></item>
+          <item row="6" column="1"><widget class="QDoubleSpinBox" name="kcfg_AdaptiveSoftness"><property name="toolTip"><string>Legacy soft adaptive perimeter transition width; binary modes stay crisp.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>0.40</double></property><property name="singleStep"><double>0.02</double></property><property name="decimals"><number>2</number></property></widget></item>
+
+          <item row="7" column="0"><widget class="QLabel" name="transitionSoftnessLabel"><property name="text"><string>Transition softness:</string></property></widget></item>
+          <item row="7" column="1"><widget class="QDoubleSpinBox" name="kcfg_TransitionSoftness"><property name="toolTip"><string>Margin used by the minimum-contrast correction solver.</string></property><property name="minimum"><double>0.00</double></property><property name="maximum"><double>1.00</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>2</number></property></widget></item>
+
+          <item row="8" column="0"><widget class="QLabel" name="automaticComplexityThresholdLabel"><property name="text"><string>Automatic complexity threshold:</string></property></widget></item>
+          <item row="8" column="1"><widget class="QDoubleSpinBox" name="kcfg_AutomaticComplexityThreshold"><property name="toolTip"><string>Luminance range and edge threshold used only by Intelligent Automatic.</string></property><property name="minimum"><double>0.02</double></property><property name="maximum"><double>0.50</double></property><property name="singleStep"><double>0.01</double></property><property name="decimals"><number>2</number></property></widget></item>
+         </layout>
+        </widget>
+       </item>
+
+       <item>
+        <widget class="QLabel" name="compatibilityLabel">
+         <property name="text"><string>Validated for OpenGL compositing on SDR/sRGB Wayland outputs. Click Apply below to activate changes; KWin is never restarted automatically.</string></property>
+         <property name="wordWrap"><bool>true</bool></property>
+        </widget>
+       </item>
+       <item><spacer name="verticalSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>8</height></size></property></spacer></item>
       </layout>
      </widget>
     </widget>

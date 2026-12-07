@@ -98,6 +98,7 @@ set(adaptivecursor_kcm_sources
     src/kcm/adaptivecursor_preview.cpp
     src/kcm/adaptivecursor_preview.h
     src/kcm/adaptivecursor_config.ui
+    src/kcm/kcm.qrc
     src/kcm/metadata.json
     ${adaptivecursor_config_sources}
 )

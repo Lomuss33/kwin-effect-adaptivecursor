@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/adaptivecursor">
+        <file alias="adaptive-cursor-logo.svg">../../assets/adaptive-cursor-logo.svg</file>
+    </qresource>
+</RCC>

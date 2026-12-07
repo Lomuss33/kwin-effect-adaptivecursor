@@ -8,7 +8,7 @@
 
 Name:           kwin-effect-adaptivecursor
 Version:        0.2.5
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
@@ -73,6 +73,11 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.5-3
+- Redesign SVG emblem as a QtSvg-safe crisp split dark/light adaptive cursor badge.
+- Group KCM sections into Breeze-native cards with embedded header logo, profile cards, and full-width aligned form controls.
+- Polish interactive preview with rounded canvas corners, inspector pill bar, and clearer drag/sample contrast.
+
 * Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.5-2
 - Fix external cursor substitute 1-frame check order in paintScreen and null-guard Cursors::self().
 - Reload KWin config singleton on KCM load(), remove dead state fields, and eliminate strict sign-conversion warnings.

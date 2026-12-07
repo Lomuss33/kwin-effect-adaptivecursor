@@ -13,6 +13,9 @@
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
+#include <QFont>
+#include <QIcon>
+#include <QPalette>
 #include <QProcess>
 #include <QSignalBlocker>
 #include <QStandardPaths>
@@ -41,6 +44,55 @@ AdaptiveCursorConfigModule::AdaptiveCursorConfigModule(QObject *parent,
     KWin::AdaptiveCursorConfig::instance(KSharedConfig::openConfig(QStringLiteral("kwinrc")));
     m_ui->setupUi(widget());
     addConfig(KWin::AdaptiveCursorConfig::self(), widget());
+
+    const QIcon logoIcon(QStringLiteral(":/adaptivecursor/adaptive-cursor-logo.svg"));
+    if (!logoIcon.isNull()) {
+        m_ui->headerIconLabel->setPixmap(logoIcon.pixmap(42, 42));
+    }
+    QFont titleFont = m_ui->headerTitleLabel->font();
+    titleFont.setBold(true);
+    titleFont.setPointSizeF(titleFont.pointSizeF() + 2.5);
+    m_ui->headerTitleLabel->setFont(titleFont);
+
+    QFont advancedFont = m_ui->advancedToggleButton->font();
+    advancedFont.setBold(true);
+    m_ui->advancedToggleButton->setFont(advancedFont);
+
+    QFont footerFont = m_ui->compatibilityLabel->font();
+    footerFont.setPointSizeF(std::max(8.0, footerFont.pointSizeF() - 0.5));
+    m_ui->compatibilityLabel->setFont(footerFont);
+
+    const auto applyMutedRole = [](QLabel *label) {
+        QPalette pal = label->palette();
+        QColor muted = pal.color(QPalette::WindowText);
+        muted.setAlphaF(0.75f);
+        pal.setColor(QPalette::WindowText, muted);
+        label->setPalette(pal);
+    };
+    applyMutedRole(m_ui->descriptionLabel);
+    applyMutedRole(m_ui->compatibilityLabel);
+
+    m_ui->quickProfilesGroup->setStyleSheet(QStringLiteral(
+        "QGroupBox#quickProfilesGroup QPushButton {"
+        "  padding: 6px 10px;"
+        "  border-radius: 6px;"
+        "  border: 1px solid palette(mid);"
+        "  background-color: palette(button);"
+        "  color: palette(button-text);"
+        "}"
+        "QGroupBox#quickProfilesGroup QPushButton:hover {"
+        "  border-color: palette(highlight);"
+        "  background-color: palette(alternate-base);"
+        "}"
+        "QGroupBox#quickProfilesGroup QPushButton:checked {"
+        "  border: 2px solid palette(highlight);"
+        "  background-color: palette(alternate-base);"
+        "}"
+        "QFrame#modeStatusFrame {"
+        "  border-radius: 5px;"
+        "  border: 1px solid palette(mid);"
+        "  background-color: palette(base);"
+        "}"));
 
     setAdvancedExpanded(false);
     m_ui->supportWarningFrame->setVisible(false);
