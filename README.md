@@ -52,6 +52,13 @@ A compositor-visible moving-cursor GIF is intentionally not fabricated: common
 recording paths may omit or separately render a software cursor. A real
 workstation recording can be added later with a trusted capture path.
 
+### KDE System Settings control center
+
+![Adaptive Cursor configuration module inside KDE System Settings Desktop Effects showing quick presets, the interactive draggable preview, five primary controls, the separate KDE cursor theme button, and collapsed Advanced settings](assets/kcm-control-center.png)
+
+*Real KDE Plasma 6 System Settings screenshot of the v0.2.4 configuration
+module (`kwin_adaptivecursor_config`) on Fedora 45.*
+
 ## Features
 
 - Exact encoded RGB inversion, including `#808080 → #7F7F7F` at full strength.

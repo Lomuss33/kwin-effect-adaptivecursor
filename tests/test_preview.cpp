@@ -207,6 +207,12 @@ void PreviewTest::draggingMovesCursorAndSampleButtonsSwitch()
     QTest::mouseClick(splitButton, Qt::LeftButton);
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
     QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));
+
+    // Arrow keys nudge the preview cursor and Space re-centers it.
+    QTest::keyClick(&preview, Qt::Key_Left);
+    QVERIFY(preview.cursorNormalizedPosition().x() < 0.5);
+    QTest::keyClick(&preview, Qt::Key_Space);
+    QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));
 }
 
 QTEST_MAIN(PreviewTest)

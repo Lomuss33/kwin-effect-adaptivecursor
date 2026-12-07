@@ -17,11 +17,21 @@ jobs:
             libepoxy-devel kf6-kconfig-devel kf6-kconfigwidgets-devel \
             kf6-kcoreaddons-devel kf6-ki18n-devel kf6-kcmutils-devel \
             python3 python3-pillow qt6-qtbase-devel kwin-devel
-      - name: Check the release ABI guard
-        run: test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin-devel)" = '6.8.3-2.fc45'
+      - name: Check KWin ABI version
+        id: kwin_abi
+        run: |
+          kwin_evr="$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin-devel)"
+          echo "Detected kwin-devel: $kwin_evr"
+          if [ "$kwin_evr" = '6.8.3-2.fc45' ]; then
+            echo "allow_unverified=OFF" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Fedora updates moved kwin-devel to $kwin_evr (release target remains 6.8.3-2.fc45); running unverified 6.8.x CI compile and test check."
+            echo "allow_unverified=ON" >> "$GITHUB_OUTPUT"
+          fi
       - name: Configure, build, and test
         run: |
           cmake -S . -B build -G Ninja -DBUILD_TESTING=ON \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPython3_EXECUTABLE=/usr/bin/python3
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPython3_EXECUTABLE=/usr/bin/python3 \
+            -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=${{ steps.kwin_abi.outputs.allow_unverified }}
           cmake --build build --parallel
           ctest --test-dir build --output-on-failure

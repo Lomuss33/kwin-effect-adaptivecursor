@@ -33,9 +33,19 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     KCMUtils
 )
 # The effect uses KWin's public effect interfaces plus the render-target and
-# viewport headers exported by kwin-devel. Keep the candidate tied to the
-# exact API version that has been compiled and nested-tested.
-find_package(KWin 6.8.3 EXACT CONFIG REQUIRED)
+# viewport headers exported by kwin-devel. Release builds stay tied to the
+# exact verified API version; CI may enable ADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN
+# to compile-check newer 6.8.x updates without claiming runtime support.
+option(ADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN
+    "Allow building against an unverified KWin 6.8.x ABI in CI compile checks" OFF)
+if(ADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN)
+    find_package(KWin 6.8 CONFIG REQUIRED)
+    if(NOT KWin_VERSION VERSION_EQUAL "6.8.3")
+        message(WARNING "Building against unverified KWin ${KWin_VERSION}; release packaging remains pinned to 6.8.3-2.fc45.")
+    endif()
+else()
+    find_package(KWin 6.8.3 EXACT CONFIG REQUIRED)
+endif()
 if(NOT TARGET KWin::kwin)
     message(FATAL_ERROR "KWin::kwin was not exported by this kwin-devel package")
 endif()

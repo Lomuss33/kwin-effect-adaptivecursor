@@ -5,11 +5,13 @@
 
 #pragma once
 
+#include <QImage>
 #include <QPointF>
 #include <QRectF>
 #include <QWidget>
 
 #include <array>
+#include <memory>
 
 class QToolButton;
 
@@ -31,6 +33,7 @@ public:
     Q_ENUM(BackgroundSample)
 
     explicit AdaptiveCursorPreview(QWidget *parent = nullptr);
+    ~AdaptiveCursorPreview() override;
 
     void setConfiguration(int geometryMode,
                           int renderMode,
@@ -62,8 +65,11 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
 
 private:
+    struct CachedIntegral;
+
     void updateSampleButtons();
     void updateCursorFromWidgetPos(const QPointF &widgetPos);
 
@@ -84,6 +90,11 @@ private:
     BackgroundSample m_backgroundSample = Panorama;
     QPointF m_cursorNormalizedPos = QPointF(0.5, 0.5);
     bool m_dragging = false;
+
+    QImage m_cachedBackground;
+    BackgroundSample m_cachedSample = Panorama;
+    QSize m_cachedSize;
+    std::unique_ptr<CachedIntegral> m_cachedIntegral;
 
     std::array<QToolButton *, 8> m_sampleButtons{};
     QToolButton *m_centerButton = nullptr;

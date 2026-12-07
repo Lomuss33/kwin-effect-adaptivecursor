@@ -7,6 +7,7 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -302,12 +303,22 @@ struct IntegralRgb {
 
 } // namespace
 
+struct AdaptiveCursorPreview::CachedIntegral {
+    IntegralRgb table;
+
+    explicit CachedIntegral(const QImage &image)
+        : table(image)
+    {
+    }
+};
+
 AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     : QWidget(parent)
 {
     setAccessibleName(tr("Interactive adaptive cursor preview"));
-    setToolTip(tr("Drag the cursor across backgrounds or click a sample below to inspect interior inversion and perimeter splitting."));
+    setToolTip(tr("Drag the cursor across backgrounds (or use arrow keys) and pick samples below to inspect interior inversion and perimeter splitting."));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setCursor(Qt::OpenHandCursor);
 
@@ -362,6 +373,8 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     layout->addWidget(m_controlsBar);
     updateSampleButtons();
 }
+
+AdaptiveCursorPreview::~AdaptiveCursorPreview() = default;
 
 void AdaptiveCursorPreview::setConfiguration(int geometryMode,
                                              int renderMode,
@@ -505,6 +518,38 @@ void AdaptiveCursorPreview::mouseReleaseEvent(QMouseEvent *event)
     QWidget::mouseReleaseEvent(event);
 }
 
+void AdaptiveCursorPreview::keyPressEvent(QKeyEvent *event)
+{
+    const qreal step = (event->modifiers() & Qt::ShiftModifier) ? 0.01 : 0.04;
+    switch (event->key()) {
+    case Qt::Key_Left:
+        setCursorNormalizedPosition(m_cursorNormalizedPos + QPointF(-step, 0.0));
+        event->accept();
+        return;
+    case Qt::Key_Right:
+        setCursorNormalizedPosition(m_cursorNormalizedPos + QPointF(step, 0.0));
+        event->accept();
+        return;
+    case Qt::Key_Up:
+        setCursorNormalizedPosition(m_cursorNormalizedPos + QPointF(0.0, -step));
+        event->accept();
+        return;
+    case Qt::Key_Down:
+        setCursorNormalizedPosition(m_cursorNormalizedPos + QPointF(0.0, step));
+        event->accept();
+        return;
+    case Qt::Key_Home:
+    case Qt::Key_R:
+    case Qt::Key_Space:
+        setCursorNormalizedPosition(QPointF(0.5, 0.5));
+        event->accept();
+        return;
+    default:
+        QWidget::keyPressEvent(event);
+        return;
+    }
+}
+
 void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
@@ -524,8 +569,14 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
         Qt::AlignLeft | Qt::AlignVCenter,
         tr("Interactive preview (illustration) — drag the cursor or pick a background sample"));
 
-    QImage scene(canvasInt.size(), QImage::Format_RGB32);
-    paintBackgroundSample(scene, m_backgroundSample);
+    if (!m_cachedIntegral || m_cachedSize != canvasInt.size() || m_cachedSample != m_backgroundSample) {
+        m_cachedBackground = QImage(canvasInt.size(), QImage::Format_RGB32);
+        paintBackgroundSample(m_cachedBackground, m_backgroundSample);
+        m_cachedIntegral = std::make_unique<CachedIntegral>(m_cachedBackground);
+        m_cachedSize = canvasInt.size();
+        m_cachedSample = m_backgroundSample;
+    }
+    QImage scene = m_cachedBackground;
 
     const qreal unit = std::clamp(std::min(canvasF.width() * 0.16, canvasF.height() * 0.62), 48.0, 96.0);
     const QPointF cursorCenter(canvasInt.width() * m_cursorNormalizedPos.x(),
@@ -582,7 +633,7 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
             }
         }
 
-        const IntegralRgb integral(scene);
+        const IntegralRgb &integral = m_cachedIntegral->table;
         const int wholeRadius = std::max(box.width(), box.height()) / 2;
         const Rgba wholeBg = integral.boxMean(box.center().x(), box.center().y(), wholeRadius);
 

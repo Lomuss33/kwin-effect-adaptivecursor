@@ -9,3 +9,6 @@ artwork is bundled.
 
 `adaptive-cursor-logo.svg` is project artwork released under
 GPL-2.0-or-later.
+
+`kcm-control-center.png` is a real KDE Plasma 6 System Settings screenshot of
+the Adaptive Cursor configuration module (`kwin_adaptivecursor_config`).
