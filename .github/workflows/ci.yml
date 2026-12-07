@@ -14,7 +14,7 @@ jobs:
       - name: Install build dependencies
         run: |
           dnf -y install cmake ninja-build gcc-c++ extra-cmake-modules \
-            libepoxy-devel kf6-kconfig-devel kf6-kconfigwidgets-devel \
+            libdrm-devel libepoxy-devel kf6-kconfig-devel kf6-kconfigwidgets-devel \
             kf6-kcoreaddons-devel kf6-ki18n-devel kf6-kcmutils-devel \
             python3 python3-pillow qt6-qtbase-devel kwin-devel
       - name: Check KWin ABI version

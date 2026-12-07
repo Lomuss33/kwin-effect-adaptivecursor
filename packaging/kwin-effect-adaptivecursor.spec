@@ -16,6 +16,7 @@ Source0:        %{name}-%{version}.tar.gz
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules >= 6.30
 BuildRequires:  gcc-c++
+BuildRequires:  libdrm-devel
 BuildRequires:  libepoxy-devel
 BuildRequires:  kf6-kconfig-devel
 BuildRequires:  kf6-kconfigwidgets-devel
