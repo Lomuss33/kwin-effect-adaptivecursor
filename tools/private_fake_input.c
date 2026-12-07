@@ -200,6 +200,7 @@ int main(int argc, char **argv)
                 "private compositor lacks org_kde_kwin_fake_input v3+ "
                 "(advertised version %u)\n",
                 state.version);
+        destroy_fake_input(&state);
         wl_registry_destroy(registry);
         wl_display_disconnect(display);
         return 1;
