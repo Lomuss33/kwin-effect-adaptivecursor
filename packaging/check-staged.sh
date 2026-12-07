@@ -12,9 +12,10 @@ fi
 effect="$prefix/lib64/qt6/plugins/kwin/effects/plugins/adaptivecursor.so"
 kcm="$prefix/lib64/qt6/plugins/kwin/effects/configs/kwin_adaptivecursor_config.so"
 desktop="$prefix/share/applications/org.kde.adaptivecursor.desktop"
+metainfo="$prefix/share/metainfo/org.kde.adaptivecursor.metainfo.xml"
 icon="$prefix/share/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg"
 
-for required in "$effect" "$kcm" "$desktop" "$icon"; do
+for required in "$effect" "$kcm" "$desktop" "$metainfo" "$icon"; do
     if [[ ! -f "$required" ]]; then
         echo "error: expected staged file missing: $required" >&2
         find "$stage" -type f -print >&2 || true
@@ -23,8 +24,8 @@ for required in "$effect" "$kcm" "$desktop" "$icon"; do
 done
 
 mapfile -t files < <(find "$stage" -type f | sort)
-[[ "${#files[@]}" -eq 4 ]] || {
-    printf 'error: expected exactly four staged files, found %s\n' "${#files[@]}" >&2
+[[ "${#files[@]}" -eq 5 ]] || {
+    printf 'error: expected exactly five staged files, found %s\n' "${#files[@]}" >&2
     printf '%s\n' "${files[@]}" >&2
     exit 1
 }
@@ -39,6 +40,9 @@ done
 
 if command -v desktop-file-validate >/dev/null 2>&1; then
     desktop-file-validate "$desktop"
+fi
+if command -v appstreamcli >/dev/null 2>&1; then
+    appstreamcli validate --no-net "$metainfo"
 fi
 
 printf 'staged installation checks passed: %s\n' "$stage"

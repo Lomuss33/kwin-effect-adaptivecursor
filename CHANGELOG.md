@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.5] - 2026-12-07
+
+- Added a standalone KDE Application Menu / KRunner launcher
+  (`org.kde.adaptivecursor.desktop`), split-cursor SVG app icon, and AppStream
+  MetaInfo (`org.kde.adaptivecursor.metainfo.xml`).
+- Pinned KCM storage explicitly to `kwinrc` and added a conditional **Enable
+  Effect** banner when KWin has `adaptivecursor` unloaded.
+- Added a live under-cursor color and WCAG contrast inspector with
+  edge-protection readout, keyboard arrow/sample-cycling shortcuts, and cached
+  background rendering in the interactive preview.
+- Arranged quick preset buttons in a responsive `2×2` grid, wrapped the KCM
+  form in a scroll-safe container, and fixed a `KConfigDialogManager` hash-order
+  race during **Load** / **Defaults**.
+- Added `Messages.sh`, `libdrm-devel` dependency in the RPM spec and CI, and an
+  unverified 6.8.x CI compile-check option.
+
 ## [0.2.4] - 2026-12-07
 
 - Redesigned the KDE System Settings configuration module

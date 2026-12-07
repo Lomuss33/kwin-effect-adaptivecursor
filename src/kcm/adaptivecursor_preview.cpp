@@ -687,10 +687,12 @@ void AdaptiveCursorPreview::refreshInspectorForScene(const QRect &box,
                        .arg(m_perimeterWidth, 0, 'f', 2);
     }
 
-    m_inspectorSummary = tr("Sample bg %1 → Fill %2 (%3:1) • %4")
-                             .arg(bgHex, fillHex)
-                             .arg(fillRatio, 0, 'f', 1)
-                             .arg(edgeText);
+    const QString fillNote = (fillRatio < 3.0 && eval.hasPerimeter)
+        ? tr("%1:1, edge-protected").arg(fillRatio, 0, 'f', 1)
+        : tr("%1:1").arg(fillRatio, 0, 'f', 1);
+
+    m_inspectorSummary = tr("Sample bg %1 → Fill %2 (%3) • %4")
+                             .arg(bgHex, fillHex, fillNote, edgeText);
 }
 
 void AdaptiveCursorPreview::mousePressEvent(QMouseEvent *event)
@@ -753,6 +755,20 @@ void AdaptiveCursorPreview::keyPressEvent(QKeyEvent *event)
         setCursorNormalizedPosition(QPointF(0.5, 0.5));
         event->accept();
         return;
+    case Qt::Key_PageDown:
+    case Qt::Key_BracketRight: {
+        const int next = (int(m_backgroundSample) + 1) % 8;
+        setBackgroundSample(static_cast<BackgroundSample>(next));
+        event->accept();
+        return;
+    }
+    case Qt::Key_PageUp:
+    case Qt::Key_BracketLeft: {
+        const int prev = (int(m_backgroundSample) + 7) % 8;
+        setBackgroundSample(static_cast<BackgroundSample>(prev));
+        event->accept();
+        return;
+    }
     default:
         QWidget::keyPressEvent(event);
         return;

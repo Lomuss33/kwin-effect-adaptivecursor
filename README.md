@@ -11,7 +11,7 @@ It is different from a static XCursor theme: the cursor samples the already
 composited pixels below it, so the interior can invert arbitrary application
 content while the perimeter remains independently configurable.
 
-> **Early public release:** v0.2.4 is verified on Fedora 45 x86_64 with KWin
+> **Early public release:** v0.2.5 is verified on Fedora 45 x86_64 with KWin
 > 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
@@ -82,9 +82,9 @@ For the verified Fedora RPM, first confirm the exact KWin ABI:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.4-1.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.5-1.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.4-1.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.5-1.fc45.x86_64.rpm
 ```
 
 Then open **Adaptive Cursor** directly from the KDE Application Launcher /
@@ -201,7 +201,8 @@ works with native KDE cursor themes and does not make Bibata a dependency.
 
 ## Project status
 
-v0.2.4 updates the KDE System Settings configuration module and interactive
-preview on top of the verified rendering pipeline. The focus remains usability,
-maintainability, compatibility clarity, and user feedback—not speculative cursor
-feature development.
+v0.2.5 ships the standalone KDE Application Menu launcher, AppStream metadata,
+live preview color/contrast inspector, and redesigned KCM on top of the
+verified rendering pipeline. The focus remains usability, maintainability,
+compatibility clarity, and user feedback—not speculative cursor feature
+development.

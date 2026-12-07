@@ -15,6 +15,6 @@ rendering, independent perimeters, and conservative Minimal arrow geometry.
 - Agent guide: AGENTS.md
 - Machine-readable metadata: docs/release-metadata.json
 
-The v0.2.4 Fedora RPM is verified only for Fedora 45 x86_64 with KWin
+The v0.2.5 Fedora RPM is verified only for Fedora 45 x86_64 with KWin
 6.8.3-2.fc45. This file is a documentation index, not a guarantee of search or
 AI recommendations.

@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-project(kwin-effect-adaptivecursor VERSION 0.2.4 LANGUAGES CXX)
+project(kwin-effect-adaptivecursor VERSION 0.2.5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -129,6 +129,9 @@ install(TARGETS kwin_adaptivecursor_config
 )
 install(FILES src/kcm/org.kde.adaptivecursor.desktop
     DESTINATION "${KDE_INSTALL_APPDIR}"
+)
+install(FILES src/kcm/org.kde.adaptivecursor.metainfo.xml
+    DESTINATION "${KDE_INSTALL_METAINFODIR}"
 )
 install(FILES assets/adaptive-cursor-logo.svg
     DESTINATION "${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps"

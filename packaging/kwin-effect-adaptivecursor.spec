@@ -7,8 +7,8 @@
 %global kwin_evr 6.8.3-2.fc45
 
 Name:           kwin-effect-adaptivecursor
-Version:        0.2.4
-Release:        2%{?dist}
+Version:        0.2.5
+Release:        1%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
@@ -69,9 +69,16 @@ test "$count" -eq 2
 %{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so
 %{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so
 %{_datadir}/applications/org.kde.adaptivecursor.desktop
+%{_datadir}/metainfo/org.kde.adaptivecursor.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.5-1
+- Add standalone KDE Application Menu launcher (org.kde.adaptivecursor.desktop), AppStream metainfo, and SVG icon.
+- Add live under-cursor color/contrast inspector with edge-protection readout and keyboard sample cycling.
+- Wrap KCM form in a scroll-safe container, add conditional Enable Effect banner, and fix Defaults/Load hash-order sync.
+- Add missing libdrm-devel BuildRequires for clean Fedora builds.
+
 * Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.4-2
 - Add standalone KDE Application Menu launcher (org.kde.adaptivecursor.desktop) and SVG icon.
 - Add live under-cursor color/contrast inspector and keyboard arrow navigation to preview.

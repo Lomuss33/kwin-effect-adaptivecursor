@@ -129,6 +129,7 @@ void PreviewTest::smartContrastKeepsGrayInversionWithLocalBinaryPerimeter()
     QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#808080")));
     QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#7F7F7F")));
     QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#000000")));
+    QVERIFY(preview.inspectorSummary().contains(QStringLiteral("edge-protected")));
     const QRect canvas = preview.canvasRect().toAlignedRect();
     int invertedGrayPixels = 0;
     int blackPixels = 0;
@@ -220,6 +221,12 @@ void PreviewTest::draggingMovesCursorAndSampleButtonsSwitch()
     QVERIFY(preview.cursorNormalizedPosition().x() < 0.5);
     QTest::keyClick(&preview, Qt::Key_Space);
     QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));
+
+    // PageDown / PageUp cycle through background samples.
+    QTest::keyClick(&preview, Qt::Key_PageUp);
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::Dots);
+    QTest::keyClick(&preview, Qt::Key_PageDown);
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
 }
 
 QTEST_MAIN(PreviewTest)

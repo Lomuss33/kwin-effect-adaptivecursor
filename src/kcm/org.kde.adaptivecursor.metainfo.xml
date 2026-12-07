@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Lovro Music -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>org.kde.adaptivecursor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>Adaptive Cursor</name>
+  <summary>Windows-style inverted cursor with adaptive outlines for KDE Plasma Wayland</summary>
+  <description>
+    <p>
+      Adaptive Cursor is a native KWin 6 compositor effect for KDE Plasma Wayland
+      that dynamically recolors the mouse pointer over live composited desktop
+      pixels while preserving native cursor semantics, hotspots, and fractional scaling.
+    </p>
+    <p>
+      It supports exact encoded RGB inversion, binary black/white contrast modes,
+      Hybrid fallback, Smart Contrast with a locally split black/white perimeter,
+      and an interactive configuration window with live color and contrast feedback.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.kde.adaptivecursor.desktop</launchable>
+  <url type="homepage">https://github.com/Lomuss33/kwin-effect-adaptivecursor</url>
+  <url type="bugtracker">https://github.com/Lomuss33/kwin-effect-adaptivecursor/issues</url>
+  <url type="vcs-browser">https://github.com/Lomuss33/kwin-effect-adaptivecursor</url>
+  <developer id="io.github.lomuss33">
+    <name>Lovro Music</name>
+  </developer>
+  <categories>
+    <category>Settings</category>
+    <category>Accessibility</category>
+  </categories>
+  <keywords>
+    <keyword>cursor</keyword>
+    <keyword>mouse</keyword>
+    <keyword>pointer</keyword>
+    <keyword>invert</keyword>
+    <keyword>contrast</keyword>
+    <keyword>kwin</keyword>
+    <keyword>wayland</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Adaptive Cursor configuration window with quick presets and interactive preview</caption>
+      <image>https://raw.githubusercontent.com/Lomuss33/kwin-effect-adaptivecursor/main/assets/kcm-control-center.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.2.5" date="2026-12-07">
+      <description>
+        <p>Standalone KDE Application Menu launcher, AppStream metadata, live preview color/contrast inspector, scroll-safe KCM layout, and Enable Effect banner.</p>
+      </description>
+    </release>
+    <release version="0.2.4" date="2026-12-07">
+      <description>
+        <p>Redesigned KCM control center with quick presets, interactive draggable preview, and collapsed Advanced settings.</p>
+      </description>
+    </release>
+    <release version="0.2.3" date="2026-12-01">
+      <description>
+        <p>Initial public release with Smart Contrast, Minimal arrow geometry, Regional grouping, and Schmitt hysteresis.</p>
+      </description>
+    </release>
+  </releases>
+</component>
