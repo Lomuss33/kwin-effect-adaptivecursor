@@ -87,11 +87,12 @@ sha256sum -c SHA256SUMS
 sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.4-1.fc45.x86_64.rpm
 ```
 
-Then open **System Settings → Workspace → Desktop Effects**, find
-**Adaptive Inverting Cursor**, configure it, and enable it. The package is
-disabled by default. Updating may require a normal logout/login because Qt/KWin
-can retain an old plugin mapping; never force-restart KWin. Full instructions:
-[INSTALL.md](INSTALL.md).
+Then open **Adaptive Cursor** directly from the KDE Application Launcher /
+KRunner (`Alt+Space`) — or open **System Settings → Window Management → Desktop
+Effects → Adaptive Inverting Cursor**. If the effect is disabled, click
+**Enable Effect** in the banner, pick a preset, and click **Apply**. Updating
+may require a normal logout/login because Qt/KWin can retain an old plugin
+mapping; never force-restart KWin. Full instructions: [INSTALL.md](INSTALL.md).
 
 ## Recommended Compact Configuration
 

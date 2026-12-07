@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Adaptive Cursor
+GenericName=Adaptive Cursor Settings
+Comment=Configure Adaptive Inverting Cursor for KDE Plasma Wayland
+Exec=kcmshell6 kwin/effects/configs/kwin_adaptivecursor_config --desktopfile org.kde.adaptivecursor --icon org.kde.adaptivecursor --caption "Adaptive Cursor"
+Icon=org.kde.adaptivecursor
+Type=Application
+Categories=Qt;KDE;Settings;Accessibility;
+Keywords=cursor;mouse;pointer;invert;contrast;accessibility;kwin;adaptive;
+StartupNotify=true
+SingleMainWindow=true

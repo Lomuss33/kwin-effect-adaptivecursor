@@ -71,11 +71,14 @@ void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
     auto *advancedContainer = root->findChild<QWidget *>(QStringLiteral("advancedContainer"));
     auto *cursorThemeButton = root->findChild<QPushButton *>(QStringLiteral("configureCursorThemeButton"));
     auto *modeStatus = root->findChild<QLabel *>(QStringLiteral("modeStatusLabel"));
+    auto *effectDisabledFrame = root->findChild<QWidget *>(QStringLiteral("effectDisabledFrame"));
+    auto *enableEffectButton = root->findChild<QPushButton *>(QStringLiteral("enableEffectButton"));
 
     QVERIFY(preset && geometry && render && outlineStyle && outlineWidth && outlineSlider);
     QVERIFY(granularity && regionalRadius && hysteresis);
     QVERIFY(smartButton && compactButton && exactButton && nativeButton);
     QVERIFY(advancedToggle && advancedContainer && cursorThemeButton && modeStatus);
+    QVERIFY(effectDisabledFrame && enableEffectButton);
 
     // Advanced section starts collapsed.
     QVERIFY(!advancedToggle->isChecked());
@@ -136,11 +139,12 @@ void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
     QVERIFY(modeStatus->text().contains(QStringLiteral("Native cursor")));
 
     // Persistence round-trip: save Compact Recommended into isolated XDG_CONFIG_HOME
-    // and verify a fresh KCModule instance reloads the exact values.
+    // and verify a fresh KCModule instance reloads the exact values from kwinrc.
     QTest::mouseClick(compactButton, Qt::LeftButton);
     QVERIFY(modeStatus->text().contains(QStringLiteral("Compact Recommended")));
     kcm->save();
     kcm.reset();
+    QVERIFY(QFile::exists(m_tempConfigDir.filePath(QStringLiteral("kwinrc"))));
 
     const auto reloadedResult = KPluginFactory::instantiatePlugin<KCModule>(metaData, this);
     QVERIFY2(reloadedResult.plugin != nullptr, qPrintable(reloadedResult.errorText));

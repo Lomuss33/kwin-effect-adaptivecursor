@@ -115,6 +115,8 @@ def main() -> int:
     assert preview is not None and preview.get("class") == "AdaptiveCursorPreview"
     for required_widget in (
         "supportWarningFrame",
+        "effectDisabledFrame",
+        "enableEffectButton",
         "smartContrastButton",
         "compactRecommendedButton",
         "exactInversionButton",

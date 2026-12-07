@@ -52,6 +52,7 @@ private:
     void syncQuickPresetButtons();
     void setAdvancedExpanded(bool expanded);
     void openCursorThemeSettings();
+    void enableEffectInKwin();
     void refreshSupportStatus();
     void updatePreview();
 

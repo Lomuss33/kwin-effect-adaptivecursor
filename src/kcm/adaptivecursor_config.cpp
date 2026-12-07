@@ -8,6 +8,7 @@
 
 #include "adaptivecursorconfig.h"
 
+#include <KConfigGroup>
 #include <KPluginFactory>
 #include <QDBusConnection>
 #include <QDBusInterface>
@@ -37,12 +38,13 @@ AdaptiveCursorConfigModule::AdaptiveCursorConfigModule(QObject *parent,
     : KCModule(parent, data)
     , m_ui(std::make_unique<Ui::AdaptiveCursorConfigForm>())
 {
-    KWin::AdaptiveCursorConfig::instance(KSharedConfig::openConfig());
+    KWin::AdaptiveCursorConfig::instance(KSharedConfig::openConfig(QStringLiteral("kwinrc")));
     m_ui->setupUi(widget());
     addConfig(KWin::AdaptiveCursorConfig::self(), widget());
 
     setAdvancedExpanded(false);
     m_ui->supportWarningFrame->setVisible(false);
+    m_ui->effectDisabledFrame->setVisible(false);
     m_ui->nativeCursorStatusLabel->setVisible(false);
 
     connect(m_ui->kcfg_Preset, &QComboBox::currentIndexChanged,
@@ -65,6 +67,8 @@ AdaptiveCursorConfigModule::AdaptiveCursorConfigModule(QObject *parent,
             this, &AdaptiveCursorConfigModule::setAdvancedExpanded);
     connect(m_ui->configureCursorThemeButton, &QPushButton::clicked,
             this, &AdaptiveCursorConfigModule::openCursorThemeSettings);
+    connect(m_ui->enableEffectButton, &QPushButton::clicked,
+            this, &AdaptiveCursorConfigModule::enableEffectInKwin);
 
     connect(m_ui->outlineWidthSlider, &QSlider::valueChanged, this, [this](int steps) {
         QDoubleSpinBox *const widthSpinBox = m_ui->kcfg_OutlineWidth;
@@ -424,11 +428,31 @@ void AdaptiveCursorConfigModule::openCursorThemeSettings()
     m_ui->nativeCursorStatusLabel->setVisible(true);
 }
 
+void AdaptiveCursorConfigModule::enableEffectInKwin()
+{
+    auto kwinConfig = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+    KConfigGroup plugins(kwinConfig, QStringLiteral("Plugins"));
+    plugins.writeEntry(QStringLiteral("adaptivecursorEnabled"), true);
+    kwinConfig->sync();
+
+    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
+                           QStringLiteral("/Effects"),
+                           QStringLiteral("org.kde.kwin.Effects"),
+                           QDBusConnection::sessionBus());
+    if (effects.isValid()) {
+        effects.setTimeout(500);
+        effects.call(QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
+        effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+    }
+    refreshSupportStatus();
+}
+
 void AdaptiveCursorConfigModule::refreshSupportStatus()
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
         m_ui->supportWarningFrame->setVisible(false);
+        m_ui->effectDisabledFrame->setVisible(false);
         return;
     }
 
@@ -438,13 +462,24 @@ void AdaptiveCursorConfigModule::refreshSupportStatus()
                            bus);
     if (!effects.isValid()) {
         m_ui->supportWarningFrame->setVisible(false);
+        m_ui->effectDisabledFrame->setVisible(false);
         return;
     }
 
     effects.setTimeout(300);
-    const QDBusReply<bool> reply = effects.call(
+    const QDBusReply<bool> supportedReply = effects.call(
         QStringLiteral("isEffectSupported"), QStringLiteral("adaptivecursor"));
-    m_ui->supportWarningFrame->setVisible(reply.isValid() && !reply.value());
+    const bool unsupported = supportedReply.isValid() && !supportedReply.value();
+    m_ui->supportWarningFrame->setVisible(unsupported);
+
+    if (unsupported) {
+        m_ui->effectDisabledFrame->setVisible(false);
+        return;
+    }
+
+    const QDBusReply<bool> loadedReply = effects.call(
+        QStringLiteral("isEffectLoaded"), QStringLiteral("adaptivecursor"));
+    m_ui->effectDisabledFrame->setVisible(loadedReply.isValid() && !loadedReply.value());
 }
 
 void AdaptiveCursorConfigModule::updatePreview()

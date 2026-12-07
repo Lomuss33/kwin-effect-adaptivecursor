@@ -17,10 +17,12 @@ The local RPM is unsigned; the SHA-256 checksum and RPM payload/header
 integrity checks are the provenance checks. Do not bypass dependencies or
 force a plugin built for another KWin revision.
 
-After installation, open **System Settings → Workspace → Desktop Effects**,
-find **Adaptive Inverting Cursor**, open its configuration, choose a preset,
-and enable the effect. The package is disabled by default and has no install
-scriptlet that changes your session.
+After installation, launch **Adaptive Cursor** directly from the KDE
+Application Launcher or KRunner (`Alt+Space`), or open **System Settings →
+Window Management → Desktop Effects → Adaptive Inverting Cursor**. If the
+effect is disabled, click **Enable Effect** in the banner, choose a preset, and
+click **Apply**. The package is disabled by default and has no install scriptlet
+that changes your session.
 
 ## Build and install from source
 

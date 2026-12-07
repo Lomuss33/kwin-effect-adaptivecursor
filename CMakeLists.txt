@@ -127,6 +127,13 @@ install(TARGETS adaptivecursor
 install(TARGETS kwin_adaptivecursor_config
     DESTINATION "${KDE_INSTALL_PLUGINDIR}/kwin/effects/configs"
 )
+install(FILES src/kcm/org.kde.adaptivecursor.desktop
+    DESTINATION "${KDE_INSTALL_APPDIR}"
+)
+install(FILES assets/adaptive-cursor-logo.svg
+    DESTINATION "${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps"
+    RENAME "org.kde.adaptivecursor.svg"
+)
 # Effect and KCM metadata are embedded by their Qt/KPlugin factories; no
 # global metadata file is installed, avoiding collisions with other effects.
 

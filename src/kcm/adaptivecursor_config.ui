@@ -27,6 +27,28 @@
    </item>
 
    <item>
+    <widget class="QFrame" name="effectDisabledFrame">
+     <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+     <property name="autoFillBackground"><bool>true</bool></property>
+     <property name="backgroundRole"><enum>QPalette::AlternateBase</enum></property>
+     <property name="visible"><bool>false</bool></property>
+     <layout class="QHBoxLayout" name="effectDisabledLayout">
+      <item>
+       <widget class="QLabel" name="effectDisabledLabel">
+        <property name="text"><string>&lt;b&gt;Effect is currently disabled:&lt;/b&gt; Enable Adaptive Cursor in KWin so saved settings apply to your desktop pointer.</string></property>
+        <property name="wordWrap"><bool>true</bool></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="enableEffectButton">
+        <property name="text"><string>Enable Effect</string></property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+
+   <item>
     <widget class="QLabel" name="descriptionLabel">
      <property name="text"><string>Choose a preset or customize how Adaptive Cursor recolors the pointer over live desktop pixels. Native semantic shapes, animations, client Wayland cursors, DPR, and hotspots remain authoritative.</string></property>
      <property name="wordWrap"><bool>true</bool></property>
