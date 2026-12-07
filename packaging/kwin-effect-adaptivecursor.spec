@@ -7,8 +7,8 @@
 %global kwin_evr 6.8.3-2.fc45
 
 Name:           kwin-effect-adaptivecursor
-Version:        0.2.5
-Release:        3%{?dist}
+Version:        0.2.6
+Release:        1%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
@@ -62,10 +62,12 @@ count=$(find %{buildroot}%{_qt6_plugindir}/kwin/effects -type f -name '*.so' | w
 test "$count" -eq 2
 ! readelf -d %{buildroot}%{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so | grep -E 'RPATH|RUNPATH'
 ! readelf -d %{buildroot}%{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so | grep -E 'RPATH|RUNPATH'
+! readelf -d %{buildroot}%{_bindir}/adaptivecursor-settings | grep -E 'RPATH|RUNPATH'
 
 %files
 %license LICENSES/GPL-2.0-or-later.txt
 %doc README.md
+%{_bindir}/adaptivecursor-settings
 %{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so
 %{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so
 %{_datadir}/applications/org.kde.adaptivecursor.desktop
@@ -73,6 +75,10 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.6-1
+- Add standalone adaptivecursor-settings desktop app with two-column Live Stage, custom-painted ProfileCard tiles, segmented Fine Tuning/System views, and debounced Live Apply sync.
+- Point org.kde.adaptivecursor.desktop directly to adaptivecursor-settings while preserving KCM support in System Settings.
+
 * Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.5-3
 - Redesign SVG emblem as a QtSvg-safe crisp split dark/light adaptive cursor badge.
 - Group KCM sections into Breeze-native cards with embedded header logo, profile cards, and full-width aligned form controls.

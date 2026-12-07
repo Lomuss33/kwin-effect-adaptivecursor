@@ -1,0 +1,123 @@
+/*
+    SPDX-FileCopyrightText: 2026 Lovro Music
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "adaptivecursor_preview.h"
+#include "adaptivecursorconfig.h"
+#include "profile_card.h"
+#include "settings_window.h"
+
+#include <KConfigGroup>
+#include <KSharedConfig>
+
+#include <QDoubleSpinBox>
+#include <QPushButton>
+#include <QStackedWidget>
+#include <QTemporaryDir>
+#include <QtTest>
+
+class TestAdaptiveCursorApp final : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QVERIFY(m_configDir.isValid());
+        qputenv("XDG_CONFIG_HOME", m_configDir.path().toUtf8());
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+
+    void studioWorkflowAndPersistence()
+    {
+        AdaptiveCursorApp::SettingsWindow window;
+        QCOMPARE(window.currentState().preset, 2);
+        QVERIFY(window.isLiveApplyEnabled());
+
+        auto *stack = window.findChild<QStackedWidget *>(QStringLiteral("pagesStack"));
+        auto *tabPresets = window.findChild<QPushButton *>(QStringLiteral("tabPresetsButton"));
+        auto *tabTuning = window.findChild<QPushButton *>(QStringLiteral("tabTuningButton"));
+        auto *tabSystem = window.findChild<QPushButton *>(QStringLiteral("tabSystemButton"));
+        auto *smartCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("smartProfileCard"));
+        auto *compactCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("compactProfileCard"));
+        auto *liveApplyBtn = window.findChild<QPushButton *>(QStringLiteral("liveApplyButton"));
+        auto *revertBtn = window.findChild<QPushButton *>(QStringLiteral("revertButton"));
+        auto *applyBtn = window.findChild<QPushButton *>(QStringLiteral("applyButton"));
+        auto *defaultsBtn = window.findChild<QPushButton *>(QStringLiteral("defaultsButton"));
+        auto *restoreNativeBtn = window.findChild<QPushButton *>(QStringLiteral("quickRestoreNativeButton"));
+        auto *radiusSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("regionalRadiusSpin"));
+        auto *preview = window.findChild<AdaptiveCursorPreview *>(QStringLiteral("appearancePreview"));
+
+        QVERIFY(stack && tabPresets && tabTuning && tabSystem);
+        QVERIFY(smartCard && compactCard && liveApplyBtn && revertBtn && applyBtn && defaultsBtn);
+        QVERIFY(restoreNativeBtn && radiusSpin && preview);
+
+        // Live Apply persists Compact Bold automatically after debounce
+        compactCard->click();
+        QCOMPARE(window.currentState().preset, 4);
+        QCOMPARE(window.currentState().outlineWidth, 2.0);
+        QVERIFY(compactCard->isChecked());
+        QVERIFY(!smartCard->isChecked());
+
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+        {
+            auto cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+            cfg->reparseConfiguration();
+            const KConfigGroup group(cfg, QStringLiteral("Effect-adaptivecursor"));
+            QCOMPARE(group.readEntry("Preset", -1), 4);
+            QCOMPARE(group.readEntry("OutlineWidth", -1.0), 2.0);
+        }
+
+        // Disable Live Apply, edit Smart Contrast, verify dirty + Revert + manual Apply
+        liveApplyBtn->click();
+        QVERIFY(!window.isLiveApplyEnabled());
+        smartCard->click();
+        QCOMPARE(window.currentState().preset, 6);
+        QVERIFY(window.hasUnsavedChanges());
+        QVERIFY(revertBtn->isEnabled());
+
+        revertBtn->click();
+        QCOMPARE(window.currentState().preset, 4);
+        QCOMPARE(window.currentState().outlineWidth, 2.0);
+        QVERIFY(!window.hasUnsavedChanges());
+
+        smartCard->click();
+        QVERIFY(applyBtn->isEnabled());
+        applyBtn->click();
+        QVERIFY(!window.hasUnsavedChanges());
+        {
+            auto cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+            cfg->reparseConfiguration();
+            const KConfigGroup group(cfg, QStringLiteral("Effect-adaptivecursor"));
+            QCOMPARE(group.readEntry("Preset", -1), 6);
+            QCOMPARE(group.readEntry("OutlineWidth", 1.0), 1.0);
+        }
+
+        // Tab switching & fine tuning
+        tabTuning->click();
+        QCOMPARE(stack->currentIndex(), 1);
+        radiusSpin->setValue(8.0);
+        QCOMPARE(window.currentState().preset, 4);
+        QCOMPARE(window.currentState().regionalRadius, 8.0);
+
+        tabSystem->click();
+        QCOMPARE(stack->currentIndex(), 2);
+        tabPresets->click();
+        QCOMPARE(stack->currentIndex(), 0);
+
+        // Restore Native & Defaults
+        restoreNativeBtn->click();
+        QCOMPARE(window.currentState().renderMode, 0);
+        defaultsBtn->click();
+        QCOMPARE(window.currentState().preset, 2);
+        QCOMPARE(window.currentState().renderMode, 4);
+    }
+
+private:
+    QTemporaryDir m_configDir;
+};
+
+QTEST_MAIN(TestAdaptiveCursorApp)
+
+#include "test_app.moc"

@@ -1,0 +1,1377 @@
+/*
+    SPDX-FileCopyrightText: 2026 Lovro Music
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "settings_window.h"
+
+#include "adaptivecursor_preview.h"
+#include "adaptivecursorconfig.h"
+#include "profile_card.h"
+
+#include <KConfigGroup>
+#include <KLocalizedString>
+#include <KSharedConfig>
+
+#include <QApplication>
+#include <QButtonGroup>
+#include <QCloseEvent>
+#include <QComboBox>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QFrame>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QProcess>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSlider>
+#include <QStackedWidget>
+#include <QStandardPaths>
+#include <QTimer>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+
+namespace AdaptiveCursorApp
+{
+
+namespace
+{
+
+QFrame *makeCardFrame(const QString &objectName, QWidget *parent = nullptr)
+{
+    auto *card = new QFrame(parent);
+    card->setObjectName(objectName);
+    card->setProperty("studioCard", true);
+    card->setFrameShape(QFrame::NoFrame);
+    return card;
+}
+
+QLabel *makeSectionHeading(const QString &text, QWidget *parent = nullptr)
+{
+    auto *label = new QLabel(text, parent);
+    label->setProperty("sectionHeading", true);
+    QFont f = label->font();
+    f.setBold(true);
+    f.setPointSizeF(f.pointSizeF() + 0.5);
+    label->setFont(f);
+    return label;
+}
+
+QLabel *makeMutedHint(const QString &text, QWidget *parent = nullptr)
+{
+    auto *label = new QLabel(text, parent);
+    label->setWordWrap(true);
+    label->setProperty("mutedText", true);
+    QFont f = label->font();
+    f.setPointSizeF(std::max(8.0, f.pointSizeF() - 0.8));
+    label->setFont(f);
+    return label;
+}
+
+CursorSettingsState readConfigState()
+{
+    auto *cfg = KWin::AdaptiveCursorConfig::self();
+    cfg->read();
+    CursorSettingsState state;
+    state.preset = int(cfg->preset());
+    state.geometryMode = int(cfg->geometryMode());
+    state.renderMode = int(cfg->renderMode());
+    state.outlineStyle = int(cfg->outlineStyle());
+    state.outlineWidth = cfg->outlineWidth();
+    state.decisionGranularity = int(cfg->decisionGranularity());
+    state.minimumContrast = cfg->minimumContrast();
+    state.transitionSoftness = cfg->transitionSoftness();
+    state.inversionStrength = cfg->inversionStrength();
+    state.adaptiveThreshold = cfg->adaptiveThreshold();
+    state.adaptiveSoftness = cfg->adaptiveSoftness();
+    state.regionalRadius = cfg->regionalRadius();
+    state.decisionHysteresis = cfg->decisionHysteresis();
+    state.automaticComplexityThreshold = cfg->automaticComplexityThreshold();
+    return state;
+}
+
+void writeConfigState(const CursorSettingsState &state)
+{
+    auto *cfg = KWin::AdaptiveCursorConfig::self();
+    cfg->setPreset(static_cast<uint>(std::max(0, state.preset)));
+    cfg->setGeometryMode(static_cast<uint>(std::max(0, state.geometryMode)));
+    cfg->setRenderMode(static_cast<uint>(std::max(0, state.renderMode)));
+    cfg->setOutlineStyle(static_cast<uint>(std::max(0, state.outlineStyle)));
+    cfg->setOutlineWidth(state.outlineWidth);
+    cfg->setDecisionGranularity(static_cast<uint>(std::max(0, state.decisionGranularity)));
+    cfg->setMinimumContrast(state.minimumContrast);
+    cfg->setTransitionSoftness(state.transitionSoftness);
+    cfg->setInversionStrength(state.inversionStrength);
+    cfg->setAdaptiveThreshold(state.adaptiveThreshold);
+    cfg->setAdaptiveSoftness(state.adaptiveSoftness);
+    cfg->setRegionalRadius(state.regionalRadius);
+    cfg->setDecisionHysteresis(state.decisionHysteresis);
+    cfg->setAutomaticComplexityThreshold(state.automaticComplexityThreshold);
+    cfg->save();
+}
+
+} // namespace
+
+SettingsWindow::SettingsWindow(QWidget *parent)
+    : QMainWindow(parent)
+{
+    KWin::AdaptiveCursorConfig::instance(KSharedConfig::openConfig(QStringLiteral("kwinrc")));
+
+    setWindowTitle(i18n("Adaptive Cursor"));
+    const QIcon icon(QStringLiteral(":/adaptivecursor/adaptive-cursor-logo.svg"));
+    if (!icon.isNull()) {
+        setWindowIcon(icon);
+    }
+    setMinimumSize(860, 580);
+    resize(1120, 700);
+
+    m_liveApplyTimer = new QTimer(this);
+    m_liveApplyTimer->setSingleShot(true);
+    m_liveApplyTimer->setInterval(120);
+    connect(m_liveApplyTimer, &QTimer::timeout, this, [this]() {
+        saveAndApply();
+    });
+
+    buildUi();
+    applyPaletteStyling();
+    loadFromDisk();
+    refreshCompositorStatus();
+}
+
+SettingsWindow::~SettingsWindow() = default;
+
+CursorSettingsState SettingsWindow::currentState() const
+{
+    return m_state;
+}
+
+bool SettingsWindow::isLiveApplyEnabled() const
+{
+    return m_liveApply;
+}
+
+bool SettingsWindow::hasUnsavedChanges() const
+{
+    return !m_state.equals(m_savedState);
+}
+
+void SettingsWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_liveApply && m_liveApplyTimer->isActive()) {
+        m_liveApplyTimer->stop();
+        saveAndApply();
+    }
+    QMainWindow::closeEvent(event);
+}
+
+void SettingsWindow::buildUi()
+{
+    auto *central = new QWidget(this);
+    central->setObjectName(QStringLiteral("studioCentral"));
+    auto *rootLayout = new QVBoxLayout(central);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+
+    rootLayout->addWidget(buildHeaderBar());
+
+    auto *bodyWidget = new QWidget(central);
+    auto *bodyLayout = new QHBoxLayout(bodyWidget);
+    bodyLayout->setContentsMargins(16, 14, 16, 16);
+    bodyLayout->setSpacing(14);
+
+    bodyLayout->addWidget(buildPreviewStageColumn(), 5);
+    bodyLayout->addWidget(buildControlsColumn(), 6);
+
+    rootLayout->addWidget(bodyWidget, 1);
+    setCentralWidget(central);
+}
+
+QWidget *SettingsWindow::buildHeaderBar()
+{
+    auto *bar = new QFrame(this);
+    bar->setObjectName(QStringLiteral("studioHeaderBar"));
+    auto *layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(16, 10, 16, 10);
+    layout->setSpacing(12);
+
+    m_headerLogoLabel = new QLabel(bar);
+    m_headerLogoLabel->setObjectName(QStringLiteral("headerLogoLabel"));
+    m_headerLogoLabel->setFixedSize(38, 38);
+    const QIcon icon(QStringLiteral(":/adaptivecursor/adaptive-cursor-logo.svg"));
+    if (!icon.isNull()) {
+        m_headerLogoLabel->setPixmap(icon.pixmap(38, 38));
+    }
+    layout->addWidget(m_headerLogoLabel);
+
+    auto *titleCol = new QVBoxLayout();
+    titleCol->setContentsMargins(0, 0, 0, 0);
+    titleCol->setSpacing(1);
+    auto *titleLabel = new QLabel(i18n("Adaptive Cursor"), bar);
+    QFont tf = titleLabel->font();
+    tf.setBold(true);
+    tf.setPointSizeF(tf.pointSizeF() + 2.5);
+    titleLabel->setFont(tf);
+    auto *subLabel = makeMutedHint(i18n("Real-time per-pixel contrast studio for KDE Plasma Wayland"), bar);
+    subLabel->setWordWrap(false);
+    titleCol->addWidget(titleLabel);
+    titleCol->addWidget(subLabel);
+    layout->addLayout(titleCol);
+
+    layout->addStretch(1);
+
+    m_kwinStatusPill = new QLabel(bar);
+    m_kwinStatusPill->setObjectName(QStringLiteral("kwinStatusPill"));
+    m_kwinStatusPill->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_kwinStatusPill);
+
+    m_enableEffectButton = new QPushButton(i18n("Enable Effect"), bar);
+    m_enableEffectButton->setObjectName(QStringLiteral("headerEnableEffectButton"));
+    m_enableEffectButton->setVisible(false);
+    connect(m_enableEffectButton, &QPushButton::clicked, this, &SettingsWindow::enableEffectInKwin);
+    layout->addWidget(m_enableEffectButton);
+
+    m_liveApplyButton = new QPushButton(i18n("Live Apply: On"), bar);
+    m_liveApplyButton->setObjectName(QStringLiteral("liveApplyButton"));
+    m_liveApplyButton->setCheckable(true);
+    m_liveApplyButton->setChecked(true);
+    m_liveApplyButton->setToolTip(i18n("Automatically save changes and reconfigure the active KWin effect as you edit."));
+    connect(m_liveApplyButton, &QPushButton::toggled, this, [this](bool enabled) {
+        m_liveApply = enabled;
+        m_liveApplyButton->setText(enabled ? i18n("Live Apply: On") : i18n("Live Apply: Off"));
+        if (enabled && hasUnsavedChanges()) {
+            saveAndApply();
+        }
+        updateActionButtons();
+    });
+    layout->addWidget(m_liveApplyButton);
+
+    m_revertButton = new QPushButton(i18n("Revert"), bar);
+    m_revertButton->setObjectName(QStringLiteral("revertButton"));
+    m_revertButton->setToolTip(i18n("Discard unapplied edits and reload saved settings."));
+    connect(m_revertButton, &QPushButton::clicked, this, &SettingsWindow::revertChanges);
+    layout->addWidget(m_revertButton);
+
+    m_defaultsButton = new QPushButton(i18n("Defaults"), bar);
+    m_defaultsButton->setObjectName(QStringLiteral("defaultsButton"));
+    m_defaultsButton->setToolTip(i18n("Reset all controls to the factory default preset (Adaptive — Recommended)."));
+    connect(m_defaultsButton, &QPushButton::clicked, this, &SettingsWindow::restoreDefaults);
+    layout->addWidget(m_defaultsButton);
+
+    m_applyButton = new QPushButton(i18n("Apply"), bar);
+    m_applyButton->setObjectName(QStringLiteral("applyButton"));
+    m_applyButton->setProperty("primaryAction", true);
+    connect(m_applyButton, &QPushButton::clicked, this, &SettingsWindow::saveAndApply);
+    layout->addWidget(m_applyButton);
+
+    m_syncStatusLabel = new QLabel(bar);
+    m_syncStatusLabel->setObjectName(QStringLiteral("syncStatusLabel"));
+    m_syncStatusLabel->setMinimumWidth(82);
+    m_syncStatusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    layout->addWidget(m_syncStatusLabel);
+
+    return bar;
+}
+
+QWidget *SettingsWindow::buildPreviewStageColumn()
+{
+    auto *col = new QWidget(this);
+    col->setMinimumWidth(465);
+    auto *colLayout = new QVBoxLayout(col);
+    colLayout->setContentsMargins(0, 0, 0, 0);
+    colLayout->setSpacing(10);
+
+    auto *stageCard = makeCardFrame(QStringLiteral("stageCard"), col);
+    auto *stageLayout = new QVBoxLayout(stageCard);
+    stageLayout->setContentsMargins(14, 12, 14, 12);
+    stageLayout->setSpacing(8);
+
+    auto *stageTop = new QHBoxLayout();
+    stageTop->setSpacing(8);
+    stageTop->addWidget(makeSectionHeading(i18n("Live Interactive Stage"), stageCard));
+    stageTop->addStretch(1);
+    m_stageModeBadge = new QLabel(stageCard);
+    m_stageModeBadge->setObjectName(QStringLiteral("stageModeBadge"));
+    stageTop->addWidget(m_stageModeBadge);
+    stageLayout->addLayout(stageTop);
+
+    m_preview = new AdaptiveCursorPreview(stageCard);
+    m_preview->setObjectName(QStringLiteral("appearancePreview"));
+    m_preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    m_preview->setMinimumHeight(290);
+    stageLayout->addWidget(m_preview, 1);
+
+    m_stageSummaryLabel = makeMutedHint(QString(), stageCard);
+    m_stageSummaryLabel->setObjectName(QStringLiteral("stageSummaryLabel"));
+    stageLayout->addWidget(m_stageSummaryLabel);
+
+    colLayout->addWidget(stageCard, 1);
+
+    auto *actionsCard = makeCardFrame(QStringLiteral("stageActionsCard"), col);
+    auto *actionsLayout = new QHBoxLayout(actionsCard);
+    actionsLayout->setContentsMargins(12, 10, 12, 10);
+    actionsLayout->setSpacing(8);
+
+    m_quickRestoreNativeButton = new QPushButton(i18n("Restore Native Pointer"), actionsCard);
+    m_quickRestoreNativeButton->setObjectName(QStringLiteral("quickRestoreNativeButton"));
+    m_quickRestoreNativeButton->setToolTip(i18n("Switch immediately to standard Plasma cursor pass-through."));
+    connect(m_quickRestoreNativeButton, &QPushButton::clicked, this, [this]() {
+        m_state = nativePassthroughState();
+        applyStateToWidgets(m_state);
+        commitPendingChange();
+    });
+    actionsLayout->addWidget(m_quickRestoreNativeButton, 1);
+
+    m_stageThemeButton = new QPushButton(i18n("KDE Cursor Theme…"), actionsCard);
+    m_stageThemeButton->setObjectName(QStringLiteral("stageThemeButton"));
+    m_stageThemeButton->setToolTip(i18n("Open KDE System Settings to change cursor theme and pointer size."));
+    connect(m_stageThemeButton, &QPushButton::clicked, this, &SettingsWindow::openCursorThemeSettings);
+    actionsLayout->addWidget(m_stageThemeButton, 1);
+
+    colLayout->addWidget(actionsCard);
+    return col;
+}
+
+QWidget *SettingsWindow::buildControlsColumn()
+{
+    auto *col = new QWidget(this);
+    auto *colLayout = new QVBoxLayout(col);
+    colLayout->setContentsMargins(0, 0, 0, 0);
+    colLayout->setSpacing(12);
+
+    // Top segmented capsule bar
+    auto *tabRow = new QHBoxLayout();
+    tabRow->setContentsMargins(0, 0, 0, 0);
+
+    m_tabContainer = new QFrame(col);
+    m_tabContainer->setObjectName(QStringLiteral("segmentedTabBar"));
+    auto *tabLayout = new QHBoxLayout(m_tabContainer);
+    tabLayout->setContentsMargins(4, 4, 4, 4);
+    tabLayout->setSpacing(4);
+
+    m_tabGroup = new QButtonGroup(this);
+    m_tabGroup->setExclusive(true);
+
+    const auto makeTab = [&](const QString &name, const QString &text, int id) {
+        auto *btn = new QPushButton(text, m_tabContainer);
+        btn->setObjectName(name);
+        btn->setCheckable(true);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setProperty("segmentedTab", true);
+        m_tabGroup->addButton(btn, id);
+        tabLayout->addWidget(btn);
+        return btn;
+    };
+
+    m_tabPresetsButton = makeTab(QStringLiteral("tabPresetsButton"), i18n("Presets && Style"), 0);
+    m_tabTuningButton = makeTab(QStringLiteral("tabTuningButton"), i18n("Fine Tuning"), 1);
+    m_tabSystemButton = makeTab(QStringLiteral("tabSystemButton"), i18n("Compositor && System"), 2);
+    m_tabPresetsButton->setChecked(true);
+
+    tabRow->addWidget(m_tabContainer);
+    tabRow->addStretch(1);
+    colLayout->addLayout(tabRow);
+
+    m_pagesStack = new QStackedWidget(col);
+    m_pagesStack->setObjectName(QStringLiteral("pagesStack"));
+    m_pagesStack->addWidget(buildPresetsPage());
+    m_pagesStack->addWidget(buildTuningPage());
+    m_pagesStack->addWidget(buildSystemPage());
+
+    connect(m_tabGroup, &QButtonGroup::idClicked, m_pagesStack, &QStackedWidget::setCurrentIndex);
+
+    colLayout->addWidget(m_pagesStack, 1);
+    return col;
+}
+
+QWidget *SettingsWindow::buildPresetsPage()
+{
+    auto *scroll = new QScrollArea(this);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidgetResizable(true);
+
+    auto *page = new QWidget(scroll);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 4, 0);
+    layout->setSpacing(12);
+
+    // Card 1: Visual Quick Profiles
+    auto *profilesCard = makeCardFrame(QStringLiteral("profilesCard"), page);
+    auto *profilesLayout = new QVBoxLayout(profilesCard);
+    profilesLayout->setContentsMargins(14, 12, 14, 12);
+    profilesLayout->setSpacing(10);
+    profilesLayout->addWidget(makeSectionHeading(i18n("Quick Profiles"), profilesCard));
+
+    auto *grid = new QGridLayout();
+    grid->setHorizontalSpacing(10);
+    grid->setVerticalSpacing(10);
+
+    m_smartCard = new ProfileCard(
+        ProfileCard::SmartSplitEdge,
+        i18n("Smart Contrast"),
+        i18n("Minimal arrow · RGB invert · 1 px split edge"),
+        i18n("Best"),
+        profilesCard);
+    m_smartCard->setObjectName(QStringLiteral("smartProfileCard"));
+
+    m_compactCard = new ProfileCard(
+        ProfileCard::BoldSplitEdge,
+        i18n("Compact Bold"),
+        i18n("Minimal arrow · RGB invert · 2 px split edge"),
+        i18n("2 px"),
+        profilesCard);
+    m_compactCard->setObjectName(QStringLiteral("compactProfileCard"));
+
+    m_exactCard = new ProfileCard(
+        ProfileCard::ExactComplement,
+        i18n("Exact Inversion"),
+        i18n("Native shape · Windows RGB complement"),
+        i18n("Classic"),
+        profilesCard);
+    m_exactCard->setObjectName(QStringLiteral("exactProfileCard"));
+
+    m_nativeCard = new ProfileCard(
+        ProfileCard::NativeClassic,
+        i18n("Native Pointer"),
+        i18n("Standard Plasma cursor untouched"),
+        i18n("Native"),
+        profilesCard);
+    m_nativeCard->setObjectName(QStringLiteral("nativeProfileCard"));
+
+    grid->addWidget(m_smartCard, 0, 0);
+    grid->addWidget(m_compactCard, 0, 1);
+    grid->addWidget(m_exactCard, 1, 0);
+    grid->addWidget(m_nativeCard, 1, 1);
+    profilesLayout->addLayout(grid);
+
+    connect(m_smartCard, &QAbstractButton::clicked, this, [this]() {
+        applyNamedPreset(SmartContrastPresetIndex);
+        commitPendingChange();
+    });
+    connect(m_compactCard, &QAbstractButton::clicked, this, [this]() {
+        m_state = compactRecommendedState();
+        applyStateToWidgets(m_state);
+        commitPendingChange();
+    });
+    connect(m_exactCard, &QAbstractButton::clicked, this, [this]() {
+        applyNamedPreset(ExactInversionPresetIndex);
+        commitPendingChange();
+    });
+    connect(m_nativeCard, &QAbstractButton::clicked, this, [this]() {
+        m_state = nativePassthroughState();
+        applyStateToWidgets(m_state);
+        commitPendingChange();
+    });
+
+    layout->addWidget(profilesCard);
+
+    // Card 2: Unified Appearance & Behavior
+    auto *styleCard = makeCardFrame(QStringLiteral("styleCard"), page);
+    auto *styleBox = new QVBoxLayout(styleCard);
+    styleBox->setContentsMargins(14, 12, 14, 12);
+    styleBox->setSpacing(10);
+    styleBox->addWidget(makeSectionHeading(i18n("Appearance & Behavior"), styleCard));
+
+    auto *styleLayout = new QFormLayout();
+    styleLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    styleLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    styleLayout->setHorizontalSpacing(16);
+    styleLayout->setVerticalSpacing(10);
+
+    m_presetCombo = new QComboBox(styleCard);
+    m_presetCombo->setObjectName(QStringLiteral("presetCombo"));
+    m_presetCombo->addItems({
+        i18n("Windows Inverted"),
+        i18n("Maximum Contrast"),
+        i18n("Adaptive — Recommended"),
+        i18n("Minimal"),
+        i18n("Custom"),
+        i18n("Ultimate Adaptive"),
+        i18n("Smart Contrast (preferred)"),
+    });
+    connect(m_presetCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        applyNamedPreset(index);
+        commitPendingChange();
+    });
+    styleLayout->addRow(i18n("Named preset:"), m_presetCombo);
+
+    auto *shapePillBox = new QFrame(styleCard);
+    shapePillBox->setObjectName(QStringLiteral("shapeSegmentedBox"));
+    auto *shapePillLayout = new QHBoxLayout(shapePillBox);
+    shapePillLayout->setContentsMargins(3, 3, 3, 3);
+    shapePillLayout->setSpacing(4);
+    m_shapeGroup = new QButtonGroup(this);
+    m_shapeGroup->setExclusive(true);
+
+    m_shapeNativeButton = new QPushButton(i18n("Native semantic"), shapePillBox);
+    m_shapeNativeButton->setObjectName(QStringLiteral("shapeNativeButton"));
+    m_shapeNativeButton->setCheckable(true);
+    m_shapeNativeButton->setProperty("segmentedOption", true);
+    m_shapeNativeButton->setCursor(Qt::PointingHandCursor);
+
+    m_shapeMinimalButton = new QPushButton(i18n("Minimal geometric arrow"), shapePillBox);
+    m_shapeMinimalButton->setObjectName(QStringLiteral("shapeMinimalButton"));
+    m_shapeMinimalButton->setCheckable(true);
+    m_shapeMinimalButton->setProperty("segmentedOption", true);
+    m_shapeMinimalButton->setCursor(Qt::PointingHandCursor);
+
+    m_shapeGroup->addButton(m_shapeNativeButton, 0);
+    m_shapeGroup->addButton(m_shapeMinimalButton, 1);
+    shapePillLayout->addWidget(m_shapeNativeButton, 1);
+    shapePillLayout->addWidget(m_shapeMinimalButton, 1);
+
+    connect(m_shapeGroup, &QButtonGroup::idClicked, this, [this](int mode) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.geometryMode = mode;
+        onIndividualControlChanged();
+    });
+
+    styleLayout->addRow(i18n("Cursor shape:"), shapePillBox);
+    styleLayout->addRow(QString(), makeMutedHint(
+        i18n("Minimal only overrides a verified static arrow; I-beams, resize handles, hands, spinners, and Wayland surface cursors remain native."),
+        styleCard));
+
+    m_renderModeCombo = new QComboBox(styleCard);
+    m_renderModeCombo->setObjectName(QStringLiteral("renderModeCombo"));
+    m_renderModeCombo->addItems({
+        i18n("Native cursor"),
+        i18n("Exact Windows-style RGB inversion"),
+        i18n("Pure black/white contrast"),
+        i18n("Inversion with minimum contrast correction"),
+        i18n("Hybrid inversion with binary fallback"),
+    });
+    connect(m_renderModeCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.renderMode = index;
+        onIndividualControlChanged();
+    });
+    styleLayout->addRow(i18n("Interior rendering:"), m_renderModeCombo);
+
+    m_outlineStyleCombo = new QComboBox(styleCard);
+    m_outlineStyleCombo->setObjectName(QStringLiteral("outlineStyleCombo"));
+    m_outlineStyleCombo->addItems({
+        i18n("Adaptive black/white"),
+        i18n("Black"),
+        i18n("White"),
+        i18n("Dual white/black"),
+        i18n("None"),
+        i18n("Opposite interior polarity"),
+        i18n("Exact RGB complement of interior"),
+        i18n("Local Adaptive B/W (split perimeter)"),
+    });
+    connect(m_outlineStyleCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.outlineStyle = index;
+        onIndividualControlChanged();
+    });
+    styleLayout->addRow(i18n("Perimeter style:"), m_outlineStyleCombo);
+
+    auto *widthRow = new QHBoxLayout();
+    widthRow->setSpacing(10);
+    m_outlineWidthSlider = new QSlider(Qt::Horizontal, styleCard);
+    m_outlineWidthSlider->setObjectName(QStringLiteral("outlineWidthSlider"));
+    m_outlineWidthSlider->setRange(0, 32);
+    m_outlineWidthSlider->setSingleStep(1);
+    m_outlineWidthSlider->setPageStep(4);
+    m_outlineWidthSlider->setTickPosition(QSlider::TicksBelow);
+    m_outlineWidthSlider->setTickInterval(4);
+
+    m_outlineWidthSpin = new QDoubleSpinBox(styleCard);
+    m_outlineWidthSpin->setObjectName(QStringLiteral("outlineWidthSpin"));
+    m_outlineWidthSpin->setRange(0.0, 8.0);
+    m_outlineWidthSpin->setSingleStep(0.25);
+    m_outlineWidthSpin->setDecimals(2);
+    m_outlineWidthSpin->setSuffix(i18n(" logical px"));
+    m_outlineWidthSpin->setMinimumWidth(134);
+
+    connect(m_outlineWidthSlider, &QSlider::valueChanged, this, [this](int steps) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.outlineWidth = steps * 0.25;
+        onIndividualControlChanged();
+    });
+    connect(m_outlineWidthSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.outlineWidth = val;
+                onIndividualControlChanged();
+            });
+
+    widthRow->addWidget(m_outlineWidthSlider, 1);
+    widthRow->addWidget(m_outlineWidthSpin);
+    styleLayout->addRow(i18n("Perimeter thickness:"), widthRow);
+
+    styleBox->addLayout(styleLayout);
+    layout->addWidget(styleCard);
+    layout->addStretch(1);
+
+    scroll->setWidget(page);
+    return scroll;
+}
+
+QWidget *SettingsWindow::buildTuningPage()
+{
+    auto *scroll = new QScrollArea(this);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidgetResizable(true);
+
+    auto *page = new QWidget(scroll);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 4, 0);
+    layout->setSpacing(12);
+
+    // Card 1: Spatial Decision Granularity
+    auto *spatialCard = makeCardFrame(QStringLiteral("spatialCard"), page);
+    auto *spatialLayout = new QVBoxLayout(spatialCard);
+    spatialLayout->setContentsMargins(14, 12, 14, 12);
+    spatialLayout->setSpacing(10);
+    spatialLayout->addWidget(makeSectionHeading(i18n("Spatial Decision Granularity"), spatialCard));
+
+    auto *granBox = new QFrame(spatialCard);
+    granBox->setObjectName(QStringLiteral("granularitySegmentedBox"));
+    auto *granLayout = new QHBoxLayout(granBox);
+    granLayout->setContentsMargins(3, 3, 3, 3);
+    granLayout->setSpacing(4);
+    m_granularityGroup = new QButtonGroup(this);
+    m_granularityGroup->setExclusive(true);
+
+    const auto makeGranBtn = [&](const QString &name, const QString &text, int id) {
+        auto *btn = new QPushButton(text, granBox);
+        btn->setObjectName(name);
+        btn->setCheckable(true);
+        btn->setProperty("segmentedOption", true);
+        btn->setCursor(Qt::PointingHandCursor);
+        m_granularityGroup->addButton(btn, id);
+        granLayout->addWidget(btn, 1);
+        return btn;
+    };
+    m_granularityPerPixelBtn = makeGranBtn(QStringLiteral("granPerPixelBtn"), i18n("Per Pixel"), 0);
+    m_granularityRegionalBtn = makeGranBtn(QStringLiteral("granRegionalBtn"), i18n("Regional"), 1);
+    m_granularityWholeBtn = makeGranBtn(QStringLiteral("granWholeBtn"), i18n("Whole Cursor"), 2);
+    m_granularityAutoBtn = makeGranBtn(QStringLiteral("granAutoBtn"), i18n("Auto"), 3);
+
+    connect(m_granularityGroup, &QButtonGroup::idClicked, this, [this](int mode) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.decisionGranularity = mode;
+        onIndividualControlChanged();
+    });
+    spatialLayout->addWidget(granBox);
+
+    auto *spatialForm = new QFormLayout();
+    spatialForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    spatialForm->setHorizontalSpacing(14);
+    spatialForm->setVerticalSpacing(8);
+
+    auto *radiusRow = new QHBoxLayout();
+    radiusRow->setSpacing(10);
+    m_regionalRadiusSlider = new QSlider(Qt::Horizontal, spatialCard);
+    m_regionalRadiusSlider->setRange(10, 240);
+    m_regionalRadiusSpin = new QDoubleSpinBox(spatialCard);
+    m_regionalRadiusSpin->setObjectName(QStringLiteral("regionalRadiusSpin"));
+    m_regionalRadiusSpin->setRange(1.0, 24.0);
+    m_regionalRadiusSpin->setSingleStep(1.0);
+    m_regionalRadiusSpin->setDecimals(1);
+    m_regionalRadiusSpin->setSuffix(i18n(" logical px"));
+    m_regionalRadiusSpin->setMinimumWidth(134);
+    connect(m_regionalRadiusSlider, &QSlider::valueChanged, this, [this](int tenths) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.regionalRadius = tenths * 0.1;
+        onIndividualControlChanged();
+    });
+    connect(m_regionalRadiusSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.regionalRadius = val;
+                onIndividualControlChanged();
+            });
+    radiusRow->addWidget(m_regionalRadiusSlider, 1);
+    radiusRow->addWidget(m_regionalRadiusSpin);
+    spatialForm->addRow(i18n("Regional radius:"), radiusRow);
+
+    m_hysteresisSpin = new QDoubleSpinBox(spatialCard);
+    m_hysteresisSpin->setObjectName(QStringLiteral("hysteresisSpin"));
+    m_hysteresisSpin->setRange(0.0, 0.10);
+    m_hysteresisSpin->setSingleStep(0.005);
+    m_hysteresisSpin->setDecimals(3);
+    connect(m_hysteresisSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.decisionHysteresis = val;
+                onIndividualControlChanged();
+            });
+    spatialForm->addRow(i18n("Decision hysteresis:"), m_hysteresisSpin);
+    spatialLayout->addLayout(spatialForm);
+    layout->addWidget(spatialCard);
+
+    // Card 2: Contrast & Inversion Solver
+    auto *solverCard = makeCardFrame(QStringLiteral("solverCard"), page);
+    auto *solverLayout = new QVBoxLayout(solverCard);
+    solverLayout->setContentsMargins(14, 12, 14, 12);
+    solverLayout->setSpacing(10);
+    solverLayout->addWidget(makeSectionHeading(i18n("Contrast & Inversion Solver"), solverCard));
+
+    auto *solverForm = new QFormLayout();
+    solverForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    solverForm->setHorizontalSpacing(14);
+    solverForm->setVerticalSpacing(8);
+
+    auto *contrastRow = new QHBoxLayout();
+    contrastRow->setSpacing(10);
+    m_minContrastSlider = new QSlider(Qt::Horizontal, solverCard);
+    m_minContrastSlider->setRange(100, 2100);
+    m_minContrastSpin = new QDoubleSpinBox(solverCard);
+    m_minContrastSpin->setObjectName(QStringLiteral("minContrastSpin"));
+    m_minContrastSpin->setRange(1.0, 21.0);
+    m_minContrastSpin->setSingleStep(0.25);
+    m_minContrastSpin->setDecimals(2);
+    m_minContrastSpin->setSuffix(i18n(" : 1"));
+    m_minContrastSpin->setMinimumWidth(134);
+    connect(m_minContrastSlider, &QSlider::valueChanged, this, [this](int hundredths) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.minimumContrast = hundredths * 0.01;
+        onIndividualControlChanged();
+    });
+    connect(m_minContrastSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.minimumContrast = val;
+                onIndividualControlChanged();
+            });
+    contrastRow->addWidget(m_minContrastSlider, 1);
+    contrastRow->addWidget(m_minContrastSpin);
+    solverForm->addRow(i18n("Minimum contrast:"), contrastRow);
+
+    auto *invRow = new QHBoxLayout();
+    invRow->setSpacing(10);
+    m_inversionStrengthSlider = new QSlider(Qt::Horizontal, solverCard);
+    m_inversionStrengthSlider->setRange(0, 100);
+    m_inversionStrengthSpin = new QDoubleSpinBox(solverCard);
+    m_inversionStrengthSpin->setObjectName(QStringLiteral("inversionStrengthSpin"));
+    m_inversionStrengthSpin->setRange(0.0, 1.0);
+    m_inversionStrengthSpin->setSingleStep(0.05);
+    m_inversionStrengthSpin->setDecimals(2);
+    m_inversionStrengthSpin->setMinimumWidth(134);
+    connect(m_inversionStrengthSlider, &QSlider::valueChanged, this, [this](int pct) {
+        if (m_updatingWidgets) {
+            return;
+        }
+        m_state.inversionStrength = pct * 0.01;
+        onIndividualControlChanged();
+    });
+    connect(m_inversionStrengthSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.inversionStrength = val;
+                onIndividualControlChanged();
+            });
+    invRow->addWidget(m_inversionStrengthSlider, 1);
+    invRow->addWidget(m_inversionStrengthSpin);
+    solverForm->addRow(i18n("Inversion strength:"), invRow);
+
+    m_transitionSoftnessSpin = new QDoubleSpinBox(solverCard);
+    m_transitionSoftnessSpin->setObjectName(QStringLiteral("transitionSoftnessSpin"));
+    m_transitionSoftnessSpin->setRange(0.0, 1.0);
+    m_transitionSoftnessSpin->setSingleStep(0.05);
+    m_transitionSoftnessSpin->setDecimals(2);
+    connect(m_transitionSoftnessSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.transitionSoftness = val;
+                onIndividualControlChanged();
+            });
+    solverForm->addRow(i18n("Transition softness:"), m_transitionSoftnessSpin);
+
+    solverLayout->addLayout(solverForm);
+    layout->addWidget(solverCard);
+
+    // Card 3: Thresholds & Auto Mode
+    auto *threshCard = makeCardFrame(QStringLiteral("threshCard"), page);
+    auto *threshLayout = new QVBoxLayout(threshCard);
+    threshLayout->setContentsMargins(14, 12, 14, 12);
+    threshLayout->setSpacing(10);
+    threshLayout->addWidget(makeSectionHeading(i18n("Thresholds & Automatic Mode"), threshCard));
+
+    auto *threshForm = new QFormLayout();
+    threshForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    threshForm->setHorizontalSpacing(14);
+    threshForm->setVerticalSpacing(8);
+
+    m_adaptiveThresholdSpin = new QDoubleSpinBox(threshCard);
+    m_adaptiveThresholdSpin->setObjectName(QStringLiteral("adaptiveThresholdSpin"));
+    m_adaptiveThresholdSpin->setRange(0.10, 0.90);
+    m_adaptiveThresholdSpin->setSingleStep(0.01);
+    m_adaptiveThresholdSpin->setDecimals(3);
+    connect(m_adaptiveThresholdSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.adaptiveThreshold = val;
+                onIndividualControlChanged();
+            });
+    threshForm->addRow(i18n("Adaptive threshold:"), m_adaptiveThresholdSpin);
+
+    m_adaptiveSoftnessSpin = new QDoubleSpinBox(threshCard);
+    m_adaptiveSoftnessSpin->setObjectName(QStringLiteral("adaptiveSoftnessSpin"));
+    m_adaptiveSoftnessSpin->setRange(0.0, 0.40);
+    m_adaptiveSoftnessSpin->setSingleStep(0.02);
+    m_adaptiveSoftnessSpin->setDecimals(2);
+    connect(m_adaptiveSoftnessSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.adaptiveSoftness = val;
+                onIndividualControlChanged();
+            });
+    threshForm->addRow(i18n("Adaptive softness:"), m_adaptiveSoftnessSpin);
+
+    m_autoComplexitySpin = new QDoubleSpinBox(threshCard);
+    m_autoComplexitySpin->setObjectName(QStringLiteral("autoComplexitySpin"));
+    m_autoComplexitySpin->setRange(0.02, 0.50);
+    m_autoComplexitySpin->setSingleStep(0.01);
+    m_autoComplexitySpin->setDecimals(2);
+    connect(m_autoComplexitySpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double val) {
+                if (m_updatingWidgets) {
+                    return;
+                }
+                m_state.automaticComplexityThreshold = val;
+                onIndividualControlChanged();
+            });
+    threshForm->addRow(i18n("Auto complexity threshold:"), m_autoComplexitySpin);
+
+    threshLayout->addLayout(threshForm);
+    layout->addWidget(threshCard);
+    layout->addStretch(1);
+
+    scroll->setWidget(page);
+    return scroll;
+}
+
+QWidget *SettingsWindow::buildSystemPage()
+{
+    auto *scroll = new QScrollArea(this);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidgetResizable(true);
+
+    auto *page = new QWidget(scroll);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 4, 0);
+    layout->setSpacing(12);
+
+    // Card 1: KWin Compositor Integration
+    auto *kwinCard = makeCardFrame(QStringLiteral("kwinSystemCard"), page);
+    auto *kwinLayout = new QVBoxLayout(kwinCard);
+    kwinLayout->setContentsMargins(14, 12, 14, 12);
+    kwinLayout->setSpacing(10);
+    kwinLayout->addWidget(makeSectionHeading(i18n("KWin Compositor Integration"), kwinCard));
+
+    auto *infoForm = new QFormLayout();
+    infoForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    infoForm->setHorizontalSpacing(14);
+    infoForm->setVerticalSpacing(6);
+    m_sysSupportValue = new QLabel(kwinCard);
+    m_sysSupportValue->setWordWrap(true);
+    m_sysLoadedValue = new QLabel(kwinCard);
+    m_sysLoadedValue->setWordWrap(true);
+    m_sysConfigPathValue = new QLabel(
+        QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+            + QStringLiteral("/kwinrc"),
+        kwinCard);
+    m_sysConfigPathValue->setWordWrap(true);
+    m_sysConfigPathValue->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    infoForm->addRow(i18n("OpenGL effect support:"), m_sysSupportValue);
+    infoForm->addRow(i18n("Compositor plugin state:"), m_sysLoadedValue);
+    infoForm->addRow(i18n("Configuration store:"), m_sysConfigPathValue);
+    kwinLayout->addLayout(infoForm);
+
+    auto *kwinBtnRow = new QHBoxLayout();
+    kwinBtnRow->setSpacing(8);
+    m_sysEnableButton = new QPushButton(i18n("Enable Effect in KWin"), kwinCard);
+    m_sysEnableButton->setObjectName(QStringLiteral("sysEnableButton"));
+    connect(m_sysEnableButton, &QPushButton::clicked, this, &SettingsWindow::enableEffectInKwin);
+
+    m_sysReconfigureButton = new QPushButton(i18n("Reconfigure Effect"), kwinCard);
+    m_sysReconfigureButton->setObjectName(QStringLiteral("sysReconfigureButton"));
+    connect(m_sysReconfigureButton, &QPushButton::clicked, this, &SettingsWindow::triggerKwinReconfigure);
+
+    m_sysReloadButton = new QPushButton(i18n("Reload from kwinrc"), kwinCard);
+    m_sysReloadButton->setObjectName(QStringLiteral("sysReloadButton"));
+    connect(m_sysReloadButton, &QPushButton::clicked, this, [this]() {
+        loadFromDisk();
+        refreshCompositorStatus();
+    });
+
+    kwinBtnRow->addWidget(m_sysEnableButton);
+    kwinBtnRow->addWidget(m_sysReconfigureButton);
+    kwinBtnRow->addWidget(m_sysReloadButton);
+    kwinBtnRow->addStretch(1);
+    kwinLayout->addLayout(kwinBtnRow);
+    layout->addWidget(kwinCard);
+
+    // Card 2: KDE Cursor Theme & Size
+    auto *themeCard = makeCardFrame(QStringLiteral("themeSystemCard"), page);
+    auto *themeLayout = new QVBoxLayout(themeCard);
+    themeLayout->setContentsMargins(14, 12, 14, 12);
+    themeLayout->setSpacing(8);
+    themeLayout->addWidget(makeSectionHeading(i18n("KDE Cursor Theme & Size"), themeCard));
+    themeLayout->addWidget(makeMutedHint(
+        i18n("Cursor theme (such as optional Bibata Original Ice) and base pointer size (such as 22 px) remain native KDE settings. Pair Adaptive Cursor with your preferred theme directly in System Settings."),
+        themeCard));
+
+    m_sysThemeButton = new QPushButton(i18n("Configure KDE Cursor Theme && Size…"), themeCard);
+    m_sysThemeButton->setObjectName(QStringLiteral("sysThemeButton"));
+    connect(m_sysThemeButton, &QPushButton::clicked, this, &SettingsWindow::openCursorThemeSettings);
+    auto *themeBtnRow = new QHBoxLayout();
+    themeBtnRow->addWidget(m_sysThemeButton);
+    themeBtnRow->addStretch(1);
+    themeLayout->addLayout(themeBtnRow);
+
+    m_sysThemeStatusLabel = makeMutedHint(QString(), themeCard);
+    m_sysThemeStatusLabel->setVisible(false);
+    themeLayout->addWidget(m_sysThemeStatusLabel);
+    layout->addWidget(themeCard);
+
+    // Card 3: Rendering Guarantees
+    auto *safetyCard = makeCardFrame(QStringLiteral("safetyCard"), page);
+    auto *safetyLayout = new QVBoxLayout(safetyCard);
+    safetyLayout->setContentsMargins(14, 12, 14, 12);
+    safetyLayout->setSpacing(6);
+    safetyLayout->addWidget(makeSectionHeading(i18n("Compositor & Rendering Guarantees"), safetyCard));
+    safetyLayout->addWidget(makeMutedHint(
+        i18n("• Validated for OpenGL compositing on SDR/sRGB KDE Plasma Wayland outputs.\n"
+             "• GPU-resident analysis with zero synchronous CPU readback.\n"
+             "• Fails closed to the native cursor; changing settings never restarts your KWin session."),
+        safetyCard));
+    layout->addWidget(safetyCard);
+    layout->addStretch(1);
+
+    scroll->setWidget(page);
+    return scroll;
+}
+
+void SettingsWindow::applyPaletteStyling()
+{
+    setStyleSheet(QStringLiteral(
+        "QFrame#studioHeaderBar {"
+        "  background-color: palette(alternate-base);"
+        "  border-bottom: 1px solid palette(mid);"
+        "}"
+        "QFrame[studioCard=\"true\"] {"
+        "  background-color: palette(alternate-base);"
+        "  border: 1px solid palette(mid);"
+        "  border-radius: 10px;"
+        "}"
+        "QFrame#segmentedTabBar {"
+        "  background-color: palette(alternate-base);"
+        "  border: 1px solid palette(mid);"
+        "  border-radius: 9px;"
+        "}"
+        "QPushButton[segmentedTab=\"true\"] {"
+        "  border: none;"
+        "  border-radius: 6px;"
+        "  padding: 6px 14px;"
+        "  background: transparent;"
+        "  font-weight: 600;"
+        "}"
+        "QPushButton[segmentedTab=\"true\"]:hover {"
+        "  background-color: palette(button);"
+        "}"
+        "QPushButton[segmentedTab=\"true\"]:checked {"
+        "  background-color: palette(highlight);"
+        "  color: palette(highlighted-text);"
+        "}"
+        "QFrame#shapeSegmentedBox, QFrame#granularitySegmentedBox {"
+        "  background-color: palette(base);"
+        "  border: 1px solid palette(mid);"
+        "  border-radius: 8px;"
+        "}"
+        "QPushButton[segmentedOption=\"true\"] {"
+        "  border: none;"
+        "  border-radius: 5px;"
+        "  padding: 5px 10px;"
+        "  background: transparent;"
+        "}"
+        "QPushButton[segmentedOption=\"true\"]:hover {"
+        "  background-color: palette(button);"
+        "}"
+        "QPushButton[segmentedOption=\"true\"]:checked {"
+        "  background-color: palette(highlight);"
+        "  color: palette(highlighted-text);"
+        "  font-weight: 600;"
+        "}"
+        "QLabel#stageModeBadge {"
+        "  background-color: palette(highlight);"
+        "  color: palette(highlighted-text);"
+        "  border-radius: 9px;"
+        "  padding: 2px 10px;"
+        "  font-weight: 600;"
+        "}"
+        "QLabel#kwinStatusPill {"
+        "  background-color: palette(button);"
+        "  border: 1px solid palette(mid);"
+        "  border-radius: 11px;"
+        "  padding: 3px 10px;"
+        "}"
+        "QPushButton#liveApplyButton {"
+        "  border: 1px solid palette(mid);"
+        "  border-radius: 11px;"
+        "  padding: 4px 10px;"
+        "  background-color: palette(button);"
+        "}"
+        "QPushButton#liveApplyButton:checked {"
+        "  border-color: palette(highlight);"
+        "  font-weight: 600;"
+        "}"
+        "QPushButton[primaryAction=\"true\"] {"
+        "  background-color: palette(highlight);"
+        "  color: palette(highlighted-text);"
+        "  border: 1px solid palette(highlight);"
+        "  border-radius: 6px;"
+        "  padding: 5px 14px;"
+        "  font-weight: 600;"
+        "}"
+        "QPushButton[primaryAction=\"true\"]:disabled {"
+        "  background-color: palette(button);"
+        "  color: palette(mid);"
+        "  border-color: palette(mid);"
+        "}"));
+}
+
+void SettingsWindow::loadFromDisk()
+{
+    m_liveApplyTimer->stop();
+    m_state = readConfigState();
+    m_savedState = m_state;
+    applyStateToWidgets(m_state);
+    updateActionButtons();
+}
+
+bool SettingsWindow::saveAndApply()
+{
+    m_liveApplyTimer->stop();
+    writeConfigState(m_state);
+    m_savedState = m_state;
+    triggerKwinReconfigure();
+    updateActionButtons();
+    refreshCompositorStatus();
+    return true;
+}
+
+void SettingsWindow::revertChanges()
+{
+    m_liveApplyTimer->stop();
+    m_state = m_savedState;
+    applyStateToWidgets(m_state);
+    if (m_liveApply) {
+        saveAndApply();
+    } else {
+        updateActionButtons();
+    }
+}
+
+void SettingsWindow::restoreDefaults()
+{
+    m_state = namedPresetState(AdaptiveRecommendedPresetIndex).value_or(CursorSettingsState{});
+    applyStateToWidgets(m_state);
+    commitPendingChange();
+}
+
+void SettingsWindow::applyNamedPreset(int presetIndex)
+{
+    if (presetIndex == CustomPresetIndex) {
+        m_state.preset = CustomPresetIndex;
+        syncDerivedUi();
+        return;
+    }
+    if (const auto preset = namedPresetState(presetIndex)) {
+        m_state = *preset;
+        applyStateToWidgets(m_state);
+    }
+}
+
+void SettingsWindow::onIndividualControlChanged()
+{
+    if (m_state.preset != CustomPresetIndex) {
+        m_state.preset = CustomPresetIndex;
+    }
+    applyStateToWidgets(m_state);
+    commitPendingChange();
+}
+
+void SettingsWindow::commitPendingChange()
+{
+    updateActionButtons();
+    if (m_liveApply) {
+        m_syncStatusLabel->setText(i18n("Syncing…"));
+        m_liveApplyTimer->start();
+    }
+}
+
+void SettingsWindow::applyStateToWidgets(const CursorSettingsState &state)
+{
+    m_updatingWidgets = true;
+    const QSignalBlocker bPreset(m_presetCombo);
+    const QSignalBlocker bRender(m_renderModeCombo);
+    const QSignalBlocker bOutline(m_outlineStyleCombo);
+    const QSignalBlocker bWidthSlider(m_outlineWidthSlider);
+    const QSignalBlocker bWidthSpin(m_outlineWidthSpin);
+    const QSignalBlocker bRadiusSlider(m_regionalRadiusSlider);
+    const QSignalBlocker bRadiusSpin(m_regionalRadiusSpin);
+    const QSignalBlocker bHyst(m_hysteresisSpin);
+    const QSignalBlocker bContrastSlider(m_minContrastSlider);
+    const QSignalBlocker bContrastSpin(m_minContrastSpin);
+    const QSignalBlocker bInvSlider(m_inversionStrengthSlider);
+    const QSignalBlocker bInvSpin(m_inversionStrengthSpin);
+    const QSignalBlocker bTrans(m_transitionSoftnessSpin);
+    const QSignalBlocker bAdaptThresh(m_adaptiveThresholdSpin);
+    const QSignalBlocker bAdaptSoft(m_adaptiveSoftnessSpin);
+    const QSignalBlocker bAutoComp(m_autoComplexitySpin);
+
+    m_presetCombo->setCurrentIndex(std::clamp(state.preset, 0, 6));
+    if (auto *shapeBtn = m_shapeGroup->button(state.geometryMode == 1 ? 1 : 0)) {
+        shapeBtn->setChecked(true);
+    }
+    m_renderModeCombo->setCurrentIndex(std::clamp(state.renderMode, 0, 4));
+    m_outlineStyleCombo->setCurrentIndex(std::clamp(state.outlineStyle, 0, 7));
+    m_outlineWidthSlider->setValue(qRound(state.outlineWidth * 4.0));
+    m_outlineWidthSpin->setValue(state.outlineWidth);
+
+    if (auto *granBtn = m_granularityGroup->button(std::clamp(state.decisionGranularity, 0, 3))) {
+        granBtn->setChecked(true);
+    }
+    m_regionalRadiusSlider->setValue(qRound(state.regionalRadius * 10.0));
+    m_regionalRadiusSpin->setValue(state.regionalRadius);
+    m_hysteresisSpin->setValue(state.decisionHysteresis);
+    m_minContrastSlider->setValue(qRound(state.minimumContrast * 100.0));
+    m_minContrastSpin->setValue(state.minimumContrast);
+    m_inversionStrengthSlider->setValue(qRound(state.inversionStrength * 100.0));
+    m_inversionStrengthSpin->setValue(state.inversionStrength);
+    m_transitionSoftnessSpin->setValue(state.transitionSoftness);
+    m_adaptiveThresholdSpin->setValue(state.adaptiveThreshold);
+    m_adaptiveSoftnessSpin->setValue(state.adaptiveSoftness);
+    m_autoComplexitySpin->setValue(state.automaticComplexityThreshold);
+
+    m_updatingWidgets = false;
+    syncDerivedUi();
+}
+
+void SettingsWindow::syncDerivedUi()
+{
+    m_preview->setConfiguration(
+        m_state.geometryMode,
+        m_state.renderMode,
+        m_state.outlineStyle,
+        m_state.outlineWidth,
+        m_state.decisionGranularity,
+        m_state.minimumContrast,
+        m_state.inversionStrength);
+    m_preview->setAdvancedConfiguration(
+        m_state.regionalRadius,
+        m_state.decisionHysteresis,
+        m_state.adaptiveThreshold,
+        m_state.adaptiveSoftness,
+        m_state.transitionSoftness,
+        m_state.automaticComplexityThreshold);
+
+    const bool isCompact = isCompactRecommended(m_state);
+    const bool isNative = isNativePassthrough(m_state);
+    m_smartCard->setChecked(m_state.preset == SmartContrastPresetIndex && !isNative);
+    m_compactCard->setChecked(isCompact);
+    m_exactCard->setChecked(m_state.preset == ExactInversionPresetIndex && !isNative);
+    m_nativeCard->setChecked(isNative);
+
+    updateStageAndSummary();
+}
+
+void SettingsWindow::updateStageAndSummary()
+{
+    if (isNativePassthrough(m_state)) {
+        m_stageModeBadge->setText(i18n("Native Passthrough"));
+        m_stageSummaryLabel->setText(
+            i18n("Pass-through mode — desktop pointer stays completely unmodified."));
+    } else if (isCompactRecommended(m_state)) {
+        m_stageModeBadge->setText(i18n("Compact Bold"));
+        m_stageSummaryLabel->setText(
+            i18n("Minimal arrow · RGB inversion · 2.00 px split B/W edge · Regional radius 3.0 px."));
+    } else if (m_state.preset == SmartContrastPresetIndex) {
+        m_stageModeBadge->setText(i18n("Smart Contrast"));
+        m_stageSummaryLabel->setText(
+            i18n("Minimal arrow · RGB inversion · 1.00 px split B/W edge · Regional radius 3.0 px."));
+    } else {
+        m_stageModeBadge->setText(m_presetCombo->currentText());
+        m_stageSummaryLabel->setText(
+            i18n("%1 · %2 px perimeter · %3.")
+                .arg(m_renderModeCombo->currentText())
+                .arg(m_state.outlineWidth, 0, 'f', 2)
+                .arg(m_outlineStyleCombo->currentText()));
+    }
+}
+
+void SettingsWindow::updateActionButtons()
+{
+    const bool dirty = hasUnsavedChanges();
+    m_revertButton->setEnabled(dirty);
+    m_applyButton->setEnabled(dirty || !m_liveApply);
+    if (dirty) {
+        m_syncStatusLabel->setText(m_liveApply ? i18n("Pending…") : i18n("Unsaved changes"));
+    } else {
+        m_syncStatusLabel->setText(m_liveApply ? i18n("✓ Synced") : i18n("Saved"));
+    }
+}
+
+void SettingsWindow::triggerKwinReconfigure()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        return;
+    }
+    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
+                           QStringLiteral("/Effects"),
+                           QStringLiteral("org.kde.kwin.Effects"),
+                           bus);
+    if (effects.isValid()) {
+        effects.setTimeout(300);
+        effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+    }
+}
+
+void SettingsWindow::enableEffectInKwin()
+{
+    auto kwinConfig = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+    KConfigGroup plugins(kwinConfig, QStringLiteral("Plugins"));
+    plugins.writeEntry(QStringLiteral("adaptivecursorEnabled"), true);
+    kwinConfig->sync();
+
+    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
+                           QStringLiteral("/Effects"),
+                           QStringLiteral("org.kde.kwin.Effects"),
+                           QDBusConnection::sessionBus());
+    if (effects.isValid()) {
+        effects.setTimeout(500);
+        const QDBusReply<bool> loaded = effects.call(
+            QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
+        if (loaded.isValid() && loaded.value()) {
+            effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+        }
+    }
+    refreshCompositorStatus();
+}
+
+void SettingsWindow::refreshCompositorStatus()
+{
+    m_kwinAvailable = false;
+    m_effectSupported = true;
+    m_effectLoaded = false;
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.isConnected()) {
+        QDBusInterface effects(QStringLiteral("org.kde.KWin"),
+                               QStringLiteral("/Effects"),
+                               QStringLiteral("org.kde.kwin.Effects"),
+                               bus);
+        if (effects.isValid()) {
+            m_kwinAvailable = true;
+            effects.setTimeout(300);
+            const QDBusReply<bool> supported = effects.call(
+                QStringLiteral("isEffectSupported"), QStringLiteral("adaptivecursor"));
+            const QDBusReply<bool> loaded = effects.call(
+                QStringLiteral("isEffectLoaded"), QStringLiteral("adaptivecursor"));
+            m_effectSupported = !supported.isValid() || supported.value();
+            m_effectLoaded = loaded.isValid() && loaded.value();
+        }
+    }
+
+    if (!m_kwinAvailable) {
+        m_kwinStatusPill->setText(i18n("Config & Preview Mode"));
+        m_enableEffectButton->setVisible(false);
+        m_sysSupportValue->setText(i18n("KWin D-Bus service unavailable in this session"));
+        m_sysLoadedValue->setText(i18n("Unavailable"));
+        m_sysEnableButton->setEnabled(false);
+        m_sysReconfigureButton->setEnabled(false);
+    } else if (!m_effectSupported) {
+        m_kwinStatusPill->setText(i18n("Requires OpenGL Compositing"));
+        m_enableEffectButton->setVisible(false);
+        m_sysSupportValue->setText(i18n("Unsupported (enable OpenGL compositing in KWin)"));
+        m_sysLoadedValue->setText(m_effectLoaded ? i18n("Loaded (inactive)") : i18n("Not loaded"));
+        m_sysEnableButton->setEnabled(false);
+        m_sysReconfigureButton->setEnabled(true);
+    } else if (m_effectLoaded) {
+        m_kwinStatusPill->setText(i18n("● Active in KWin"));
+        m_enableEffectButton->setVisible(false);
+        m_sysSupportValue->setText(i18n("Supported (OpenGL / Wayland)"));
+        m_sysLoadedValue->setText(i18n("Loaded & active"));
+        m_sysEnableButton->setEnabled(false);
+        m_sysReconfigureButton->setEnabled(true);
+    } else {
+        m_kwinStatusPill->setText(i18n("● Disabled in KWin"));
+        m_enableEffectButton->setVisible(true);
+        m_sysSupportValue->setText(i18n("Supported (OpenGL / Wayland)"));
+        m_sysLoadedValue->setText(i18n("Disabled — click Enable Effect to activate"));
+        m_sysEnableButton->setEnabled(true);
+        m_sysReconfigureButton->setEnabled(false);
+    }
+}
+
+void SettingsWindow::openCursorThemeSettings()
+{
+    m_sysThemeStatusLabel->setVisible(false);
+
+    const QString kcmshell = QStandardPaths::findExecutable(QStringLiteral("kcmshell6"));
+    if (!kcmshell.isEmpty()
+        && QProcess::startDetached(kcmshell, {QStringLiteral("kcm_cursortheme")})) {
+        return;
+    }
+
+    const QString systemsettings = QStandardPaths::findExecutable(QStringLiteral("systemsettings"));
+    if (!systemsettings.isEmpty()
+        && QProcess::startDetached(systemsettings, {QStringLiteral("kcm_cursortheme")})) {
+        return;
+    }
+
+    m_sysThemeStatusLabel->setText(
+        i18n("Could not launch KDE Cursor Theme settings automatically. Open System Settings → Colors & Themes → Cursors."));
+    m_sysThemeStatusLabel->setVisible(true);
+}
+
+} // namespace AdaptiveCursorApp

@@ -47,6 +47,11 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.2.6" date="2026-12-07">
+      <description>
+        <p>Standalone Adaptive Cursor Studio application with split live stage, visual preset cards, Live Apply sync, and redesigned SVG emblem.</p>
+      </description>
+    </release>
     <release version="0.2.5" date="2026-12-07">
       <description>
         <p>Standalone KDE Application Menu launcher, AppStream metadata, live preview color/contrast inspector, scroll-safe KCM layout, and Enable Effect banner.</p>

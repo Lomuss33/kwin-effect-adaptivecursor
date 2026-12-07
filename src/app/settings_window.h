@@ -1,0 +1,151 @@
+/*
+    SPDX-FileCopyrightText: 2026 Lovro Music
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#pragma once
+
+#include "cursor_presets.h"
+
+#include <QMainWindow>
+
+class QButtonGroup;
+class QCloseEvent;
+class QComboBox;
+class QDoubleSpinBox;
+class QFrame;
+class QLabel;
+class QPushButton;
+class QSlider;
+class QStackedWidget;
+class QTimer;
+class AdaptiveCursorPreview;
+
+namespace AdaptiveCursorApp
+{
+
+class ProfileCard;
+
+class SettingsWindow final : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    explicit SettingsWindow(QWidget *parent = nullptr);
+    ~SettingsWindow() override;
+
+    [[nodiscard]] CursorSettingsState currentState() const;
+    [[nodiscard]] bool isLiveApplyEnabled() const;
+    [[nodiscard]] bool hasUnsavedChanges() const;
+
+public Q_SLOTS:
+    void loadFromDisk();
+    bool saveAndApply();
+    void revertChanges();
+    void restoreDefaults();
+    void refreshCompositorStatus();
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
+private:
+    void buildUi();
+    QWidget *buildHeaderBar();
+    QWidget *buildPreviewStageColumn();
+    QWidget *buildControlsColumn();
+    QWidget *buildPresetsPage();
+    QWidget *buildTuningPage();
+    QWidget *buildSystemPage();
+    void applyPaletteStyling();
+
+    void applyStateToWidgets(const CursorSettingsState &state);
+    void applyNamedPreset(int presetIndex);
+    void onIndividualControlChanged();
+    void commitPendingChange();
+    void syncDerivedUi();
+    void updateStageAndSummary();
+    void updateActionButtons();
+    void updateWindowMinimumHeights();
+    void openCursorThemeSettings();
+    void enableEffectInKwin();
+    void triggerKwinReconfigure();
+
+    CursorSettingsState m_state;
+    CursorSettingsState m_savedState;
+    bool m_updatingWidgets = false;
+    bool m_liveApply = true;
+    bool m_effectLoaded = false;
+    bool m_effectSupported = true;
+    bool m_kwinAvailable = false;
+
+    QTimer *m_liveApplyTimer = nullptr;
+
+    // Header bar
+    QLabel *m_headerLogoLabel = nullptr;
+    QLabel *m_kwinStatusPill = nullptr;
+    QPushButton *m_enableEffectButton = nullptr;
+    QPushButton *m_liveApplyButton = nullptr;
+    QPushButton *m_revertButton = nullptr;
+    QPushButton *m_defaultsButton = nullptr;
+    QPushButton *m_applyButton = nullptr;
+    QLabel *m_syncStatusLabel = nullptr;
+
+    // Left sticky stage
+    QLabel *m_stageModeBadge = nullptr;
+    AdaptiveCursorPreview *m_preview = nullptr;
+    QLabel *m_stageSummaryLabel = nullptr;
+    QPushButton *m_quickRestoreNativeButton = nullptr;
+    QPushButton *m_stageThemeButton = nullptr;
+
+    // Navigation & pages
+    QFrame *m_tabContainer = nullptr;
+    QButtonGroup *m_tabGroup = nullptr;
+    QPushButton *m_tabPresetsButton = nullptr;
+    QPushButton *m_tabTuningButton = nullptr;
+    QPushButton *m_tabSystemButton = nullptr;
+    QStackedWidget *m_pagesStack = nullptr;
+
+    // Page 0: Presets & Style
+    ProfileCard *m_smartCard = nullptr;
+    ProfileCard *m_compactCard = nullptr;
+    ProfileCard *m_exactCard = nullptr;
+    ProfileCard *m_nativeCard = nullptr;
+    QComboBox *m_presetCombo = nullptr;
+    QButtonGroup *m_shapeGroup = nullptr;
+    QPushButton *m_shapeNativeButton = nullptr;
+    QPushButton *m_shapeMinimalButton = nullptr;
+    QComboBox *m_renderModeCombo = nullptr;
+    QComboBox *m_outlineStyleCombo = nullptr;
+    QSlider *m_outlineWidthSlider = nullptr;
+    QDoubleSpinBox *m_outlineWidthSpin = nullptr;
+
+    // Page 1: Fine Tuning
+    QButtonGroup *m_granularityGroup = nullptr;
+    QPushButton *m_granularityPerPixelBtn = nullptr;
+    QPushButton *m_granularityRegionalBtn = nullptr;
+    QPushButton *m_granularityWholeBtn = nullptr;
+    QPushButton *m_granularityAutoBtn = nullptr;
+    QSlider *m_regionalRadiusSlider = nullptr;
+    QDoubleSpinBox *m_regionalRadiusSpin = nullptr;
+    QDoubleSpinBox *m_hysteresisSpin = nullptr;
+    QSlider *m_minContrastSlider = nullptr;
+    QDoubleSpinBox *m_minContrastSpin = nullptr;
+    QSlider *m_inversionStrengthSlider = nullptr;
+    QDoubleSpinBox *m_inversionStrengthSpin = nullptr;
+    QDoubleSpinBox *m_transitionSoftnessSpin = nullptr;
+    QDoubleSpinBox *m_adaptiveThresholdSpin = nullptr;
+    QDoubleSpinBox *m_adaptiveSoftnessSpin = nullptr;
+    QDoubleSpinBox *m_autoComplexitySpin = nullptr;
+
+    // Page 2: Compositor & System
+    QLabel *m_sysSupportValue = nullptr;
+    QLabel *m_sysLoadedValue = nullptr;
+    QLabel *m_sysConfigPathValue = nullptr;
+    QPushButton *m_sysEnableButton = nullptr;
+    QPushButton *m_sysReconfigureButton = nullptr;
+    QPushButton *m_sysReloadButton = nullptr;
+    QPushButton *m_sysThemeButton = nullptr;
+    QLabel *m_sysThemeStatusLabel = nullptr;
+};
+
+} // namespace AdaptiveCursorApp

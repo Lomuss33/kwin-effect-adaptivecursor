@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-project(kwin-effect-adaptivecursor VERSION 0.2.5 LANGUAGES CXX)
+project(kwin-effect-adaptivecursor VERSION 0.2.6 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -122,11 +122,46 @@ target_link_libraries(kwin_adaptivecursor_config PRIVATE
     KF6::KCMUtils
 )
 
+set(adaptivecursor_app_sources
+    src/app/main.cpp
+    src/app/settings_window.cpp
+    src/app/settings_window.h
+    src/app/profile_card.cpp
+    src/app/profile_card.h
+    src/app/cursor_presets.h
+    src/kcm/adaptivecursor_preview.cpp
+    src/kcm/adaptivecursor_preview.h
+    src/kcm/kcm.qrc
+    ${adaptivecursor_config_sources}
+)
+add_executable(adaptivecursor-settings ${adaptivecursor_app_sources})
+target_compile_definitions(adaptivecursor-settings PRIVATE
+    TRANSLATION_DOMAIN="kwin_effect_adaptivecursor"
+    ADAPTIVECURSOR_VERSION="${PROJECT_VERSION}"
+)
+target_include_directories(adaptivecursor-settings PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/app
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/kcm
+)
+target_link_libraries(adaptivecursor-settings PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::DBus
+    KF6::ConfigGui
+    KF6::CoreAddons
+    KF6::I18n
+)
+
 install(TARGETS adaptivecursor
     DESTINATION "${KDE_INSTALL_PLUGINDIR}/kwin/effects/plugins"
 )
 install(TARGETS kwin_adaptivecursor_config
     DESTINATION "${KDE_INSTALL_PLUGINDIR}/kwin/effects/configs"
+)
+install(TARGETS adaptivecursor-settings
+    DESTINATION "${KDE_INSTALL_BINDIR}"
 )
 install(FILES src/kcm/org.kde.adaptivecursor.desktop
     DESTINATION "${KDE_INSTALL_APPDIR}"
@@ -210,6 +245,42 @@ if(BUILD_TESTING)
     add_test(NAME adaptivecursor-kcm
         COMMAND adaptivecursor-kcm-test)
     set_tests_properties(adaptivecursor-kcm PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(adaptivecursor-app-test
+        tests/test_app.cpp
+        src/app/settings_window.cpp
+        src/app/settings_window.h
+        src/app/profile_card.cpp
+        src/app/profile_card.h
+        src/app/cursor_presets.h
+        src/kcm/adaptivecursor_preview.cpp
+        src/kcm/adaptivecursor_preview.h
+        src/kcm/kcm.qrc
+        ${adaptivecursor_config_sources}
+    )
+    target_compile_definitions(adaptivecursor-app-test PRIVATE
+        TRANSLATION_DOMAIN="kwin_effect_adaptivecursor"
+        ADAPTIVECURSOR_VERSION="${PROJECT_VERSION}"
+    )
+    target_include_directories(adaptivecursor-app-test PRIVATE
+        ${CMAKE_CURRENT_BINARY_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/app
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/kcm
+    )
+    target_link_libraries(adaptivecursor-app-test PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Widgets
+        Qt6::DBus
+        Qt6::Test
+        KF6::ConfigGui
+        KF6::CoreAddons
+        KF6::I18n
+    )
+    add_test(NAME adaptivecursor-app
+        COMMAND adaptivecursor-app-test)
+    set_tests_properties(adaptivecursor-app PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_test(NAME adaptivecursor-shader-static
