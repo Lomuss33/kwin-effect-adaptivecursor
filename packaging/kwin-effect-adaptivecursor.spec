@@ -7,7 +7,7 @@
 %global kwin_evr 6.8.3-2.fc45
 
 Name:           kwin-effect-adaptivecursor
-Version:        0.2.3
+Version:        0.2.4
 Release:        1%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
@@ -69,6 +69,12 @@ test "$count" -eq 2
 %{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so
 
 %changelog
+* Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.4-1
+- Redesign the KDE System Settings KCM with quick preset actions and collapsed Advanced settings.
+- Add an interactive draggable cursor preview with selectable background samples.
+- Add a separate KDE Cursor Theme & Size launcher and conditional KWin support warning.
+- Add automated KCM widget coverage while preserving KConfig ABI and rendering pipeline.
+
 * Tue Dec 01 2026 Lovro Music <lovro@example.invalid> - 0.2.3-1
 - Add Smart Contrast: exact RGB-inverted fill with locally adaptive B/W edge.
 - Reuse nearest-filtered Regional state and Schmitt hysteresis for crisp stability.
