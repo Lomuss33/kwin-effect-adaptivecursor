@@ -141,7 +141,9 @@ AdaptiveCursorConfigModule::~AdaptiveCursorConfigModule() = default;
 
 void AdaptiveCursorConfigModule::load()
 {
+    m_applyingPreset = true;
     KCModule::load();
+    m_applyingPreset = false;
     syncThicknessSlider();
     syncQuickPresetButtons();
     updatePreview();
@@ -149,10 +151,10 @@ void AdaptiveCursorConfigModule::load()
 
 void AdaptiveCursorConfigModule::defaults()
 {
+    m_applyingPreset = true;
     KCModule::defaults();
-    syncThicknessSlider();
-    syncQuickPresetButtons();
-    updatePreview();
+    m_applyingPreset = false;
+    applyPreset(m_ui->kcfg_Preset->currentIndex());
 }
 
 void AdaptiveCursorConfigModule::applyPreset(int preset)
