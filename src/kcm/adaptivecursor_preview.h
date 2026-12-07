@@ -5,9 +5,11 @@
 
 #pragma once
 
+#include <QColor>
 #include <QImage>
 #include <QPointF>
 #include <QRectF>
+#include <QString>
 #include <QWidget>
 
 #include <array>
@@ -56,6 +58,7 @@ public:
     void setCursorNormalizedPosition(const QPointF &position);
     QPointF cursorNormalizedPosition() const;
     QRectF canvasRect() const;
+    QString inspectorSummary() const;
 
     QSize minimumSizeHint() const override;
     QSize sizeHint() const override;
@@ -72,6 +75,13 @@ private:
 
     void updateSampleButtons();
     void updateCursorFromWidgetPos(const QPointF &widgetPos);
+    void ensureCachedScene(const QSize &size);
+    void refreshInspectorForScene(const QRect &box,
+                                  const QPointF &tip,
+                                  qreal unit,
+                                  qreal previewScale,
+                                  bool automaticUsesWhole,
+                                  const QColor &wholeBgColor);
 
     int m_geometryMode = 0;
     int m_renderMode = 4;
@@ -95,6 +105,12 @@ private:
     BackgroundSample m_cachedSample = Panorama;
     QSize m_cachedSize;
     std::unique_ptr<CachedIntegral> m_cachedIntegral;
+
+    QColor m_inspectedBg = QColor("#808080");
+    QColor m_inspectedInterior = QColor("#7f7f7f");
+    QColor m_inspectedPerimeter = QColor(Qt::black);
+    bool m_inspectedHasPerimeter = true;
+    QString m_inspectorSummary;
 
     std::array<QToolButton *, 8> m_sampleButtons{};
     QToolButton *m_centerButton = nullptr;

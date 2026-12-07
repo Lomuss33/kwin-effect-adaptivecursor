@@ -119,6 +119,7 @@ def main() -> int:
         "compactRecommendedButton",
         "exactInversionButton",
         "restoreNativeButton",
+        "modeStatusLabel",
         "outlineWidthSlider",
         "configureCursorThemeButton",
         "advancedToggleButton",

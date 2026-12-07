@@ -56,9 +56,11 @@ This is a personal recommendation, not a changed package default:
 
 GUI: click **Compact Recommended** in the configuration page (which populates
 the effect values above and selects **Custom** so no persisted enum changes),
-or choose **Custom** and set the controls manually. Click **Configure KDE Cursor
-Theme & Size…** to adjust the separate KDE cursor theme and `22 px` size. The
-terminal configuration equivalent is:
+or choose **Custom** and set the controls manually. In the interactive preview,
+drag the cursor (or use the arrow keys; `Shift` for fine movement, `Space` to
+re-center) to inspect live under-cursor colors and contrast ratios across
+backgrounds. Click **Configure KDE Cursor Theme & Size…** to adjust the separate
+KDE cursor theme and `22 px` size. The terminal configuration equivalent is:
 
 ```sh
 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Effect-adaptivecursor --key Preset 4

@@ -6,7 +6,6 @@
 #include "adaptivecursor_preview.h"
 
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -27,6 +26,26 @@ struct Rgba {
     qreal r = 0.0;
     qreal g = 0.0;
     qreal b = 0.0;
+};
+
+struct PreviewParams {
+    int renderMode = 4;
+    int perimeterMode = 0;
+    qreal perimeterWidth = 1.0;
+    int decisionGranularity = 0;
+    qreal minimumContrast = 4.5;
+    qreal inversionStrength = 1.0;
+    qreal adaptiveThreshold = 0.18;
+    qreal adaptiveSoftness = 0.08;
+    qreal transitionSoftness = 0.15;
+    bool automaticUsesWhole = false;
+};
+
+struct EvaluatedColors {
+    Rgba interior;
+    Rgba perimeter;
+    bool hasPerimeter = false;
+    bool dualPerimeter = false;
 };
 
 qreal srgbToLinear(qreal value)
@@ -66,6 +85,13 @@ Rgba mix(const Rgba &first, const Rgba &second, qreal amount)
     };
 }
 
+qreal smoothstep(qreal edge0, qreal edge1, qreal x)
+{
+    const qreal span = std::max(1e-6, edge1 - edge0);
+    const qreal t = std::clamp((x - edge0) / span, 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
 Rgba bestEndpoint(const Rgba &reference, qreal threshold)
 {
     // Default 0.18 matches equal contrast crossover against black and white.
@@ -74,24 +100,38 @@ Rgba bestEndpoint(const Rgba &reference, qreal threshold)
         : Rgba{1.0, 1.0, 1.0};
 }
 
+Rgba thresholdBlackOrWhite(const Rgba &reference, qreal threshold, qreal softness)
+{
+    const qreal lum = luminance(reference);
+    const qreal effectiveSoftness = std::max(softness, 0.0001);
+    const qreal high = smoothstep(threshold - effectiveSoftness,
+                                  threshold + effectiveSoftness,
+                                  lum);
+    return mix({1.0, 1.0, 1.0}, {0.0, 0.0, 0.0}, high);
+}
+
 Rgba minimumCorrected(const Rgba &background,
                       const Rgba &candidate,
                       qreal target,
-                      qreal threshold)
+                      qreal threshold,
+                      qreal transitionSoftness)
 {
     target = std::clamp(target, 1.0, 21.0);
     if (contrast(background, candidate) >= target) {
         return candidate;
     }
     const Rgba endpoint = bestEndpoint(background, threshold);
-    if (contrast(background, endpoint) < target) {
+    const qreal endpointContrast = contrast(background, endpoint);
+    if (endpointContrast < target) {
         return endpoint;
     }
+    const qreal solvedTarget = std::min(
+        endpointContrast, target + std::clamp(transitionSoftness, 0.0, 1.0) * 0.01);
     qreal low = 0.0;
     qreal high = 1.0;
     for (int step = 0; step < 10; ++step) {
         const qreal middle = (low + high) * 0.5;
-        if (contrast(background, mix(candidate, endpoint, middle)) >= target) {
+        if (contrast(background, mix(candidate, endpoint, middle)) >= solvedTarget) {
             high = middle;
         } else {
             low = middle;
@@ -114,6 +154,84 @@ QRgb rgbaToRgb(const Rgba &color)
     return qRgb(std::clamp(int(std::lround(color.r * 255.0)), 0, 255),
                 std::clamp(int(std::lround(color.g * 255.0)), 0, 255),
                 std::clamp(int(std::lround(color.b * 255.0)), 0, 255));
+}
+
+EvaluatedColors evaluateColors(const Rgba &bg,
+                               const Rgba &decisionBg,
+                               const PreviewParams &params)
+{
+    const Rgba candidate = mix(bg, complement(bg), params.inversionStrength);
+    EvaluatedColors out;
+
+    switch (params.renderMode) {
+    case 0:
+        out.interior = rgbToRgba(QColor("#eef5ff").rgb());
+        break;
+    case 1:
+        out.interior = candidate;
+        break;
+    case 2:
+        out.interior = bestEndpoint(decisionBg, params.adaptiveThreshold);
+        break;
+    case 3:
+        out.interior = minimumCorrected(bg, candidate, params.minimumContrast,
+                                        params.adaptiveThreshold,
+                                        params.transitionSoftness);
+        break;
+    case 4:
+    default: {
+        const bool forceCoherent = params.decisionGranularity == 2
+            || (params.decisionGranularity == 3 && params.automaticUsesWhole);
+        out.interior = forceCoherent
+            ? bestEndpoint(decisionBg, params.adaptiveThreshold)
+            : (contrast(bg, candidate) >= params.minimumContrast
+                   ? candidate
+                   : bestEndpoint(decisionBg, params.adaptiveThreshold));
+        break;
+    }
+    }
+
+    if (params.renderMode == 0 && params.perimeterMode == 4) {
+        out.perimeter = {0.12, 0.14, 0.17};
+        out.hasPerimeter = true;
+        return out;
+    }
+
+    if (params.perimeterMode == 4 || params.perimeterWidth <= 0.0) {
+        out.hasPerimeter = false;
+        return out;
+    }
+
+    out.hasPerimeter = true;
+    switch (params.perimeterMode) {
+    case 1:
+        out.perimeter = {0.0, 0.0, 0.0};
+        break;
+    case 2:
+        out.perimeter = {1.0, 1.0, 1.0};
+        break;
+    case 3:
+        out.perimeter = {0.0, 0.0, 0.0};
+        out.dualPerimeter = true;
+        break;
+    case 5:
+        out.perimeter = bestEndpoint(out.interior, params.adaptiveThreshold);
+        break;
+    case 6:
+        out.perimeter = complement(out.interior);
+        break;
+    case 7:
+        out.perimeter = bestEndpoint(decisionBg, params.adaptiveThreshold);
+        break;
+    case 0:
+    default:
+        out.perimeter = thresholdBlackOrWhite(
+            params.renderMode == 4 ? out.interior : decisionBg,
+            params.adaptiveThreshold,
+            params.adaptiveSoftness);
+        break;
+    }
+    return out;
 }
 
 QPainterPath cursorPath(bool minimal, const QPointF &tip, qreal unit)
@@ -446,19 +564,28 @@ QRectF AdaptiveCursorPreview::canvasRect() const
 {
     const int margin = 8;
     const int headerHeight = 26;
-    const int controlsHeight = m_controlsBar ? std::max(32, m_controlsBar->sizeHint().height() + 8) : 36;
-    const qreal bottom = std::max<qreal>(headerHeight + 60, height() - controlsHeight - margin);
-    return QRectF(margin, headerHeight, std::max<qreal>(80, width() - 2 * margin), bottom - headerHeight);
+    const int inspectorHeight = 22;
+    const int controlsHeight = m_controlsBar ? std::max(30, m_controlsBar->sizeHint().height() + 6) : 34;
+    const qreal bottom = std::max<qreal>(headerHeight + 60,
+                                         height() - controlsHeight - inspectorHeight - margin);
+    return QRectF(margin, headerHeight,
+                  std::max<qreal>(80, width() - 2 * margin),
+                  bottom - headerHeight);
+}
+
+QString AdaptiveCursorPreview::inspectorSummary() const
+{
+    return m_inspectorSummary;
 }
 
 QSize AdaptiveCursorPreview::minimumSizeHint() const
 {
-    return QSize(540, 235);
+    return QSize(540, 255);
 }
 
 QSize AdaptiveCursorPreview::sizeHint() const
 {
-    return QSize(680, 260);
+    return QSize(680, 280);
 }
 
 void AdaptiveCursorPreview::updateSampleButtons()
@@ -482,6 +609,88 @@ void AdaptiveCursorPreview::updateCursorFromWidgetPos(const QPointF &widgetPos)
     const qreal nx = (widgetPos.x() - canvas.left()) / canvas.width();
     const qreal ny = (widgetPos.y() - canvas.top()) / canvas.height();
     setCursorNormalizedPosition(QPointF(nx, ny));
+}
+
+void AdaptiveCursorPreview::ensureCachedScene(const QSize &size)
+{
+    if (m_cachedIntegral && m_cachedSize == size && m_cachedSample == m_backgroundSample) {
+        return;
+    }
+    m_cachedBackground = QImage(size, QImage::Format_RGB32);
+    paintBackgroundSample(m_cachedBackground, m_backgroundSample);
+    m_cachedIntegral = std::make_unique<CachedIntegral>(m_cachedBackground);
+    m_cachedSize = size;
+    m_cachedSample = m_backgroundSample;
+}
+
+void AdaptiveCursorPreview::refreshInspectorForScene(const QRect &box,
+                                                   const QPointF &tip,
+                                                   qreal unit,
+                                                   qreal previewScale,
+                                                   bool automaticUsesWhole,
+                                                   const QColor &wholeBgColor)
+{
+    const int sx = std::clamp(int(std::lround(tip.x() + unit * 0.16)),
+                              0, m_cachedBackground.width() - 1);
+    const int sy = std::clamp(int(std::lround(tip.y() + unit * 0.36)),
+                              0, m_cachedBackground.height() - 1);
+    const Rgba bg = rgbToRgba(m_cachedBackground.pixel(sx, sy));
+    const int regionalRadiusPx = std::max(1, int(std::lround(m_regionalRadius * previewScale * 0.5)));
+
+    Rgba decisionBg = bg;
+    if (m_decisionGranularity == 1) {
+        decisionBg = m_cachedIntegral->table.boxMean(sx, sy, regionalRadiusPx);
+    } else if (m_decisionGranularity == 2
+               || (m_decisionGranularity == 3 && automaticUsesWhole)) {
+        decisionBg = rgbToRgba(wholeBgColor.rgb());
+    }
+    Q_UNUSED(box)
+
+    const PreviewParams params{
+        m_renderMode,
+        m_perimeterMode,
+        m_perimeterWidth,
+        m_decisionGranularity,
+        m_minimumContrast,
+        m_inversionStrength,
+        m_adaptiveThreshold,
+        m_adaptiveSoftness,
+        m_transitionSoftness,
+        automaticUsesWhole,
+    };
+    const EvaluatedColors eval = evaluateColors(bg, decisionBg, params);
+
+    m_inspectedBg = QColor(rgbaToRgb(bg));
+    m_inspectedInterior = QColor(rgbaToRgb(eval.interior));
+    m_inspectedHasPerimeter = eval.hasPerimeter;
+    m_inspectedPerimeter = QColor(rgbaToRgb(eval.perimeter));
+
+    if (m_renderMode == 0) {
+        m_inspectorSummary = tr("Native cursor pass-through — desktop pointer stays unmodified");
+        return;
+    }
+
+    const qreal fillRatio = contrast(bg, eval.interior);
+    const QString bgHex = m_inspectedBg.name().toUpper();
+    const QString fillHex = m_inspectedInterior.name().toUpper();
+
+    QString edgeText;
+    if (!eval.hasPerimeter) {
+        edgeText = tr("Edge None");
+    } else if (eval.dualPerimeter) {
+        edgeText = tr("Edge Dual B/W (%1 px)").arg(m_perimeterWidth, 0, 'f', 2);
+    } else {
+        const qreal edgeRatio = contrast(bg, eval.perimeter);
+        edgeText = tr("Edge %1 (%2:1, %3 px)")
+                       .arg(m_inspectedPerimeter.name().toUpper())
+                       .arg(edgeRatio, 0, 'f', 1)
+                       .arg(m_perimeterWidth, 0, 'f', 2);
+    }
+
+    m_inspectorSummary = tr("Sample bg %1 → Fill %2 (%3:1) • %4")
+                             .arg(bgHex, fillHex)
+                             .arg(fillRatio, 0, 'f', 1)
+                             .arg(edgeText);
 }
 
 void AdaptiveCursorPreview::mousePressEvent(QMouseEvent *event)
@@ -567,15 +776,9 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     widgetPainter.drawText(
         QRectF(canvasF.left(), 2.0, canvasF.width(), 22.0),
         Qt::AlignLeft | Qt::AlignVCenter,
-        tr("Interactive preview (illustration) — drag the cursor or pick a background sample"));
+        tr("Interactive preview (illustration) — drag the cursor or use arrow keys"));
 
-    if (!m_cachedIntegral || m_cachedSize != canvasInt.size() || m_cachedSample != m_backgroundSample) {
-        m_cachedBackground = QImage(canvasInt.size(), QImage::Format_RGB32);
-        paintBackgroundSample(m_cachedBackground, m_backgroundSample);
-        m_cachedIntegral = std::make_unique<CachedIntegral>(m_cachedBackground);
-        m_cachedSize = canvasInt.size();
-        m_cachedSample = m_backgroundSample;
-    }
+    ensureCachedScene(canvasInt.size());
     QImage scene = m_cachedBackground;
 
     const qreal unit = std::clamp(std::min(canvasF.width() * 0.16, canvasF.height() * 0.62), 48.0, 96.0);
@@ -592,10 +795,13 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
         : m_perimeterWidth;
     const qreal stroke = effectiveWidth * previewScale;
 
-    QRect box = path.boundingRect()
-                    .adjusted(-stroke - 3.0, -stroke - 3.0, stroke + 3.0, stroke + 3.0)
-                    .toAlignedRect()
-                    .intersected(scene.rect());
+    const QRect box = path.boundingRect()
+                          .adjusted(-stroke - 3.0, -stroke - 3.0, stroke + 3.0, stroke + 3.0)
+                          .toAlignedRect()
+                          .intersected(scene.rect());
+
+    bool automaticUsesWhole = false;
+    Rgba wholeBg{0.5, 0.5, 0.5};
 
     if (!box.isEmpty()) {
         const QPainterPath localPath = path.translated(-box.topLeft());
@@ -635,7 +841,7 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
 
         const IntegralRgb &integral = m_cachedIntegral->table;
         const int wholeRadius = std::max(box.width(), box.height()) / 2;
-        const Rgba wholeBg = integral.boxMean(box.center().x(), box.center().y(), wholeRadius);
+        wholeBg = integral.boxMean(box.center().x(), box.center().y(), wholeRadius);
 
         qreal minLum = 1.0;
         qreal maxLum = 0.0;
@@ -647,8 +853,21 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
                 maxLum = std::max(maxLum, lum);
             }
         }
-        const bool automaticUsesWhole = (maxLum - minLum) >= m_automaticComplexityThreshold;
+        automaticUsesWhole = (maxLum - minLum) >= m_automaticComplexityThreshold;
         const int regionalRadiusPx = std::max(1, int(std::lround(m_regionalRadius * previewScale * 0.5)));
+
+        const PreviewParams params{
+            m_renderMode,
+            m_perimeterMode,
+            m_perimeterWidth,
+            m_decisionGranularity,
+            m_minimumContrast,
+            m_inversionStrength,
+            m_adaptiveThreshold,
+            m_adaptiveSoftness,
+            m_transitionSoftness,
+            automaticUsesWhole,
+        };
 
         for (int ly = 0; ly < box.height(); ++ly) {
             const int sy = box.top() + ly;
@@ -675,79 +894,25 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
                     decisionBg = wholeBg;
                 }
 
-                const Rgba candidate = mix(bg, complement(bg), m_inversionStrength);
-                Rgba interior;
-                switch (m_renderMode) {
-                case 0:
-                    interior = rgbToRgba(QColor("#eef5ff").rgb());
-                    break;
-                case 1:
-                    interior = candidate;
-                    break;
-                case 2:
-                    interior = bestEndpoint(decisionBg, m_adaptiveThreshold);
-                    break;
-                case 3:
-                    interior = minimumCorrected(bg, candidate, m_minimumContrast, m_adaptiveThreshold);
-                    break;
-                case 4:
-                default: {
-                    const bool forceCoherent = m_decisionGranularity == 2
-                        || (m_decisionGranularity == 3 && automaticUsesWhole);
-                    interior = forceCoherent
-                        ? bestEndpoint(decisionBg, m_adaptiveThreshold)
-                        : (contrast(bg, candidate) >= m_minimumContrast
-                               ? candidate
-                               : bestEndpoint(decisionBg, m_adaptiveThreshold));
-                    break;
-                }
-                }
+                const EvaluatedColors eval = evaluateColors(bg, decisionBg, params);
 
                 Rgba out = bg;
-                if (outerAlpha > 0.0) {
-                    Rgba perimeter;
-                    if (m_renderMode == 0 && m_perimeterMode == 4) {
-                        perimeter = {0.12, 0.14, 0.17};
-                    } else {
-                        switch (m_perimeterMode) {
-                        case 1:
-                            perimeter = {0.0, 0.0, 0.0};
-                            break;
-                        case 2:
-                            perimeter = {1.0, 1.0, 1.0};
-                            break;
-                        case 3:
-                            perimeter = {0.0, 0.0, 0.0};
-                            break;
-                        case 5:
-                            perimeter = bestEndpoint(interior, m_adaptiveThreshold);
-                            break;
-                        case 6:
-                            perimeter = complement(interior);
-                            break;
-                        case 7:
-                            perimeter = bestEndpoint(decisionBg, m_adaptiveThreshold);
-                            break;
-                        case 0:
-                        default:
-                            perimeter = bestEndpoint(m_renderMode == 4 ? interior : decisionBg,
-                                                     m_adaptiveThreshold);
-                            break;
-                        }
-                    }
-                    out = mix(out, perimeter, outerAlpha);
-                    if (m_perimeterMode == 3 && m_renderMode != 0 && innerAlpha > 0.0) {
+                if (eval.hasPerimeter && outerAlpha > 0.0) {
+                    out = mix(out, eval.perimeter, outerAlpha);
+                    if (eval.dualPerimeter && innerAlpha > 0.0) {
                         out = mix(out, {1.0, 1.0, 1.0}, innerAlpha);
                     }
                 }
-
                 if (fillAlpha > 0.0) {
-                    out = mix(out, interior, fillAlpha);
+                    out = mix(out, eval.interior, fillAlpha);
                 }
                 sceneLine[sx] = rgbaToRgb(out);
             }
         }
     }
+
+    refreshInspectorForScene(box, tip, unit, previewScale, automaticUsesWhole,
+                             QColor(rgbaToRgb(wholeBg)));
 
     widgetPainter.drawImage(canvasInt.topLeft(), scene);
 
@@ -779,4 +944,35 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     widgetPainter.setPen(QPen(palette().mid().color(), 1));
     widgetPainter.setBrush(Qt::NoBrush);
     widgetPainter.drawRect(canvasInt);
+
+    // Draw live under-cursor color & contrast readout directly below the canvas.
+    const int inspectorY = canvasInt.bottom() + 6;
+    int textLeft = canvasInt.left();
+    if (m_renderMode != 0) {
+        const std::array<QColor, 3> swatches = {
+            m_inspectedBg,
+            m_inspectedInterior,
+            m_inspectedHasPerimeter ? m_inspectedPerimeter : palette().window().color(),
+        };
+        for (size_t idx = 0; idx < swatches.size(); ++idx) {
+            if (idx == 2 && !m_inspectedHasPerimeter) {
+                continue;
+            }
+            const QRect swatchRect(textLeft, inspectorY + 3, 11, 11);
+            widgetPainter.fillRect(swatchRect, swatches[idx]);
+            widgetPainter.setPen(palette().mid().color());
+            widgetPainter.drawRect(swatchRect);
+            textLeft += 15;
+        }
+        textLeft += 4;
+    }
+
+    QFont infoFont = widgetPainter.font();
+    infoFont.setPointSizeF(std::max(8.5, infoFont.pointSizeF() - 1.0));
+    widgetPainter.setFont(infoFont);
+    widgetPainter.setPen(palette().windowText().color());
+    widgetPainter.drawText(
+        QRect(textLeft, inspectorY, std::max(40, canvasInt.right() - textLeft), 18),
+        Qt::AlignLeft | Qt::AlignVCenter,
+        m_inspectorSummary);
 }

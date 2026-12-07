@@ -126,6 +126,9 @@ void PreviewTest::smartContrastKeepsGrayInversionWithLocalBinaryPerimeter()
 
     // On #808080, exact inversion is #7f7f7f and the local luminance decision
     // selects a pure black perimeter.
+    QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#808080")));
+    QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#7F7F7F")));
+    QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#000000")));
     const QRect canvas = preview.canvasRect().toAlignedRect();
     int invertedGrayPixels = 0;
     int blackPixels = 0;
@@ -208,8 +211,12 @@ void PreviewTest::draggingMovesCursorAndSampleButtonsSwitch()
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
     QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));
 
-    // Arrow keys nudge the preview cursor and Space re-centers it.
+    // Arrow keys nudge the preview cursor, Shift slows the step, and Space re-centers it.
     QTest::keyClick(&preview, Qt::Key_Left);
+    const qreal leftX = preview.cursorNormalizedPosition().x();
+    QVERIFY(leftX < 0.5);
+    QTest::keyClick(&preview, Qt::Key_Right, Qt::ShiftModifier);
+    QVERIFY(preview.cursorNormalizedPosition().x() > leftX);
     QVERIFY(preview.cursorNormalizedPosition().x() < 0.5);
     QTest::keyClick(&preview, Qt::Key_Space);
     QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));

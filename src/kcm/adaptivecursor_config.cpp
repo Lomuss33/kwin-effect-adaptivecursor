@@ -370,6 +370,25 @@ void AdaptiveCursorConfigModule::syncQuickPresetButtons()
     m_ui->compactRecommendedButton->setChecked(isCompact);
     m_ui->exactInversionButton->setChecked(preset == ::ExactInversionPreset);
     m_ui->restoreNativeButton->setChecked(isNative);
+
+    if (isNative) {
+        m_ui->modeStatusLabel->setText(
+            tr("Active profile: Native cursor pass-through — click Apply to restore the standard desktop pointer."));
+    } else if (isCompact) {
+        m_ui->modeStatusLabel->setText(
+            tr("Active profile: Compact Recommended (Custom) — Minimal arrow, exact RGB inversion, 2.00 px split B/W edge."));
+    } else if (preset == ::SmartContrastPreset) {
+        m_ui->modeStatusLabel->setText(
+            tr("Active profile: Smart Contrast — Minimal arrow, exact RGB inversion, 1.00 px split B/W edge."));
+    } else if (preset == ::ExactInversionPreset) {
+        m_ui->modeStatusLabel->setText(
+            tr("Active profile: Exact Inversion — Windows-style RGB complement with no perimeter."));
+    } else {
+        m_ui->modeStatusLabel->setText(
+            tr("Active profile: %1 • %2 px perimeter.")
+                .arg(m_ui->kcfg_Preset->currentText())
+                .arg(m_ui->kcfg_OutlineWidth->value(), 0, 'f', 2));
+    }
 }
 
 void AdaptiveCursorConfigModule::setAdvancedExpanded(bool expanded)

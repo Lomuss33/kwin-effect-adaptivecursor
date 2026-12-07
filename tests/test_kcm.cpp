@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QLabel>
 #include <QPushButton>
 #include <QSlider>
 #include <QTemporaryDir>
@@ -69,11 +70,12 @@ void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
     auto *advancedToggle = root->findChild<QToolButton *>(QStringLiteral("advancedToggleButton"));
     auto *advancedContainer = root->findChild<QWidget *>(QStringLiteral("advancedContainer"));
     auto *cursorThemeButton = root->findChild<QPushButton *>(QStringLiteral("configureCursorThemeButton"));
+    auto *modeStatus = root->findChild<QLabel *>(QStringLiteral("modeStatusLabel"));
 
     QVERIFY(preset && geometry && render && outlineStyle && outlineWidth && outlineSlider);
     QVERIFY(granularity && regionalRadius && hysteresis);
     QVERIFY(smartButton && compactButton && exactButton && nativeButton);
-    QVERIFY(advancedToggle && advancedContainer && cursorThemeButton);
+    QVERIFY(advancedToggle && advancedContainer && cursorThemeButton && modeStatus);
 
     // Advanced section starts collapsed.
     QVERIFY(!advancedToggle->isChecked());
@@ -131,6 +133,37 @@ void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
     QCOMPARE(outlineWidth->value(), 0.0);
     QCOMPARE(preset->currentIndex(), 4);
     QVERIFY(nativeButton->isChecked());
+    QVERIFY(modeStatus->text().contains(QStringLiteral("Native cursor")));
+
+    // Persistence round-trip: save Compact Recommended into isolated XDG_CONFIG_HOME
+    // and verify a fresh KCModule instance reloads the exact values.
+    QTest::mouseClick(compactButton, Qt::LeftButton);
+    QVERIFY(modeStatus->text().contains(QStringLiteral("Compact Recommended")));
+    kcm->save();
+    kcm.reset();
+
+    const auto reloadedResult = KPluginFactory::instantiatePlugin<KCModule>(metaData, this);
+    QVERIFY2(reloadedResult.plugin != nullptr, qPrintable(reloadedResult.errorText));
+    std::unique_ptr<KCModule> reloaded(reloadedResult.plugin);
+    reloaded->load();
+    QWidget *reloadedRoot = reloaded->widget();
+    QVERIFY(reloadedRoot != nullptr);
+
+    QCOMPARE(reloadedRoot->findChild<QComboBox *>(QStringLiteral("kcfg_Preset"))->currentIndex(), 4);
+    QCOMPARE(reloadedRoot->findChild<QComboBox *>(QStringLiteral("kcfg_GeometryMode"))->currentIndex(), 1);
+    QCOMPARE(reloadedRoot->findChild<QComboBox *>(QStringLiteral("kcfg_RenderMode"))->currentIndex(), 1);
+    QCOMPARE(reloadedRoot->findChild<QComboBox *>(QStringLiteral("kcfg_OutlineStyle"))->currentIndex(), 7);
+    QCOMPARE(reloadedRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_OutlineWidth"))->value(), 2.0);
+    QCOMPARE(reloadedRoot->findChild<QSlider *>(QStringLiteral("outlineWidthSlider"))->value(), 8);
+    QCOMPARE(reloadedRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_RegionalRadius"))->value(), 3.0);
+    QCOMPARE(reloadedRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_DecisionHysteresis"))->value(), 0.02);
+    QVERIFY(reloadedRoot->findChild<QPushButton *>(QStringLiteral("compactRecommendedButton"))->isChecked());
+
+    // Defaults restores Adaptive — Recommended (preset 2, 1.00 px).
+    reloaded->defaults();
+    QCOMPARE(reloadedRoot->findChild<QComboBox *>(QStringLiteral("kcfg_Preset"))->currentIndex(), 2);
+    QCOMPARE(reloadedRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_OutlineWidth"))->value(), 1.0);
+    QCOMPARE(reloadedRoot->findChild<QSlider *>(QStringLiteral("outlineWidthSlider"))->value(), 4);
 }
 
 QTEST_MAIN(KcmTest)
