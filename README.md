@@ -11,7 +11,7 @@ It is different from a static XCursor theme: the cursor samples the already
 composited pixels below it, so the interior can invert arbitrary application
 content while the perimeter remains independently configurable.
 
-> **Verified release:** v0.2.6 is verified on Fedora 45 x86_64 with KWin
+> **Verified release:** v0.2.7 is verified on Fedora 45 x86_64 with KWin
 > 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
@@ -76,7 +76,8 @@ workstation recording can be added later with a trusted capture path.
   conservative Minimal canonical-arrow geometry.
 - GPU-resident local analysis, Regional grouping, Schmitt hysteresis, localized
   repainting, and fail-closed native-cursor recovery.
-- Standalone **Adaptive Cursor Studio** desktop app (`adaptivecursor-settings`) with live KWin sync (`Live Apply`), `6×` hotspot pixel loupe, live log-scale WCAG contrast transfer curve, GPU pipeline inspector, and `kwinrc` snippet exporter, plus the embedded KDE System Settings KCM (`kwin_adaptivecursor_config`) — no daemon, input hook, root helper, external screen capture, or custom KWin fork.
+- Standalone **Adaptive Cursor Studio** desktop app (`adaptivecursor-settings`) with live KWin sync (`Live Apply` + automatic `kwinrc` watcher), custom named profiles, `[Effect-adaptivecursor]` INI snippet import/export, interactive stage with custom hex background color picker, `6×` hotspot pixel loupe, live log-scale WCAG contrast transfer curve, GPU pipeline inspector, and the embedded KDE System Settings KCM (`kwin_adaptivecursor_config`) — no daemon, input hook, root helper, external screen capture, or custom KWin fork.
+- Headless CLI controls (`adaptivecursor-settings --toggle`, `--preset <name>`, `--status`, `--list-presets`) suitable for KDE Global Shortcuts and scripts without starting a GUI session, plus extraction-ready translation support (`Messages.sh`, `po/kwin_effect_adaptivecursor.pot`).
 
 ## Quick installation
 
@@ -84,12 +85,12 @@ For the verified Fedora RPM, first confirm the exact KWin ABI:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.7-1.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.7-1.fc45.x86_64.rpm
 ```
 
-Automated **Fedora COPR** SRPM packaging is configured via [`.copr/Makefile`](.copr/Makefile) (`make_srpm` method) with `packaging/kwin-effect-adaptivecursor.spec`. Multi-distro packaging manifests for **openSUSE OBS**, **Arch AUR**, **Debian / KDE Neon**, and **NixOS**, plus **KDE Store (`store.kde.org`)** listing instructions, live in [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`INSTALL.md`](INSTALL.md).
+Automated **Fedora COPR** SRPM packaging is configured via [`.copr/Makefile`](.copr/Makefile) (`make_srpm` method) with `packaging/kwin-effect-adaptivecursor.spec`, and tagged releases also publish `x86_64`/`amd64` multi-distro artifacts (openSUSE Tumbleweed RPM, Debian Testing `.deb`, Arch Linux `pkg.tar.zst`, Fedora COPR SRPM, and `SHA256SUMS-multidistro`) via [`.github/workflows/release.yml`](.github/workflows/release.yml). Multi-distro packaging manifests for **openSUSE OBS**, **Arch AUR** (`PKGBUILD` declares `x86_64` & `aarch64`), **Debian / KDE Neon**, and **NixOS**, plus **KDE Store (`store.kde.org`)** listing instructions, live in [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`INSTALL.md`](INSTALL.md).
 
 Then open **Adaptive Cursor** directly from the KDE Application Launcher /
 KRunner (`Alt+Space`) — or open **System Settings → Window Management → Desktop
@@ -157,11 +158,13 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The validation suite contains twelve tests covering appstream metadata,
+The validation suite contains thirteen tests covering appstream metadata,
 geometry, source policy, interactive preview rendering, KCM controls/presets,
-the standalone Studio settings app, shader contracts, color math, transforms,
-schema, analysis policy, and the deterministic canvas self-test. Nested
-compositor smoke testing is isolated and never targets the live session.
+the standalone Studio settings app, headless CLI and user profiles, shader
+contracts, color math, transforms, schema, analysis policy, and the
+deterministic canvas self-test. Nested compositor smoke testing is isolated
+and never targets the live session. Translations can be extracted via
+`./Messages.sh` into [`po/kwin_effect_adaptivecursor.pot`](po/kwin_effect_adaptivecursor.pot).
 Packaging details are in
 [packaging/kwin-effect-adaptivecursor.spec](packaging/kwin-effect-adaptivecursor.spec).
 
@@ -188,11 +191,13 @@ physical performance benchmarking are not claimed as validated.
 
 ## Distribution roadmap
 
-GitHub Releases ship the verified Fedora 45 RPM and SRPM (`kwin 6.8.3-2.fc45`).
-The repository also includes CI-validated build/package definitions for Fedora COPR
-(`.copr/Makefile`), openSUSE Tumbleweed OBS (`packaging/kwin-effect-adaptivecursor.spec`),
-Arch AUR (`packaging/arch/PKGBUILD`), Debian/Neon (`debian/`), and NixOS (`flake.nix`),
-plus KDE Store discovery instructions in [docs/PACKAGING.md](docs/PACKAGING.md).
+GitHub Releases ship the verified Fedora 45 RPM and SRPM (`kwin 6.8.3-2.fc45`)
+alongside automated `x86_64`/`amd64` builds from `.github/workflows/release.yml`
+for openSUSE Tumbleweed OBS (`packaging/kwin-effect-adaptivecursor.spec`), Arch
+AUR (`packaging/arch/PKGBUILD` declares `x86_64` and `aarch64` for ARM builds),
+Debian Testing/Neon (`debian/`), Fedora COPR (`.copr/Makefile`), and NixOS
+(`flake.nix`), plus KDE Store discovery instructions in
+[docs/PACKAGING.md](docs/PACKAGING.md).
 Live KDE Wayland compositor validation remains Fedora 45 until each additional target is tested on hardware.
 
 ## License and attribution
@@ -209,8 +214,10 @@ works with native KDE cursor themes and does not make Bibata a dependency.
 
 ## Project status
 
-v0.2.5 ships the standalone KDE Application Menu launcher, AppStream metadata,
-live preview color/contrast inspector, and redesigned KCM on top of the
-verified rendering pipeline. The focus remains usability, maintainability,
-compatibility clarity, and user feedback—not speculative cursor feature
-development.
+v0.2.7 expands **Adaptive Cursor Studio** and workflow automation with headless
+CLI switching (`--toggle`, `--preset`, `--status`, `--list-presets`), saved custom
+user profiles, `[Effect-adaptivecursor]` INI snippet import, live `kwinrc` watcher
+sync, a custom hex background swatch in the interactive preview, KDE/Qt i18n
+template extraction (`po/kwin_effect_adaptivecursor.pot`), Arch `aarch64`
+support, automated multi-distro release builds, and reproducible nested
+compositor measurements on top of the verified KWin rendering pipeline.

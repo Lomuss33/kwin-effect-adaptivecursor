@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include "cli_controller.h"
 #include "settings_window.h"
 
 #include <KAboutData>
@@ -10,11 +11,23 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QCoreApplication>
 #include <QIcon>
+#include <QTextStream>
+
+#include <cstdio>
+#include <memory>
 
 int main(int argc, char *argv[])
 {
-    QApplication app(argc, argv);
+    const bool headless = AdaptiveCursorApp::hasHeadlessCliFlags(argc, argv);
+    std::unique_ptr<QCoreApplication> app;
+    if (headless) {
+        app = std::make_unique<QCoreApplication>(argc, argv);
+    } else {
+        app = std::make_unique<QApplication>(argc, argv);
+    }
+
     KLocalizedString::setApplicationDomain("kwin_effect_adaptivecursor");
 
     KAboutData aboutData(
@@ -29,15 +42,35 @@ int main(int argc, char *argv[])
     aboutData.setDesktopFileName(QStringLiteral("org.kde.adaptivecursor"));
     KAboutData::setApplicationData(aboutData);
 
-    app.setDesktopFileName(QStringLiteral("org.kde.adaptivecursor"));
-    app.setWindowIcon(QIcon(QStringLiteral(":/adaptivecursor/adaptive-cursor-logo.svg")));
+    if (!headless) {
+        auto *guiApp = static_cast<QApplication *>(app.get());
+        guiApp->setDesktopFileName(QStringLiteral("org.kde.adaptivecursor"));
+        guiApp->setWindowIcon(QIcon(QStringLiteral(":/adaptivecursor/adaptive-cursor-logo.svg")));
+    }
 
     QCommandLineParser parser;
     aboutData.setupCommandLine(&parser);
-    parser.process(app);
+    AdaptiveCursorApp::registerCliOptions(parser);
+    parser.process(*app);
     aboutData.processCommandLine(&parser);
+
+    if (const auto result = AdaptiveCursorApp::dispatchCliCommand(parser)) {
+        if (!result->stdoutText.isEmpty()) {
+            QTextStream out(stdout);
+            out << result->stdoutText;
+        }
+        if (!result->stderrText.isEmpty()) {
+            QTextStream err(stderr);
+            err << result->stderrText;
+        }
+        return result->exitCode;
+    }
+
+    if (headless) {
+        return 0;
+    }
 
     AdaptiveCursorApp::SettingsWindow window;
     window.show();
-    return app.exec();
+    return app->exec();
 }

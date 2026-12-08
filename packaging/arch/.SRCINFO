@@ -1,9 +1,10 @@
 pkgbase = kwin-effect-adaptivecursor
 	pkgdesc = Adaptive accessibility cursor effect for KDE Plasma 6 Wayland
-	pkgver = 0.2.6
+	pkgver = 0.2.7
 	pkgrel = 1
 	url = https://github.com/Lomuss33/kwin-effect-adaptivecursor
 	arch = x86_64
+	arch = aarch64
 	license = GPL-2.0-or-later
 	checkdepends = python
 	checkdepends = python-pillow
@@ -24,7 +25,7 @@ pkgbase = kwin-effect-adaptivecursor
 	depends = libdrm
 	depends = libepoxy
 	depends = qt6-base
-	source = kwin-effect-adaptivecursor-0.2.6.tar.gz::https://github.com/Lomuss33/kwin-effect-adaptivecursor/archive/refs/tags/v0.2.6.tar.gz
+	source = kwin-effect-adaptivecursor-0.2.7.tar.gz::https://github.com/Lomuss33/kwin-effect-adaptivecursor/archive/refs/tags/v0.2.7.tar.gz
 	sha256sums = SKIP
 
 pkgname = kwin-effect-adaptivecursor

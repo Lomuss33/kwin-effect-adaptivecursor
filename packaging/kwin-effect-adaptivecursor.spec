@@ -24,8 +24,8 @@
 %global kwin_evr 6.8.3-2.fc45
 
 Name:           kwin-effect-adaptivecursor
-Version:        0.2.6
-Release:        6%{?dist}
+Version:        0.2.7
+Release:        1%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 URL:            https://github.com/Lomuss33/kwin-effect-adaptivecursor
@@ -137,6 +137,12 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Tue Dec 08 2026 Lovro Music <lovro@example.invalid> - 0.2.7-1
+- Add headless CLI quick controls (--toggle, --preset, --status, --list-presets) for global shortcuts and scripts.
+- Add custom named user profiles (Save/Delete in Studio and adaptivecursorrc storage) plus [Effect-adaptivecursor] INI snippet importer and live kwinrc QFileSystemWatcher sync.
+- Add Custom Hex Color swatch and color picker to the interactive cursor preview.
+- Add KDE/Qt i18n extraction (Messages.sh, ki18n_install, po/kwin_effect_adaptivecursor.pot), Arch aarch64 packaging support, multi-distro release workflow, and isolated nested overhead measurements (tools/measure_nested.sh).
+
 * Tue Dec 08 2026 Lovro Music <lovro@example.invalid> - 0.2.6-6
 - Capture live KDE Plasma 6 Wayland screenshot for README/AppStream and fix real-desktop font truncation on Native Pointer card and preview header.
 - Add .copr/Makefile and copr_build spec conditional for automated Fedora COPR builds alongside pinned release builds.

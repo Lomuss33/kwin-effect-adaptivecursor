@@ -1,3 +1,12 @@
+kwin-effect-adaptivecursor (0.2.7-1) unstable; urgency=medium
+
+  * Release v0.2.7: add headless CLI controls (--toggle, --preset, --status,
+    --list-presets), custom named user profiles, INI snippet import, live
+    kwinrc file watcher sync, custom hex preview swatch, i18n POT template,
+    Arch aarch64 support, and multi-distro release automation.
+
+ -- Lovro Music <lovro@example.invalid>  Tue, 08 Dec 2026 23:11:21 +0100
+
 kwin-effect-adaptivecursor (0.2.6-1) unstable; urgency=medium
 
   * Initial Debian/Ubuntu/KDE Neon packaging for v0.2.6 with standalone

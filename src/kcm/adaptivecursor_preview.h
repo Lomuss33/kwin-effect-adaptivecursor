@@ -31,6 +31,7 @@ public:
         Checkerboard = 5,
         Dots = 6,
         SplitField = 7,
+        CustomColor = 8,
     };
     Q_ENUM(BackgroundSample)
 
@@ -91,6 +92,10 @@ public:
     void setBackgroundSample(BackgroundSample sample);
     BackgroundSample backgroundSample() const;
 
+    // Sets a user-chosen solid background and switches to the CustomColor sample.
+    void setCustomBackgroundColor(const QColor &color);
+    QColor customBackgroundColor() const;
+
     void setCursorNormalizedPosition(const QPointF &position);
     QPointF cursorNormalizedPosition() const;
     QRectF canvasRect() const;
@@ -114,6 +119,7 @@ private:
     struct CachedIntegral;
 
     void updateSampleButtons();
+    void updateCustomColorButtonIcon();
     void updateCursorFromWidgetPos(const QPointF &widgetPos);
     void ensureCachedScene(const QSize &size);
     void refreshInspectorForScene(const QRect &box,
@@ -138,11 +144,13 @@ private:
     qreal m_automaticComplexityThreshold = 0.18;
 
     BackgroundSample m_backgroundSample = Panorama;
+    QColor m_customBackgroundColor = QColor(0x2d, 0x37, 0x48);
     QPointF m_cursorNormalizedPos = QPointF(0.5, 0.5);
     bool m_dragging = false;
 
     QImage m_cachedBackground;
     BackgroundSample m_cachedSample = Panorama;
+    QColor m_cachedCustomColor;
     QSize m_cachedSize;
     std::unique_ptr<CachedIntegral> m_cachedIntegral;
 
@@ -153,7 +161,8 @@ private:
     QString m_inspectorSummary;
     Telemetry m_latestTelemetry;
 
-    std::array<QToolButton *, 8> m_sampleButtons{};
+    std::array<QToolButton *, 9> m_sampleButtons{};
+    QToolButton *m_pickColorButton = nullptr;
     QToolButton *m_centerButton = nullptr;
     QWidget *m_controlsBar = nullptr;
 };

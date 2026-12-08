@@ -2,15 +2,15 @@
 
 ## Verified Fedora RPM
 
-The published v0.2.6 RPM is a Fedora 45 x86_64 build for exactly:
+The published v0.2.7 RPM is a Fedora 45 x86_64 build for exactly:
 `kwin`, `kwin-common`, `kwin-libs`, and `kwin-devel` `6.8.3-2.fc45`.
 Verify those packages before installing:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.7-1.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.7-1.fc45.x86_64.rpm
 ```
 
 ## Automated Fedora COPR builds
@@ -40,7 +40,7 @@ that changes your session.
 
 Native packaging manifests for additional KDE Plasma 6 distributions live in this repository (built with `-DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=ON` across KWin 6.6–6.8+):
 
-- **Arch Linux / AUR:** [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD) & [`.SRCINFO`](packaging/arch/.SRCINFO)
+- **Arch Linux / AUR (`x86_64`, `aarch64`):** [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD) & [`.SRCINFO`](packaging/arch/.SRCINFO)
 - **openSUSE Tumbleweed (OBS):** [`packaging/kwin-effect-adaptivecursor.spec`](packaging/kwin-effect-adaptivecursor.spec) (`%if 0%{?suse_version}`)
 - **Debian Testing / KDE Neon / Kubuntu (Plasma 6):** [`debian/`](debian/control) (`dpkg-buildpackage -b -us -uc`)
 - **NixOS:** [`flake.nix`](flake.nix) (`nix build`)

@@ -85,3 +85,30 @@ plasma-apply-cursortheme Bibata-Original-Ice --size 22
 for theme and size. It may report that a Plasma session restart is needed for
 the newly applied cursor theme to display correctly. Do not change the live
 configuration without user approval.
+
+## Headless CLI, custom user profiles & INI snippets
+
+`adaptivecursor-settings` supports headless CLI commands that do not open a
+Qt GUI window and reconfigure KWin over D-Bus when a compositor session is active:
+
+```sh
+adaptivecursor-settings --toggle          # Toggle Native Pointer <-> last profile
+adaptivecursor-settings --preset <name>   # Apply built-in alias or saved user profile
+adaptivecursor-settings --status          # Print active [Effect-adaptivecursor] state
+adaptivecursor-settings --list-presets    # List built-in aliases and saved profiles
+```
+
+Bind `adaptivecursor-settings --toggle` to a KDE Global Shortcut to pause or
+resume the effect immediately during screencasts or games. Built-in aliases
+include `smart` (`smart-contrast`), `compact` (`compact-bold`), `exact`
+(`windows`), `native` (`off`), `adaptive` (`default`), `maximum`, `minimal`,
+and `ultimate`.
+
+Named user profiles (up to 12, max 40 characters) are persisted in
+`~/.config/adaptivecursorrc` under `[UserProfiles]` and can be saved/deleted
+from the Studio **Saved:** bar or selected with `--preset <name>`. Studio
+also watches `~/.config/kwinrc` (`QFileSystemWatcher`) to stay synchronized with
+external CLI/KCM changes when there are no unsaved edits, includes an **Import…**
+dialog on the **System & Pipeline** page to apply pasted `[Effect-adaptivecursor]`
+INI snippets, and provides a custom **Hex / …** background color swatch in the
+interactive preview.

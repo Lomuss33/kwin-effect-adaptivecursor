@@ -7,12 +7,17 @@
 #include "adaptivecursorconfig.h"
 #include "profile_card.h"
 #include "settings_window.h"
+#include "telemetry_widgets.h"
+#include "user_profiles.h"
 
 #include <KConfig>
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <QComboBox>
+#include <QCoreApplication>
 #include <QDoubleSpinBox>
+#include <QFile>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -20,8 +25,6 @@
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QtTest>
-
-#include "telemetry_widgets.h"
 
 class TestAdaptiveCursorApp final : public QObject
 {
@@ -32,7 +35,9 @@ private Q_SLOTS:
     {
         QVERIFY(m_configDir.isValid());
         qputenv("XDG_CONFIG_HOME", m_configDir.path().toUtf8());
+        qputenv("XDG_RUNTIME_DIR", m_configDir.path().toUtf8());
         qputenv("QT_QPA_PLATFORM", "offscreen");
+        qputenv("DBUS_SESSION_BUS_ADDRESS", "disabled:");
     }
 
     void studioWorkflowAndPersistence()
@@ -163,6 +168,90 @@ private Q_SLOTS:
         defaultsBtn->click();
         QCOMPARE(window.currentState().preset, 2);
         QCOMPARE(window.currentState().renderMode, 4);
+    }
+
+    void customProfilesIniImportAndLiveWatcher()
+    {
+        QFile::remove(m_configDir.filePath(QStringLiteral("kwinrc")));
+        QFile::remove(m_configDir.filePath(QStringLiteral("adaptivecursorrc")));
+
+        AdaptiveCursorApp::SettingsWindow window;
+        auto *iniEdit = window.findChild<QPlainTextEdit *>(QStringLiteral("iniExportEdit"));
+        auto *userProfileCombo = window.findChild<QComboBox *>(QStringLiteral("userProfileCombo"));
+        auto *saveProfileBtn = window.findChild<QPushButton *>(QStringLiteral("saveProfileButton"));
+        auto *deleteProfileBtn = window.findChild<QPushButton *>(QStringLiteral("deleteProfileButton"));
+        auto *importIniBtn = window.findChild<QPushButton *>(QStringLiteral("importIniButton"));
+        auto *nativeCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("nativeProfileCard"));
+        QVERIFY(iniEdit && userProfileCombo && saveProfileBtn && deleteProfileBtn && importIniBtn && nativeCard);
+
+        // Invalid INI snippet leaves current state unchanged and returns descriptive error
+        const AdaptiveCursorApp::CursorSettingsState beforeBadIni = window.currentState();
+        QString iniError;
+        QVERIFY(!window.importIniText(QStringLiteral("[OtherGroup]\nRenderMode=1\n"), &iniError));
+        QVERIFY(!iniError.isEmpty());
+        QVERIFY(window.currentState().equals(beforeBadIni));
+
+        // Valid INI snippet applies and updates INI export
+        iniError.clear();
+        const QString snippet = QStringLiteral(
+            "[Effect-adaptivecursor]\n"
+            "RenderMode=1\n"
+            "OutlineStyle=7\n"
+            "OutlineWidth=2.50\n"
+            "RegionalRadius=9.0\n");
+        QVERIFY2(window.importIniText(snippet, &iniError), qPrintable(iniError));
+        QVERIFY(iniError.isEmpty());
+        QCOMPARE(window.currentState().renderMode, 1);
+        QCOMPARE(window.currentState().outlineStyle, 7);
+        QCOMPARE(window.currentState().outlineWidth, 2.5);
+        QCOMPARE(window.currentState().regionalRadius, 9.0);
+        QVERIFY(iniEdit->toPlainText().contains(QStringLiteral("OutlineWidth=2.50")));
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+
+        // Saved custom user profiles: list, select, auto-clear on divergence, and delete
+        AdaptiveCursorApp::CursorSettingsState gamingState = AdaptiveCursorApp::compactRecommendedState();
+        gamingState.outlineWidth = 3.75;
+        QString saveErr;
+        QVERIFY2(AdaptiveCursorApp::saveUserProfile(QStringLiteral("Gaming"), gamingState, &saveErr), qPrintable(saveErr));
+        window.refreshUserProfilesCombo();
+        QCOMPARE(userProfileCombo->count(), 2);
+        QCOMPARE(userProfileCombo->itemText(1), QStringLiteral("Gaming"));
+        QVERIFY(!deleteProfileBtn->isEnabled());
+
+        userProfileCombo->setCurrentIndex(1);
+        QCOMPARE(window.currentState().outlineWidth, 3.75);
+        QCOMPARE(userProfileCombo->currentIndex(), 1);
+        QVERIFY(deleteProfileBtn->isEnabled());
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+
+        // Diverging back to Native clears user profile selection & disables Delete
+        nativeCard->click();
+        QCOMPARE(window.currentState().renderMode, 0);
+        QCOMPARE(userProfileCombo->currentIndex(), 0);
+        QVERIFY(!deleteProfileBtn->isEnabled());
+
+        // Selecting and deleting custom profile removes it from adaptivecursorrc
+        userProfileCombo->setCurrentIndex(1);
+        QCOMPARE(window.currentState().outlineWidth, 3.75);
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+        deleteProfileBtn->click();
+        QCOMPARE(userProfileCombo->count(), 1);
+        QVERIFY(!deleteProfileBtn->isEnabled());
+        QVERIFY(!AdaptiveCursorApp::findUserProfile(QStringLiteral("Gaming")).has_value());
+
+        // External write to kwinrc triggers automatic QFileSystemWatcher reload when clean
+        AdaptiveCursorApp::SettingsWindow watcherWindow;
+        QCoreApplication::processEvents();
+        QVERIFY(!watcherWindow.hasUnsavedChanges());
+        {
+            KConfig extCfg(m_configDir.filePath(QStringLiteral("kwinrc")), KConfig::SimpleConfig);
+            KConfigGroup extGroup(&extCfg, QStringLiteral("Effect-adaptivecursor"));
+            extGroup.writeEntry("Preset", 4);
+            extGroup.writeEntry("OutlineWidth", 4.25);
+            QVERIFY(extCfg.sync());
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(watcherWindow.currentState().outlineWidth, 4.25, 2500);
+        QVERIFY(!watcherWindow.hasUnsavedChanges());
     }
 
 private:

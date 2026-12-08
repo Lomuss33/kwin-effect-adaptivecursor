@@ -6,14 +6,18 @@
 #pragma once
 
 #include "cursor_presets.h"
+#include "user_profiles.h"
 
+#include <QByteArray>
 #include <QMainWindow>
 #include <QPalette>
+#include <QVector>
 
 class QButtonGroup;
 class QCloseEvent;
 class QComboBox;
 class QDoubleSpinBox;
+class QFileSystemWatcher;
 class QFrame;
 class QLabel;
 class QPlainTextEdit;
@@ -56,6 +60,9 @@ public Q_SLOTS:
     void restoreDefaults();
     void refreshCompositorStatus();
     void setThemeMode(ThemeMode mode);
+    void refreshUserProfilesCombo();
+    bool applyUserProfileByName(const QString &name);
+    bool importIniText(const QString &iniText, QString *error = nullptr);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -80,22 +87,38 @@ private:
     void updateActionButtons();
     void updateContextualEnablement();
     void updatePipelineAndIniExport();
+    void syncUserProfileSelection();
+    void saveCurrentAsUserProfile();
+    void deleteSelectedUserProfile();
+    void openImportIniDialog();
     void copyIniSnippet();
+    void setupConfigWatcher();
+    void ensureKwinrcWatched();
+    void onExternalConfigSignal();
+    void flushPendingExternalReload();
     void openCursorThemeSettings();
     void enableEffectInKwin();
     void triggerKwinReconfigure();
 
     CursorSettingsState m_state;
     CursorSettingsState m_savedState;
+    QVector<NamedUserProfile> m_userProfiles;
     bool m_updatingWidgets = false;
     bool m_liveApply = true;
     bool m_effectLoaded = false;
     bool m_effectSupported = true;
     bool m_kwinAvailable = false;
+    bool m_modalDialogOpen = false;
+    bool m_pendingExternalReload = false;
     ThemeMode m_themeMode = SystemTheme;
     QPalette m_systemPalette;
 
     QTimer *m_liveApplyTimer = nullptr;
+    QFileSystemWatcher *m_configWatcher = nullptr;
+    QTimer *m_externalReloadTimer = nullptr;
+    QByteArray m_lastKwinrcBytes;
+    QString m_watchedConfigDir;
+    QString m_watchedKwinrcPath;
 
     // Header bar
     QLabel *m_headerLogoLabel = nullptr;
@@ -127,6 +150,9 @@ private:
     ProfileCard *m_exactCard = nullptr;
     ProfileCard *m_nativeCard = nullptr;
     QComboBox *m_presetCombo = nullptr;
+    QComboBox *m_userProfileCombo = nullptr;
+    QPushButton *m_saveProfileButton = nullptr;
+    QPushButton *m_deleteProfileButton = nullptr;
     QButtonGroup *m_shapeGroup = nullptr;
     QPushButton *m_shapeNativeButton = nullptr;
     QPushButton *m_shapeMinimalButton = nullptr;
@@ -162,6 +188,7 @@ private:
     QPushButton *m_sysReloadButton = nullptr;
     QLabel *m_pipelineFlowLabel = nullptr;
     QPlainTextEdit *m_iniExportEdit = nullptr;
+    QPushButton *m_importIniButton = nullptr;
     QPushButton *m_copyIniButton = nullptr;
     QPushButton *m_sysThemeButton = nullptr;
     QLabel *m_sysThemeStatusLabel = nullptr;

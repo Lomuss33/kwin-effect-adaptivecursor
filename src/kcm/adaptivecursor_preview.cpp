@@ -5,12 +5,16 @@
 
 #include "adaptivecursor_preview.h"
 
+#include <QColorDialog>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPaintEvent>
+#include <QPen>
+#include <QPixmap>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -285,13 +289,18 @@ void fillDots(QPainter &painter, const QRect &rect, int step, int dotSize)
     }
 }
 
-void paintBackgroundSample(QImage &canvas, AdaptiveCursorPreview::BackgroundSample sample)
+void paintBackgroundSample(QImage &canvas,
+                           AdaptiveCursorPreview::BackgroundSample sample,
+                           const QColor &customColor)
 {
     QPainter painter(&canvas);
     painter.setRenderHint(QPainter::Antialiasing, false);
     const QRect full = canvas.rect();
 
     switch (sample) {
+    case AdaptiveCursorPreview::CustomColor:
+        painter.fillRect(full, customColor);
+        break;
     case AdaptiveCursorPreview::Dark:
         painter.fillRect(full, QColor("#20242a"));
         break;
@@ -454,7 +463,7 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     barLayout->setContentsMargins(0, 4, 0, 0);
     barLayout->setSpacing(1);
 
-    const std::array<std::pair<BackgroundSample, QString>, 8> samples = {{
+    const std::array<std::pair<BackgroundSample, QString>, 9> samples = {{
         {Panorama, tr("All")},
         {Dark, tr("Dark")},
         {MediumGray, tr("#808080")},
@@ -463,6 +472,7 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
         {Checkerboard, tr("Check")},
         {Dots, tr("Dots")},
         {Light, tr("Light")},
+        {CustomColor, tr("Hex")},
     }};
 
     for (size_t i = 0; i < samples.size(); ++i) {
@@ -477,9 +487,30 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
             setBackgroundSample(sampleValue);
             setCursorNormalizedPosition(QPointF(0.5, 0.5));
         });
+        if (sampleValue == CustomColor) {
+            button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            button->setIconSize(QSize(10, 10));
+        }
         barLayout->addWidget(button);
         m_sampleButtons[i] = button;
     }
+
+    m_pickColorButton = new QToolButton(m_controlsBar);
+    m_pickColorButton->setObjectName(QStringLiteral("previewPickColorButton"));
+    m_pickColorButton->setText(QStringLiteral("…"));
+    m_pickColorButton->setAccessibleName(tr("Pick custom background color"));
+    m_pickColorButton->setAutoRaise(true);
+    m_pickColorButton->setFocusPolicy(Qt::TabFocus);
+    m_pickColorButton->setToolTip(tr("Choose custom background hex color…"));
+    connect(m_pickColorButton, &QToolButton::clicked, this, [this]() {
+        const QColor chosen = QColorDialog::getColor(
+            m_customBackgroundColor, this, tr("Select Preview Background Color"));
+        if (chosen.isValid()) {
+            setCustomBackgroundColor(chosen);
+            setCursorNormalizedPosition(QPointF(0.5, 0.5));
+        }
+    });
+    barLayout->addWidget(m_pickColorButton);
 
     barLayout->addStretch(1);
     m_centerButton = new QToolButton(m_controlsBar);
@@ -598,6 +629,23 @@ AdaptiveCursorPreview::BackgroundSample AdaptiveCursorPreview::backgroundSample(
     return m_backgroundSample;
 }
 
+void AdaptiveCursorPreview::setCustomBackgroundColor(const QColor &color)
+{
+    if (!color.isValid()) {
+        return;
+    }
+    // The preview scene is opaque RGB32; drop any alpha rather than blending it.
+    m_customBackgroundColor = QColor(color.rgb());
+    m_backgroundSample = CustomColor;
+    updateSampleButtons();
+    update();
+}
+
+QColor AdaptiveCursorPreview::customBackgroundColor() const
+{
+    return m_customBackgroundColor;
+}
+
 void AdaptiveCursorPreview::setCursorNormalizedPosition(const QPointF &position)
 {
     const QPointF clamped(std::clamp(position.x(), 0.06, 0.94),
@@ -652,6 +700,31 @@ void AdaptiveCursorPreview::updateSampleButtons()
             == QStringLiteral("previewSample_%1").arg(int(m_backgroundSample));
         button->setChecked(isActive);
     }
+    updateCustomColorButtonIcon();
+}
+
+void AdaptiveCursorPreview::updateCustomColorButtonIcon()
+{
+    QToolButton *button = m_sampleButtons[size_t(CustomColor)];
+    if (!button) {
+        return;
+    }
+    const qreal dpr = std::max<qreal>(1.0, devicePixelRatioF());
+    const int pixelExtent = qRound(10.0 * dpr);
+    QPixmap swatch(pixelExtent, pixelExtent);
+    swatch.setDevicePixelRatio(dpr);
+    swatch.fill(m_customBackgroundColor);
+    {
+        QPainter painter(&swatch);
+        QPen borderPen(palette().mid().color(), 0);
+        borderPen.setCosmetic(true);
+        painter.setPen(borderPen);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(QRectF(0.0, 0.0, 10.0 - (1.0 / dpr), 10.0 - (1.0 / dpr)));
+    }
+    button->setIcon(QIcon(swatch));
+    button->setToolTip(tr("Custom background color (%1)")
+                           .arg(m_customBackgroundColor.name().toUpper()));
 }
 
 void AdaptiveCursorPreview::updateCursorFromWidgetPos(const QPointF &widgetPos)
@@ -667,14 +740,16 @@ void AdaptiveCursorPreview::updateCursorFromWidgetPos(const QPointF &widgetPos)
 
 void AdaptiveCursorPreview::ensureCachedScene(const QSize &size)
 {
-    if (m_cachedIntegral && m_cachedSize == size && m_cachedSample == m_backgroundSample) {
+    if (m_cachedIntegral && m_cachedSize == size && m_cachedSample == m_backgroundSample
+        && (m_backgroundSample != CustomColor || m_cachedCustomColor == m_customBackgroundColor)) {
         return;
     }
     m_cachedBackground = QImage(size, QImage::Format_RGB32);
-    paintBackgroundSample(m_cachedBackground, m_backgroundSample);
+    paintBackgroundSample(m_cachedBackground, m_backgroundSample, m_customBackgroundColor);
     m_cachedIntegral = std::make_unique<CachedIntegral>(m_cachedBackground);
     m_cachedSize = size;
     m_cachedSample = m_backgroundSample;
+    m_cachedCustomColor = m_customBackgroundColor;
 }
 
 void AdaptiveCursorPreview::refreshInspectorForScene(const QRect &box,
@@ -828,14 +903,14 @@ void AdaptiveCursorPreview::keyPressEvent(QKeyEvent *event)
         return;
     case Qt::Key_PageDown:
     case Qt::Key_BracketRight: {
-        const int next = (int(m_backgroundSample) + 1) % 8;
+        const int next = (int(m_backgroundSample) + 1) % 9;
         setBackgroundSample(static_cast<BackgroundSample>(next));
         event->accept();
         return;
     }
     case Qt::Key_PageUp:
     case Qt::Key_BracketLeft: {
-        const int prev = (int(m_backgroundSample) + 7) % 8;
+        const int prev = (int(m_backgroundSample) + 8) % 9;
         setBackgroundSample(static_cast<BackgroundSample>(prev));
         event->accept();
         return;

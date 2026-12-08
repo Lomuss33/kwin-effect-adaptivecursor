@@ -9,6 +9,7 @@
 #include "adaptivecursorconfig.h"
 #include "profile_card.h"
 #include "telemetry_widgets.h"
+#include "user_profiles.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -20,17 +21,23 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDBusConnection>
-#include <QDBusInterface>
-#include <QDBusReply>
+#include <QDBusMessage>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFile>
+#include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QInputDialog>
 #include <QKeySequence>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
@@ -174,6 +181,18 @@ void writeConfigState(const CursorSettingsState &state)
     cfg->save();
 }
 
+QByteArray readFileBytes(const QString &path)
+{
+    if (path.isEmpty()) {
+        return {};
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return file.readAll();
+}
+
 } // namespace
 
 SettingsWindow::SettingsWindow(QWidget *parent)
@@ -220,6 +239,7 @@ SettingsWindow::SettingsWindow(QWidget *parent)
     }
 
     loadFromDisk();
+    setupConfigWatcher();
     refreshCompositorStatus();
 }
 
@@ -616,6 +636,44 @@ QWidget *SettingsWindow::buildPresetsPage()
         applyStateToWidgets(m_state);
         commitPendingChange();
     });
+
+    auto *userProfilesRow = new QHBoxLayout();
+    userProfilesRow->setSpacing(6);
+    auto *savedLabel = makeMutedHint(i18n("Saved:"), profilesCard);
+    savedLabel->setWordWrap(false);
+
+    m_userProfileCombo = new QComboBox(profilesCard);
+    m_userProfileCombo->setObjectName(QStringLiteral("userProfileCombo"));
+    m_userProfileCombo->setMinimumWidth(140);
+    m_userProfileCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_userProfileCombo->setToolTip(i18n("Saved custom profiles (max 12; also usable with --preset <name>)."));
+    connect(m_userProfileCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (m_updatingWidgets || index <= 0) {
+            m_deleteProfileButton->setEnabled(index > 0);
+            return;
+        }
+        const QString name = m_userProfileCombo->itemData(index).toString();
+        if (!applyUserProfileByName(name)) {
+            refreshUserProfilesCombo();
+        }
+    });
+
+    m_saveProfileButton = new QPushButton(i18n("Save…"), profilesCard);
+    m_saveProfileButton->setObjectName(QStringLiteral("saveProfileButton"));
+    m_saveProfileButton->setToolTip(i18n("Save current settings as a named custom profile."));
+    connect(m_saveProfileButton, &QPushButton::clicked, this, &SettingsWindow::saveCurrentAsUserProfile);
+
+    m_deleteProfileButton = new QPushButton(i18n("Delete"), profilesCard);
+    m_deleteProfileButton->setObjectName(QStringLiteral("deleteProfileButton"));
+    m_deleteProfileButton->setToolTip(i18n("Delete the currently selected custom profile."));
+    m_deleteProfileButton->setEnabled(false);
+    connect(m_deleteProfileButton, &QPushButton::clicked, this, &SettingsWindow::deleteSelectedUserProfile);
+
+    userProfilesRow->addWidget(savedLabel);
+    userProfilesRow->addWidget(m_userProfileCombo, 1);
+    userProfilesRow->addWidget(m_saveProfileButton);
+    userProfilesRow->addWidget(m_deleteProfileButton);
+    profilesLayout->addLayout(userProfilesRow);
 
     layout->addWidget(profilesCard);
 
@@ -1123,8 +1181,14 @@ QWidget *SettingsWindow::buildSystemPage()
     iniLayout->setSpacing(5);
 
     auto *iniTop = new QHBoxLayout();
+    iniTop->setSpacing(6);
     iniTop->addWidget(makeSectionHeading(i18n("Live kwinrc Snippet"), iniCard));
     iniTop->addStretch(1);
+    m_importIniButton = new QPushButton(i18n("Import…"), iniCard);
+    m_importIniButton->setObjectName(QStringLiteral("importIniButton"));
+    m_importIniButton->setToolTip(i18n("Paste an [Effect-adaptivecursor] INI snippet to apply its settings."));
+    connect(m_importIniButton, &QPushButton::clicked, this, &SettingsWindow::openImportIniDialog);
+    iniTop->addWidget(m_importIniButton);
     m_copyIniButton = new QPushButton(i18n("Copy Snippet"), iniCard);
     m_copyIniButton->setObjectName(QStringLiteral("copyIniButton"));
     connect(m_copyIniButton, &QPushButton::clicked, this, &SettingsWindow::copyIniSnippet);
@@ -1138,6 +1202,11 @@ QWidget *SettingsWindow::buildSystemPage()
     m_iniExportEdit->setMinimumHeight(56);
     m_iniExportEdit->setMaximumHeight(116);
     iniLayout->addWidget(m_iniExportEdit, 1);
+    auto *cliTip = makeMutedHint(
+        i18n("CLI shortcut: bind \"adaptivecursor-settings --toggle\" to a KDE Global Shortcut to pause or resume instantly."),
+        iniCard);
+    cliTip->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    iniLayout->addWidget(cliTip);
     layout->addWidget(iniCard, 1);
 
     scroll->setWidget(page);
@@ -1278,6 +1347,9 @@ void SettingsWindow::loadFromDisk()
     m_liveApplyTimer->stop();
     m_state = readConfigState();
     m_savedState = m_state;
+    m_lastKwinrcBytes = readFileBytes(m_watchedKwinrcPath);
+    m_pendingExternalReload = false;
+    refreshUserProfilesCombo();
     applyStateToWidgets(m_state);
     updateActionButtons();
 }
@@ -1286,6 +1358,9 @@ bool SettingsWindow::saveAndApply()
 {
     m_liveApplyTimer->stop();
     writeConfigState(m_state);
+    m_lastKwinrcBytes = readFileBytes(m_watchedKwinrcPath);
+    m_pendingExternalReload = false;
+    ensureKwinrcWatched();
     m_savedState = m_state;
     triggerKwinReconfigure();
     updateActionButtons();
@@ -1302,6 +1377,7 @@ void SettingsWindow::revertChanges()
         saveAndApply();
     } else {
         updateActionButtons();
+        flushPendingExternalReload();
     }
 }
 
@@ -1347,6 +1423,7 @@ void SettingsWindow::applyStateToWidgets(const CursorSettingsState &state)
 {
     m_updatingWidgets = true;
     const QSignalBlocker bPreset(m_presetCombo);
+    const QSignalBlocker bUserProfile(m_userProfileCombo);
     const QSignalBlocker bRender(m_renderModeCombo);
     const QSignalBlocker bOutline(m_outlineStyleCombo);
     const QSignalBlocker bWidthSlider(m_outlineWidthSlider);
@@ -1423,6 +1500,7 @@ void SettingsWindow::syncDerivedUi()
     m_nativeCard->setChecked(isNative);
 
     m_contrastScope->setState(m_state);
+    syncUserProfileSelection();
     updateStageBadge();
     updateContextualEnablement();
     updatePipelineAndIniExport();
@@ -1523,38 +1601,297 @@ void SettingsWindow::updatePipelineAndIniExport()
         passes << i18n("[4. Premult Composite (%1)]").arg(geom);
     }
     m_pipelineFlowLabel->setText(passes.join(QStringLiteral("  →  ")));
+    m_iniExportEdit->setPlainText(formatIniSnippet(m_state));
+}
 
-    const QString iniText = QStringLiteral(
-        "[Effect-adaptivecursor]\n"
-        "Preset=%1\n"
-        "GeometryMode=%2\n"
-        "RenderMode=%3\n"
-        "OutlineStyle=%4\n"
-        "OutlineWidth=%5\n"
-        "DecisionGranularity=%6\n"
-        "MinimumContrast=%7\n"
-        "InversionStrength=%8\n"
-        "RegionalRadius=%9\n"
-        "DecisionHysteresis=%10\n"
-        "AdaptiveThreshold=%11\n"
-        "AdaptiveSoftness=%12\n"
-        "TransitionSoftness=%13\n"
-        "AutomaticComplexityThreshold=%14")
-        .arg(m_state.preset)
-        .arg(m_state.geometryMode)
-        .arg(m_state.renderMode)
-        .arg(m_state.outlineStyle)
-        .arg(m_state.outlineWidth, 0, 'f', 2)
-        .arg(m_state.decisionGranularity)
-        .arg(m_state.minimumContrast, 0, 'f', 2)
-        .arg(m_state.inversionStrength, 0, 'f', 2)
-        .arg(m_state.regionalRadius, 0, 'f', 1)
-        .arg(m_state.decisionHysteresis, 0, 'f', 3)
-        .arg(m_state.adaptiveThreshold, 0, 'f', 3)
-        .arg(m_state.adaptiveSoftness, 0, 'f', 2)
-        .arg(m_state.transitionSoftness, 0, 'f', 2)
-        .arg(m_state.automaticComplexityThreshold, 0, 'f', 2);
-    m_iniExportEdit->setPlainText(iniText);
+void SettingsWindow::refreshUserProfilesCombo()
+{
+    if (!m_userProfileCombo) {
+        return;
+    }
+    const QString previousSelection = m_userProfileCombo->currentData().toString();
+    m_userProfiles = loadUserProfiles();
+
+    const QSignalBlocker blocker(m_userProfileCombo);
+    m_userProfileCombo->clear();
+    m_userProfileCombo->addItem(i18n("Saved profiles…"));
+    for (const NamedUserProfile &profile : std::as_const(m_userProfiles)) {
+        m_userProfileCombo->addItem(profile.name, profile.name);
+    }
+
+    if (!previousSelection.isEmpty()) {
+        for (int i = 1; i < m_userProfileCombo->count(); ++i) {
+            if (m_userProfileCombo->itemData(i).toString().compare(previousSelection, Qt::CaseInsensitive) == 0) {
+                m_userProfileCombo->setCurrentIndex(i);
+                break;
+            }
+        }
+    }
+    syncUserProfileSelection();
+}
+
+void SettingsWindow::syncUserProfileSelection()
+{
+    if (!m_userProfileCombo || !m_deleteProfileButton) {
+        return;
+    }
+    const QSignalBlocker blocker(m_userProfileCombo);
+
+    const int currentIdx = m_userProfileCombo->currentIndex();
+    if (currentIdx > 0 && currentIdx <= m_userProfiles.size()) {
+        const QString currentName = m_userProfileCombo->itemData(currentIdx).toString();
+        for (const NamedUserProfile &profile : std::as_const(m_userProfiles)) {
+            if (profile.name.compare(currentName, Qt::CaseInsensitive) == 0
+                && m_state.equals(profile.state)) {
+                m_deleteProfileButton->setEnabled(true);
+                return;
+            }
+        }
+    }
+
+    int matchedIdx = 0;
+    for (int i = 0; i < m_userProfiles.size(); ++i) {
+        if (m_state.equals(m_userProfiles.at(i).state)) {
+            matchedIdx = i + 1;
+            break;
+        }
+    }
+    m_userProfileCombo->setCurrentIndex(matchedIdx);
+    m_deleteProfileButton->setEnabled(matchedIdx > 0);
+}
+
+bool SettingsWindow::applyUserProfileByName(const QString &name)
+{
+    const std::optional<NamedUserProfile> profile = findUserProfile(name);
+    if (!profile.has_value()) {
+        return false;
+    }
+    m_state = profile->state;
+    applyStateToWidgets(m_state);
+    commitPendingChange();
+    return true;
+}
+
+void SettingsWindow::saveCurrentAsUserProfile()
+{
+    const CursorSettingsState stateToSave = m_state;
+    const QString suggested = (m_userProfileCombo && m_userProfileCombo->currentIndex() > 0)
+        ? m_userProfileCombo->currentText()
+        : QString();
+
+    m_modalDialogOpen = true;
+    bool ok = false;
+    const QString rawName = QInputDialog::getText(
+        this,
+        i18n("Save Custom Profile"),
+        i18n("Profile name (usable with --preset <name>):"),
+        QLineEdit::Normal,
+        suggested,
+        &ok);
+    if (!ok) {
+        m_modalDialogOpen = false;
+        flushPendingExternalReload();
+        return;
+    }
+
+    QString validationError;
+    if (!validateUserProfileName(rawName, &validationError)) {
+        QMessageBox::warning(this, i18n("Cannot Save Profile"), validationError);
+        m_modalDialogOpen = false;
+        flushPendingExternalReload();
+        return;
+    }
+
+    if (const std::optional<NamedUserProfile> existing = findUserProfile(rawName)) {
+        const auto answer = QMessageBox::question(
+            this,
+            i18n("Overwrite Profile?"),
+            i18n("A profile named '%1' already exists. Overwrite it?").arg(existing->name),
+            QMessageBox::Yes | QMessageBox::Cancel,
+            QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes) {
+            m_modalDialogOpen = false;
+            flushPendingExternalReload();
+            return;
+        }
+    }
+
+    QString error;
+    const bool saved = saveUserProfile(rawName, stateToSave, &error);
+    if (!saved) {
+        QMessageBox::warning(this, i18n("Cannot Save Profile"), error);
+        m_modalDialogOpen = false;
+        flushPendingExternalReload();
+        return;
+    }
+    m_modalDialogOpen = false;
+
+    refreshUserProfilesCombo();
+    const QString trimmed = rawName.trimmed();
+    const QSignalBlocker blocker(m_userProfileCombo);
+    for (int i = 1; i < m_userProfileCombo->count(); ++i) {
+        if (m_userProfileCombo->itemData(i).toString().compare(trimmed, Qt::CaseInsensitive) == 0) {
+            m_userProfileCombo->setCurrentIndex(i);
+            m_deleteProfileButton->setEnabled(true);
+            break;
+        }
+    }
+    updateStageBadge();
+    flushPendingExternalReload();
+}
+
+void SettingsWindow::deleteSelectedUserProfile()
+{
+    if (!m_userProfileCombo) {
+        return;
+    }
+    const int idx = m_userProfileCombo->currentIndex();
+    if (idx <= 0) {
+        return;
+    }
+    const QString name = m_userProfileCombo->itemData(idx).toString();
+    if (name.isEmpty()) {
+        return;
+    }
+    if (!deleteUserProfile(name)) {
+        QMessageBox::warning(
+            this,
+            i18n("Cannot Delete Profile"),
+            i18n("Could not delete profile '%1' from adaptivecursorrc.").arg(name));
+        return;
+    }
+    refreshUserProfilesCombo();
+    updateStageBadge();
+}
+
+bool SettingsWindow::importIniText(const QString &iniText, QString *error)
+{
+    CursorSettingsState parsed = kcfgDefaultCursorSettingsState();
+    if (!parseIniSnippet(iniText, parsed, error)) {
+        return false;
+    }
+    m_state = parsed;
+    applyStateToWidgets(m_state);
+    commitPendingChange();
+    return true;
+}
+
+void SettingsWindow::openImportIniDialog()
+{
+    m_modalDialogOpen = true;
+    QDialog dialog(this);
+    dialog.setWindowTitle(i18n("Import kwinrc Snippet"));
+    dialog.resize(460, 320);
+
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(14, 14, 14, 14);
+    layout->setSpacing(10);
+
+    layout->addWidget(makeMutedHint(
+        i18n("Paste an [Effect-adaptivecursor] INI snippet exported from Studio or kwinrc:"),
+        &dialog));
+
+    auto *edit = new QPlainTextEdit(&dialog);
+    edit->setObjectName(QStringLiteral("importIniTextEdit"));
+    edit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    edit->setPlaceholderText(QStringLiteral(
+        "[Effect-adaptivecursor]\nPreset=6\nGeometryMode=1\nRenderMode=1\nOutlineStyle=7\nOutlineWidth=1.00"));
+    layout->addWidget(edit, 1);
+
+    auto *errLabel = new QLabel(&dialog);
+    errLabel->setWordWrap(true);
+    const bool darkBg = palette().color(QPalette::Window).lightness() < 128;
+    errLabel->setStyleSheet(darkBg ? QStringLiteral("color: #f87171;") : QStringLiteral("color: #b91c1c;"));
+    errLabel->setVisible(false);
+    layout->addWidget(errLabel);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    if (QPushButton *okBtn = buttons->button(QDialogButtonBox::Ok)) {
+        okBtn->setText(i18n("Apply"));
+    }
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [this, &dialog, edit, errLabel]() {
+        QString error;
+        if (!importIniText(edit->toPlainText(), &error)) {
+            errLabel->setText(error);
+            errLabel->setVisible(true);
+            return;
+        }
+        dialog.accept();
+    });
+    layout->addWidget(buttons);
+
+    dialog.exec();
+    m_modalDialogOpen = false;
+    flushPendingExternalReload();
+}
+
+void SettingsWindow::setupConfigWatcher()
+{
+    m_watchedConfigDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    m_watchedKwinrcPath = m_watchedConfigDir + QStringLiteral("/kwinrc");
+    m_lastKwinrcBytes = readFileBytes(m_watchedKwinrcPath);
+
+    m_externalReloadTimer = new QTimer(this);
+    m_externalReloadTimer->setSingleShot(true);
+    m_externalReloadTimer->setInterval(80);
+    connect(m_externalReloadTimer, &QTimer::timeout, this, [this]() {
+        ensureKwinrcWatched();
+        const QByteArray currentBytes = readFileBytes(m_watchedKwinrcPath);
+        if (currentBytes == m_lastKwinrcBytes) {
+            return;
+        }
+        if (m_modalDialogOpen || hasUnsavedChanges() || m_liveApplyTimer->isActive()) {
+            m_pendingExternalReload = true;
+            return;
+        }
+        m_lastKwinrcBytes = currentBytes;
+        m_pendingExternalReload = false;
+        const CursorSettingsState diskState = readConfigState();
+        if (!diskState.equals(m_savedState) || !diskState.equals(m_state)) {
+            loadFromDisk();
+        }
+        refreshCompositorStatus();
+    });
+
+    m_configWatcher = new QFileSystemWatcher(this);
+    if (!m_watchedConfigDir.isEmpty() && QFileInfo::exists(m_watchedConfigDir)) {
+        m_configWatcher->addPath(m_watchedConfigDir);
+    }
+    ensureKwinrcWatched();
+
+    connect(m_configWatcher, &QFileSystemWatcher::directoryChanged,
+            this, &SettingsWindow::onExternalConfigSignal);
+    connect(m_configWatcher, &QFileSystemWatcher::fileChanged,
+            this, &SettingsWindow::onExternalConfigSignal);
+}
+
+void SettingsWindow::ensureKwinrcWatched()
+{
+    if (!m_configWatcher || m_watchedKwinrcPath.isEmpty()) {
+        return;
+    }
+    if (QFileInfo::exists(m_watchedKwinrcPath)
+        && !m_configWatcher->files().contains(m_watchedKwinrcPath)) {
+        m_configWatcher->addPath(m_watchedKwinrcPath);
+    }
+}
+
+void SettingsWindow::onExternalConfigSignal()
+{
+    ensureKwinrcWatched();
+    if (m_externalReloadTimer) {
+        m_externalReloadTimer->start();
+    }
+}
+
+void SettingsWindow::flushPendingExternalReload()
+{
+    if (m_pendingExternalReload && !m_modalDialogOpen && !hasUnsavedChanges() && !m_liveApplyTimer->isActive()) {
+        if (m_externalReloadTimer) {
+            m_externalReloadTimer->start();
+        }
+    }
 }
 
 void SettingsWindow::copyIniSnippet()
@@ -1576,6 +1913,8 @@ void SettingsWindow::updateStageBadge()
         m_stageModeBadge->setText(i18n("Compact Bold"));
     } else if (m_state.preset == SmartContrastPresetIndex) {
         m_stageModeBadge->setText(i18n("Smart Contrast"));
+    } else if (m_userProfileCombo && m_userProfileCombo->currentIndex() > 0) {
+        m_stageModeBadge->setText(m_userProfileCombo->currentText());
     } else {
         m_stageModeBadge->setText(m_presetCombo->currentText());
     }
@@ -1599,14 +1938,13 @@ void SettingsWindow::triggerKwinReconfigure()
     if (!bus.isConnected()) {
         return;
     }
-    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                           QStringLiteral("/Effects"),
-                           QStringLiteral("org.kde.kwin.Effects"),
-                           bus);
-    if (effects.isValid()) {
-        effects.setTimeout(300);
-        effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
-    }
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("org.kde.KWin"),
+        QStringLiteral("/Effects"),
+        QStringLiteral("org.kde.kwin.Effects"),
+        QStringLiteral("reconfigureEffect"));
+    msg << QStringLiteral("adaptivecursor");
+    bus.call(msg, QDBus::Block, 300);
 }
 
 void SettingsWindow::enableEffectInKwin()
@@ -1615,18 +1953,24 @@ void SettingsWindow::enableEffectInKwin()
     KConfigGroup plugins(kwinConfig, QStringLiteral("Plugins"));
     plugins.writeEntry(QStringLiteral("adaptivecursorEnabled"), true);
     kwinConfig->sync();
+    m_lastKwinrcBytes = readFileBytes(m_watchedKwinrcPath);
+    m_pendingExternalReload = false;
+    ensureKwinrcWatched();
 
-    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                           QStringLiteral("/Effects"),
-                           QStringLiteral("org.kde.kwin.Effects"),
-                           QDBusConnection::sessionBus());
     bool loadFailed = false;
-    if (effects.isValid()) {
-        effects.setTimeout(500);
-        const QDBusReply<bool> loaded = effects.call(
-            QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
-        if (loaded.isValid() && loaded.value()) {
-            effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.isConnected()) {
+        QDBusMessage loadMsg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.KWin"),
+            QStringLiteral("/Effects"),
+            QStringLiteral("org.kde.kwin.Effects"),
+            QStringLiteral("loadEffect"));
+        loadMsg << QStringLiteral("adaptivecursor");
+        const QDBusMessage reply = bus.call(loadMsg, QDBus::Block, 500);
+        if (reply.type() == QDBusMessage::ReplyMessage
+            && !reply.arguments().isEmpty()
+            && reply.arguments().constFirst().toBool()) {
+            triggerKwinReconfigure();
         } else {
             loadFailed = true;
         }
@@ -1647,19 +1991,29 @@ void SettingsWindow::refreshCompositorStatus()
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected()) {
-        QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                               QStringLiteral("/Effects"),
-                               QStringLiteral("org.kde.kwin.Effects"),
-                               bus);
-        if (effects.isValid()) {
-            m_kwinAvailable = true;
-            effects.setTimeout(300);
-            const QDBusReply<bool> supported = effects.call(
-                QStringLiteral("isEffectSupported"), QStringLiteral("adaptivecursor"));
-            const QDBusReply<bool> loaded = effects.call(
-                QStringLiteral("isEffectLoaded"), QStringLiteral("adaptivecursor"));
-            m_effectSupported = !supported.isValid() || supported.value();
-            m_effectLoaded = loaded.isValid() && loaded.value();
+        const auto callBool = [&](const QString &method, bool &okOut) {
+            QDBusMessage msg = QDBusMessage::createMethodCall(
+                QStringLiteral("org.kde.KWin"),
+                QStringLiteral("/Effects"),
+                QStringLiteral("org.kde.kwin.Effects"),
+                method);
+            msg << QStringLiteral("adaptivecursor");
+            const QDBusMessage reply = bus.call(msg, QDBus::Block, 300);
+            if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
+                okOut = true;
+                return reply.arguments().constFirst().toBool();
+            }
+            okOut = false;
+            return false;
+        };
+        bool supOk = false;
+        bool loadOk = false;
+        const bool supVal = callBool(QStringLiteral("isEffectSupported"), supOk);
+        const bool loadVal = callBool(QStringLiteral("isEffectLoaded"), loadOk);
+        m_kwinAvailable = supOk || loadOk;
+        if (m_kwinAvailable) {
+            m_effectSupported = !supOk || supVal;
+            m_effectLoaded = loadOk && loadVal;
         }
     }
 

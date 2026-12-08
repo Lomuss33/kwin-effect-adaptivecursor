@@ -49,6 +49,7 @@ private Q_SLOTS:
     void smartContrastKeepsGrayInversionWithLocalBinaryPerimeter();
     void splitFieldLocalAdaptivePerimeterSplitsBlackAndWhite();
     void draggingMovesCursorAndSampleButtonsSwitch();
+    void customHexBackgroundColorUpdatesCanvasAndCache();
 };
 
 void PreviewTest::visibleControlsChangeRenderedPreview()
@@ -227,6 +228,54 @@ void PreviewTest::draggingMovesCursorAndSampleButtonsSwitch()
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::Dots);
     QTest::keyClick(&preview, Qt::Key_PageDown);
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
+}
+
+void PreviewTest::customHexBackgroundColorUpdatesCanvasAndCache()
+{
+    AdaptiveCursorPreview preview;
+    preview.resize(680, 260);
+    preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
+    preview.show();
+
+    QVERIFY(preview.findChild<QToolButton *>(QStringLiteral("previewPickColorButton")) != nullptr);
+
+    preview.setCustomBackgroundColor(QColor(QStringLiteral("#2a6f97")));
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::CustomColor);
+    const QRect canvas = preview.canvasRect().toAlignedRect();
+    const QImage first = renderPreview(preview);
+    QCOMPARE(first.pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#2a6f97")));
+    const quint64 firstHash = imageFingerprint(first);
+    const QString firstSummary = preview.inspectorSummary();
+    QVERIFY(firstSummary.contains(QStringLiteral("#2A6F97")));
+
+    // Changing only the custom color must not be served from the cached scene.
+    preview.setCustomBackgroundColor(QColor(QStringLiteral("#f4a261")));
+    QCOMPARE(preview.customBackgroundColor(), QColor(QStringLiteral("#f4a261")));
+    const QImage second = renderPreview(preview);
+    QCOMPARE(second.pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#f4a261")));
+    QVERIFY(imageFingerprint(second) != firstHash);
+    QVERIFY(preview.inspectorSummary() != firstSummary);
+    QVERIFY(preview.inspectorSummary().contains(QStringLiteral("#F4A261")));
+
+    // Invalid colors are ignored.
+    preview.setCustomBackgroundColor(QColor());
+    QCOMPARE(preview.customBackgroundColor(), QColor(QStringLiteral("#f4a261")));
+
+    auto *darkButton = preview.findChild<QToolButton *>(QStringLiteral("previewSample_1"));
+    auto *hexButton = preview.findChild<QToolButton *>(QStringLiteral("previewSample_8"));
+    QVERIFY(darkButton != nullptr);
+    QVERIFY(hexButton != nullptr);
+    QTest::mouseClick(darkButton, Qt::LeftButton);
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::Dark);
+    QVERIFY(!hexButton->isChecked());
+    QTest::mouseClick(hexButton, Qt::LeftButton);
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::CustomColor);
+    QVERIFY(hexButton->isChecked());
+    QCOMPARE(preview.customBackgroundColor(), QColor(QStringLiteral("#f4a261")));
+    QCOMPARE(renderPreview(preview).pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#f4a261")));
 }
 
 QTEST_MAIN(PreviewTest)

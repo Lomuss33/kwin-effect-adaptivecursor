@@ -20,7 +20,7 @@
           default = self.packages.${system}.kwin-effect-adaptivecursor;
           kwin-effect-adaptivecursor = pkgs.stdenv.mkDerivation {
             pname = "kwin-effect-adaptivecursor";
-            version = "0.2.6";
+            version = "0.2.7";
             src = self;
 
             nativeBuildInputs = [

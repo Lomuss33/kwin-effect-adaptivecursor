@@ -17,9 +17,18 @@ CMake automatically adapts between **KWin 6.8+** (`paintScreen() -> bool`, `Tran
 | **Fedora 45 pinned RPM** | [`packaging/kwin-effect-adaptivecursor.spec`](../packaging/kwin-effect-adaptivecursor.spec) | Pins `kwin-devel = 6.8.3-2.fc45` (`copr_build 0`) |
 | **Fedora COPR** | [`.copr/Makefile`](../.copr/Makefile) | Flips `copr_build 1` and generates SRPMs via `make_srpm` |
 | **openSUSE Tumbleweed (OBS)** | [`packaging/kwin-effect-adaptivecursor.spec`](../packaging/kwin-effect-adaptivecursor.spec) | Uses `%if 0%{?suse_version}` conditionals (`kwin6-devel`, `%{_kf6_plugindir}`) |
-| **Arch Linux (AUR)** | [`packaging/arch/PKGBUILD`](../packaging/arch/PKGBUILD), [`packaging/arch/.SRCINFO`](../packaging/arch/.SRCINFO) | Uses upstream release tag tarball + Ninja + `ctest` |
+| **Arch Linux (AUR)** | [`packaging/arch/PKGBUILD`](../packaging/arch/PKGBUILD), [`packaging/arch/.SRCINFO`](../packaging/arch/.SRCINFO) | Uses upstream release tag tarball (declares `x86_64` & `aarch64`), Ninja, and `ctest` |
 | **Debian / KDE Neon / Kubuntu** | [`debian/control`](../debian/control), [`debian/rules`](../debian/rules) | Built and tested with `dpkg-buildpackage -b -us -uc` |
 | **NixOS (Flake)** | [`flake.nix`](../flake.nix) | Uses `kdePackages` against pinned NixOS `kdePackages.kwin` |
+| **Multi-distro Releases** | [`.github/workflows/release.yml`](../.github/workflows/release.yml) | Publishes `x86_64`/`amd64` openSUSE RPM, Debian `.deb`, Arch `pkg.tar.zst`, COPR SRPM, and `SHA256SUMS-multidistro` on `v*` tags |
+
+## Localization template
+
+Run `./Messages.sh` from the repository root to extract translatable strings
+into [`po/kwin_effect_adaptivecursor.pot`](../po/kwin_effect_adaptivecursor.pot).
+Added translation catalogs under `po/<lang>/kwin_effect_adaptivecursor.po` are
+picked up by CMake (`ki18n_install(po)`). Note that distribution packaging specs
+should also be updated (`%find_lang`) once `.po` catalogs are introduced.
 
 ## Publishing workflow checklists
 

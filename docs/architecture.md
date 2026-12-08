@@ -41,3 +41,24 @@ preserving transparent padding and alpha holes.
 The tradeoff is deliberate: this gives local adaptation and native semantics at
 the cost of a small copy, analysis passes, state textures, and cursor draw per
 repaint. No claim is made about zero overhead or HDR correctness.
+
+## Measured nested compositor overhead
+
+[`tools/measure_nested.sh`](../tools/measure_nested.sh) measures `kwin_wayland`
+process CPU time and resident memory (`VmRSS`) in an isolated
+`kwin_wayland --virtual` compositor on Fedora 45 (`kwin 6.8.3-2.fc45`) with an
+identical animated Wayland client (`wayland_test_canvas.py --animate`) and active
+virtual pointer (`private-fake-input` at 50 ms intervals):
+
+| Case | CPU s (8.001 s wall) | KWin CPU % | `VmRSS` start (KiB) | `VmRSS` end (KiB) |
+|---|---|---|---|---|
+| `disabled` | 0.170 s | 2.12% | 227008 | 227008 |
+| `enabled-hybrid` | 0.190 s | 2.37% | 239160 | 239160 |
+| `enabled-smart-contrast` | 0.190 s | 2.37% | 238232 | 238232 |
+
+Scope caveat: these numbers come from a single run in an isolated nested
+software/virtual KWin session at 10 ms `SC_CLK_TCK` kernel-tick resolution
+(a 0.170 s vs 0.190 s delta is two kernel clock ticks) and quantify compositor
+process CPU/RSS under that synthetic test workload. They do **not** measure
+physical DRM scanout GPU frame time, hardware cursor planes, or display power
+consumption.

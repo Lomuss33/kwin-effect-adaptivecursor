@@ -51,6 +51,11 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.2.7" date="2026-12-08">
+      <description>
+        <p>Added headless CLI quick controls (--toggle, --preset, --status, --list-presets), custom named user profiles, INI snippet importer, live kwinrc auto-sync, custom hex background swatch in the preview stage, i18n POT translation template, Arch aarch64 packaging support, and automated multi-distro release builds.</p>
+      </description>
+    </release>
     <release version="0.2.6" date="2026-12-08">
       <description>
         <p>Standalone Adaptive Cursor Studio application with split live stage, visual preset cards, Live Apply sync, redesigned SVG emblem, and multi-distro packaging.</p>

@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-project(kwin-effect-adaptivecursor VERSION 0.2.6 LANGUAGES CXX)
+project(kwin-effect-adaptivecursor VERSION 0.2.7 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -137,12 +137,16 @@ target_link_libraries(kwin_adaptivecursor_config PRIVATE
 
 set(adaptivecursor_app_sources
     src/app/main.cpp
+    src/app/cli_controller.cpp
+    src/app/cli_controller.h
     src/app/settings_window.cpp
     src/app/settings_window.h
     src/app/profile_card.cpp
     src/app/profile_card.h
     src/app/telemetry_widgets.cpp
     src/app/telemetry_widgets.h
+    src/app/user_profiles.cpp
+    src/app/user_profiles.h
     src/app/cursor_presets.h
     src/kcm/adaptivecursor_preview.cpp
     src/kcm/adaptivecursor_preview.h
@@ -190,6 +194,10 @@ install(FILES assets/adaptive-cursor-logo.svg
 )
 # Effect and KCM metadata are embedded by their Qt/KPlugin factories; no
 # global metadata file is installed, avoiding collisions with other effects.
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/po")
+    ki18n_install(po)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
@@ -260,7 +268,7 @@ if(BUILD_TESTING)
     add_test(NAME adaptivecursor-kcm
         COMMAND adaptivecursor-kcm-test)
     set_tests_properties(adaptivecursor-kcm PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=disabled:")
 
     add_executable(adaptivecursor-app-test
         tests/test_app.cpp
@@ -270,6 +278,8 @@ if(BUILD_TESTING)
         src/app/profile_card.h
         src/app/telemetry_widgets.cpp
         src/app/telemetry_widgets.h
+        src/app/user_profiles.cpp
+        src/app/user_profiles.h
         src/app/cursor_presets.h
         src/kcm/adaptivecursor_preview.cpp
         src/kcm/adaptivecursor_preview.h
@@ -298,7 +308,33 @@ if(BUILD_TESTING)
     add_test(NAME adaptivecursor-app
         COMMAND adaptivecursor-app-test)
     set_tests_properties(adaptivecursor-app PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=disabled:")
+
+    add_executable(adaptivecursor-cli-profiles-test
+        tests/test_cli_profiles.cpp
+        src/app/cli_controller.cpp
+        src/app/cli_controller.h
+        src/app/user_profiles.cpp
+        src/app/user_profiles.h
+    )
+    target_compile_definitions(adaptivecursor-cli-profiles-test PRIVATE
+        TRANSLATION_DOMAIN="kwin_effect_adaptivecursor"
+    )
+    target_include_directories(adaptivecursor-cli-profiles-test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/app
+    )
+    target_link_libraries(adaptivecursor-cli-profiles-test PRIVATE
+        Qt6::Core
+        Qt6::DBus
+        Qt6::Test
+        KF6::ConfigGui
+        KF6::CoreAddons
+        KF6::I18n
+    )
+    add_test(NAME adaptivecursor-cli-profiles
+        COMMAND adaptivecursor-cli-profiles-test)
+    set_tests_properties(adaptivecursor-cli-profiles PROPERTIES
+        ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=disabled:")
 
     add_test(NAME adaptivecursor-shader-static
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_shader_static.py

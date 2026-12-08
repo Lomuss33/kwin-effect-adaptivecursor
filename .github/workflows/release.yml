@@ -1,0 +1,226 @@
+name: release-packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v0.2.7)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-opensuse-rpm:
+    runs-on: ubuntu-latest
+    container: opensuse/tumbleweed
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Install RPM build dependencies
+        run: |
+          zypper -n install --no-recommends rpm-build cmake ninja gcc-c++ \
+            pkgconf-pkg-config kf6-extra-cmake-modules kf6-filesystem \
+            kf6-kconfig-devel kf6-kconfigwidgets-devel kf6-kcoreaddons-devel \
+            kf6-ki18n-devel kf6-kcmutils-devel kf6-kwindowsystem-devel \
+            qt6-base-devel qt6-declarative-devel qt6-macros kwin6-devel \
+            libdrm-devel libepoxy-devel vulkan-headers wayland-devel \
+            AppStream python3 python3-Pillow tar gzip binutils
+      - name: Build openSUSE Tumbleweed RPM
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          SPEC_VER="$(awk '/^Version:/{print $2; exit}' packaging/kwin-effect-adaptivecursor.spec)"
+          if [ "$SPEC_VER" != "$VER" ]; then
+            echo "::error::Tag version (${VER}) differs from spec Version (${SPEC_VER})." >&2
+            exit 1
+          fi
+          mkdir -p /tmp/rpmbuild/{SOURCES,SPECS,RPMS,SRPMS,BUILD,BUILDROOT} out
+          tar --exclude=.git --exclude=build --exclude=dist --exclude=_rpm-build --exclude=out \
+            --transform="s,^\.,adaptive-cursor-effect-${SPEC_VER}," \
+            -czf "/tmp/rpmbuild/SOURCES/kwin-effect-adaptivecursor-${SPEC_VER}.tar.gz" .
+          cp packaging/kwin-effect-adaptivecursor.spec /tmp/rpmbuild/SPECS/
+          rpmbuild -ba --define "_topdir /tmp/rpmbuild" /tmp/rpmbuild/SPECS/kwin-effect-adaptivecursor.spec
+          rpm_file="$(find /tmp/rpmbuild/RPMS -type f -name "kwin-effect-adaptivecursor-${SPEC_VER}-*.rpm" ! -name '*-debuginfo-*' ! -name '*-debugsource-*' | head -n 1)"
+          test -n "$rpm_file" && test -f "$rpm_file"
+          cp -f "$rpm_file" "out/kwin-effect-adaptivecursor-${VER}-1-opensuse-tumbleweed.x86_64.rpm"
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opensuse-rpm
+          path: out/kwin-effect-adaptivecursor-*.rpm
+          if-no-files-found: error
+
+  build-debian-deb:
+    runs-on: ubuntu-latest
+    container: debian:testing
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Install Debian package build dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates build-essential \
+            debhelper devscripts fakeroot cmake ninja-build pkgconf extra-cmake-modules \
+            libkf6config-dev libkf6configwidgets-dev libkf6coreaddons-dev \
+            libkf6i18n-dev libkf6kcmutils-dev qt6-base-dev qt6-base-dev-tools \
+            kwin-dev libdrm-dev libepoxy-dev appstream python3 python3-pil
+      - name: Build Debian testing package
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          mkdir -p /tmp/debsrc out
+          tar --exclude=.git --exclude=build --exclude=dist --exclude=_rpm-build --exclude=out -cf - . \
+            | tar -xf - -C /tmp/debsrc
+          DEB_VER="$(dpkg-parsechangelog -l /tmp/debsrc/debian/changelog -S Version)"
+          DEB_UPSTREAM="${DEB_VER%%-*}"
+          if [ "$DEB_UPSTREAM" != "$VER" ]; then
+            echo "::error::Tag version (${VER}) differs from debian/changelog version (${DEB_VER})." >&2
+            exit 1
+          fi
+          (cd /tmp/debsrc && dpkg-buildpackage -b -us -uc)
+          deb_file="$(find /tmp -maxdepth 1 -type f -name 'kwin-effect-adaptivecursor_*.deb' ! -name '*-dbgsym_*' | head -n 1)"
+          test -n "$deb_file" && test -f "$deb_file"
+          dpkg-deb -c "$deb_file"
+          cp -f "$deb_file" "out/kwin-effect-adaptivecursor_${VER}-1_debian-testing_amd64.deb"
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian-deb
+          path: out/kwin-effect-adaptivecursor_*.deb
+          if-no-files-found: error
+
+  build-arch-pkg:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Install Arch Linux build dependencies
+        run: |
+          pacman -Syu --noconfirm base-devel cmake ninja extra-cmake-modules \
+            qt6-base kconfig kconfigwidgets kcoreaddons ki18n kcmutils kwin \
+            libdrm libepoxy vulkan-headers wayland wayland-protocols \
+            appstream python python-pillow hicolor-icon-theme
+      - name: Build Arch Linux package
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          PKGVER="$(awk -F= '/^pkgver=/{print $2; exit}' packaging/arch/PKGBUILD)"
+          if [ "$PKGVER" != "$VER" ]; then
+            echo "::error::Tag version (${VER}) differs from PKGBUILD pkgver (${PKGVER})." >&2
+            exit 1
+          fi
+          mkdir -p /tmp/archbuild out
+          cp packaging/arch/PKGBUILD /tmp/archbuild/PKGBUILD
+          tar --exclude=.git --exclude=build --exclude=dist --exclude=_rpm-build --exclude=out \
+            --transform="s,^\.,kwin-effect-adaptivecursor-${PKGVER}," \
+            -czf "/tmp/archbuild/kwin-effect-adaptivecursor-${PKGVER}.tar.gz" .
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          chown -R builder:builder /tmp/archbuild
+          su - builder -c 'cd /tmp/archbuild && PKGEXT=".pkg.tar.zst" makepkg -f --noconfirm'
+          pkg_file="$(find /tmp/archbuild -maxdepth 1 -type f -name "kwin-effect-adaptivecursor-${PKGVER}-*.pkg.tar.zst" ! -name '*-debug-*' | head -n 1)"
+          test -n "$pkg_file" && test -f "$pkg_file"
+          cp -f "$pkg_file" "out/kwin-effect-adaptivecursor-${VER}-1-archlinux-x86_64.pkg.tar.zst"
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-pkg
+          path: out/kwin-effect-adaptivecursor-*.pkg.tar.zst
+          if-no-files-found: error
+
+  build-fedora-copr-srpm:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Install SRPM build dependencies
+        run: |
+          dnf -y install make rpm-build tar gzip git
+      - name: Build Fedora COPR SRPM
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          SPEC_VER="$(awk '/^Version:/{print $2; exit}' packaging/kwin-effect-adaptivecursor.spec)"
+          if [ "$SPEC_VER" != "$VER" ]; then
+            echo "::error::Tag version (${VER}) differs from spec Version (${SPEC_VER})." >&2
+            exit 1
+          fi
+          mkdir -p /tmp/out
+          make -f .copr/Makefile srpm outdir=/tmp/out
+          mkdir -p out
+          srpm_file="$(find /tmp/out -maxdepth 1 -type f -name 'kwin-effect-adaptivecursor-*.src.rpm' | head -n 1)"
+          test -n "$srpm_file" && test -f "$srpm_file"
+          cp -f "$srpm_file" "out/kwin-effect-adaptivecursor-${VER}-1.fc45.copr.src.rpm"
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-copr-srpm
+          path: out/kwin-effect-adaptivecursor-*.copr.src.rpm
+          if-no-files-found: error
+
+  publish-release:
+    needs:
+      - build-opensuse-rpm
+      - build-debian-deb
+      - build-arch-pkg
+      - build-fedora-copr-srpm
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: opensuse-rpm
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: debian-deb
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: arch-pkg
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: fedora-copr-srpm
+          path: release-assets
+      - name: Generate checksums and publish release assets
+        run: |
+          set -euo pipefail
+          cd release-assets
+          rm -f SHA256SUMS-multidistro
+          LC_ALL=C sha256sum -- * > /tmp/SHA256SUMS-multidistro
+          mv /tmp/SHA256SUMS-multidistro ./SHA256SUMS-multidistro
+          ls -lh
+          cat SHA256SUMS-multidistro
+
+          if ! gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create "${TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Adaptive Cursor ${TAG}" \
+              --generate-notes
+          fi
+
+          gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber -- *
