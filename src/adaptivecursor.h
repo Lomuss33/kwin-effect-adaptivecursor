@@ -19,8 +19,18 @@
 #include <unordered_map>
 #include <vector>
 
+#ifndef ADAPTIVECURSOR_KWIN_6_8
+#define ADAPTIVECURSOR_KWIN_6_8 1
+#endif
+
 namespace KWin
 {
+
+#if ADAPTIVECURSOR_KWIN_6_8
+using PaintScreenReturn = bool;
+#else
+using PaintScreenReturn = void;
+#endif
 
 class GLFramebuffer;
 class GLShader;
@@ -47,11 +57,11 @@ public:
 
     void reconfigure(ReconfigureFlags flags) override;
     bool isActive() const override;
-    bool paintScreen(const RenderTarget &renderTarget,
-                     const RenderViewport &viewport,
-                     int mask,
-                     const Region &deviceRegion,
-                     LogicalOutput *screen) override;
+    PaintScreenReturn paintScreen(const RenderTarget &renderTarget,
+                                  const RenderViewport &viewport,
+                                  int mask,
+                                  const Region &deviceRegion,
+                                  LogicalOutput *screen) override;
     int requestedEffectChainPosition() const override;
 
 private Q_SLOTS:

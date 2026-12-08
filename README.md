@@ -89,7 +89,7 @@ sha256sum -c SHA256SUMS
 sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
 ```
 
-Automated **Fedora COPR** SRPM packaging is configured via [`.copr/Makefile`](.copr/Makefile) (`make_srpm` method) with `packaging/kwin-effect-adaptivecursor.spec`. See [INSTALL.md](INSTALL.md) for maintainer webhook setup and COPR usage.
+Automated **Fedora COPR** SRPM packaging is configured via [`.copr/Makefile`](.copr/Makefile) (`make_srpm` method) with `packaging/kwin-effect-adaptivecursor.spec`. Multi-distro packaging manifests for **openSUSE OBS**, **Arch AUR**, **Debian / KDE Neon**, and **NixOS**, plus **KDE Store (`store.kde.org`)** listing instructions, live in [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`INSTALL.md`](INSTALL.md).
 
 Then open **Adaptive Cursor** directly from the KDE Application Launcher /
 KRunner (`Alt+Space`) — or open **System Settings → Window Management → Desktop
@@ -169,6 +169,7 @@ Packaging details are in
 
 - [INSTALL.md](INSTALL.md) — verified RPM/source installation and recovery
 - [COMPATIBILITY.md](COMPATIBILITY.md) — verified, unknown, and unsupported scope
+- [docs/PACKAGING.md](docs/PACKAGING.md) — Fedora COPR, openSUSE OBS, Arch AUR, Debian/Neon, NixOS, and KDE Store publishing guide
 - [docs/configuration.md](docs/configuration.md) — complete KConfig reference
 - [docs/kcm-redesign-plan.md](docs/kcm-redesign-plan.md) — KCM control-center design and validation plan
 - [docs/architecture.md](docs/architecture.md) — rendering pipeline and tradeoffs
@@ -187,10 +188,12 @@ physical performance benchmarking are not claimed as validated.
 
 ## Distribution roadmap
 
-The initial release provides the verified Fedora RPM and source RPM as GitHub
-Release assets. COPR, Arch AUR, openSUSE packages, other KDE distributions,
-and KDE Store discovery are future packaging/distribution work; no support is
-claimed until each target is independently validated.
+GitHub Releases ship the verified Fedora 45 RPM and SRPM (`kwin 6.8.3-2.fc45`).
+The repository also includes CI-validated build/package definitions for Fedora COPR
+(`.copr/Makefile`), openSUSE Tumbleweed OBS (`packaging/kwin-effect-adaptivecursor.spec`),
+Arch AUR (`packaging/arch/PKGBUILD`), Debian/Neon (`debian/`), and NixOS (`flake.nix`),
+plus KDE Store discovery instructions in [docs/PACKAGING.md](docs/PACKAGING.md).
+Live KDE Wayland compositor validation remains Fedora 45 until each additional target is tested on hardware.
 
 ## License and attribution
 

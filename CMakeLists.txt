@@ -37,9 +37,9 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
 # exact verified API version; CI may enable ADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN
 # to compile-check newer 6.8.x updates without claiming runtime support.
 option(ADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN
-    "Allow building against an unverified KWin 6.8.x ABI in CI compile checks" OFF)
+    "Allow building against an unverified KWin 6.x ABI for CI and distro packaging" OFF)
 if(ADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN)
-    find_package(KWin 6.8 CONFIG REQUIRED)
+    find_package(KWin 6 CONFIG REQUIRED)
     if(NOT KWin_VERSION VERSION_EQUAL "6.8.3")
         message(WARNING "Building against unverified KWin ${KWin_VERSION}; release packaging remains pinned to 6.8.3-2.fc45.")
     endif()
@@ -48,6 +48,12 @@ else()
 endif()
 if(NOT TARGET KWin::kwin)
     message(FATAL_ERROR "KWin::kwin was not exported by this kwin-devel package")
+endif()
+
+set(ADAPTIVECURSOR_KWIN_6_8 1)
+if(DEFINED KWin_VERSION AND KWin_VERSION VERSION_LESS "6.8.0")
+    # KWin < 6.8 declared paintScreen() as void and lacked TransferFunction::HLG.
+    set(ADAPTIVECURSOR_KWIN_6_8 0)
 endif()
 
 # For an isolated build against an extracted kwin-devel RPM, point this cache
@@ -79,6 +85,7 @@ kcoreaddons_add_plugin(adaptivecursor
 )
 target_compile_definitions(adaptivecursor PRIVATE
     TRANSLATION_DOMAIN="kwin_effect_adaptivecursor"
+    ADAPTIVECURSOR_KWIN_6_8=${ADAPTIVECURSOR_KWIN_6_8}
 )
 target_include_directories(adaptivecursor PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}

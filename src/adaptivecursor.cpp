@@ -850,8 +850,10 @@ int AdaptiveCursorEffect::targetEncoding(const RenderTarget &renderTarget) const
         return 3;
     case TransferFunction::PerceptualQuantizer:
         return 4;
+#if ADAPTIVECURSOR_KWIN_6_8
     case TransferFunction::HLG:
         return 5;
+#endif
     case TransferFunction::sRGB:
     default:
         return 0;
@@ -1105,11 +1107,11 @@ void AdaptiveCursorEffect::paintCursor(const RenderTarget &renderTarget,
     m_cursorTexture->unbind();
 }
 
-bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
-                                       const RenderViewport &viewport,
-                                       int mask,
-                                       const Region &deviceRegion,
-                                       LogicalOutput *screen)
+PaintScreenReturn AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
+                                                     const RenderViewport &viewport,
+                                                     int mask,
+                                                     const Region &deviceRegion,
+                                                     LogicalOutput *screen)
 {
     releaseRetiredAnalysisResources();
     const auto traceOnce = [this](uint bit, const char *message) {
@@ -1118,66 +1120,82 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
             qWarning().noquote() << "adaptivecursor paint" << message;
         }
     };
+    const auto delegateAndReturn = [&]() -> PaintScreenReturn {
+#if ADAPTIVECURSOR_KWIN_6_8
+        return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+#else
+        effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+#endif
+    };
+    const auto finishFrame = []() -> PaintScreenReturn {
+#if ADAPTIVECURSOR_KWIN_6_8
+        return true;
+#endif
+    };
     if (!m_userEnabled || !m_valid || !screen) {
         if (m_userEnabled) {
             traceOnce(1U << 0, "inactive-invalid-or-no-screen");
         }
-        return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+        return delegateAndReturn();
     }
 
     if (!ensureCursorTexture()) {
         traceOnce(1U << 1, "cursor-texture-unavailable");
         releaseCursorVisibility();
-        return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+        return delegateAndReturn();
     }
 
     if (externalCursorSubstituteActive()) {
         traceOnce(1U << 2, "external-substitute-active");
         releaseCursorVisibility();
-        return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+        return delegateAndReturn();
     }
 
     if (!m_cursorHiddenByUs) {
         if (effects->isCursorHidden()) {
             traceOnce(1U << 3, "cursor-already-hidden-externally");
             // Another effect is already substituting the cursor. Public KWin
-            // 6.8 does not expose the hide owner/refcount, so do not interfere.
-            return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+            // does not expose the hide owner/refcount, so do not interfere.
+            return delegateAndReturn();
         }
         acquireCursorVisibility();
     }
 
     if (!m_cursorHiddenByUs) {
         traceOnce(1U << 4, "hide-reference-not-acquired");
-        return effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+        return delegateAndReturn();
     }
 
     // Hide before delegating so the native scene cursor cannot be composited
     // into the background copy. The copy is local to this output and cursor
     // rectangle; no screen capture or external process is involved.
+#if ADAPTIVECURSOR_KWIN_6_8
     if (!effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen)) {
         traceOnce(1U << 5, "delegated-paint-failed");
         return false;
     }
+#else
+    effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+#endif
 
     const RectF fullCursorRect = cursorRect();
     const RectF padded = paddedCursorRect(fullCursorRect);
     if (!padded.intersects(screen->geometryF())) {
         traceOnce(1U << 6, "cursor-outside-output");
-        return true;
+        return finishFrame();
     }
 
     const RectF visible = padded.intersected(screen->geometryF());
     if (visible.isEmpty()) {
         traceOnce(1U << 7, "visible-cursor-crop-empty");
-        return true;
+        return finishFrame();
     }
 
     const Rect sourceRect = visible.toAlignedRect();
     const Rect deviceRect = viewport.mapToDeviceCoordinatesAligned(sourceRect);
     if (!deviceRegion.intersects(deviceRect)) {
         traceOnce(1U << 8, "cursor-not-in-device-damage");
-        return true;
+        return finishFrame();
     }
     traceOnce(1U << 9, "copy-and-analysis-path-reached");
 
@@ -1192,7 +1210,7 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
         // small area for the next frame.
         releaseCursorVisibility();
         repaintCursor(fullCursorRect);
-        return true;
+        return finishFrame();
     }
 
     const bool forcePerPixel = cursorStraddlesOutputs(padded);
@@ -1222,7 +1240,7 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
             // from undefined categorical state or leave the native cursor hidden.
             releaseCursorVisibility();
             repaintCursor(fullCursorRect);
-            return true;
+            return finishFrame();
         }
     }
 
@@ -1231,7 +1249,7 @@ bool AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTarget,
     paintCursor(renderTarget, viewport, sourceRect, fullCursorRect,
                 padded, analysis, forcePerPixel);
     m_lastCursorRect = fullCursorRect;
-    return true;
+    return finishFrame();
 }
 
 } // namespace KWin

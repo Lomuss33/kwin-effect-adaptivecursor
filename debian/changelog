@@ -1,0 +1,6 @@
+kwin-effect-adaptivecursor (0.2.6-1) unstable; urgency=medium
+
+  * Initial Debian/Ubuntu/KDE Neon packaging for v0.2.6 with standalone
+    Adaptive Cursor Studio app, KCM, and KWin 6.6+ / 6.7 / 6.8 support.
+
+ -- Lovro Music <lovro@example.invalid>  Tue, 08 Dec 2026 16:00:00 +0100

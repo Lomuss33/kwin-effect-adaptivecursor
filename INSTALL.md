@@ -36,6 +36,17 @@ effect is disabled, click **Enable Effect** in the banner, choose a preset, and
 click **Apply**. The package is disabled by default and has no install scriptlet
 that changes your session.
 
+## Other KDE distributions & KDE Store
+
+Native packaging manifests for additional KDE Plasma 6 distributions live in this repository (built with `-DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=ON` across KWin 6.6–6.8+):
+
+- **Arch Linux / AUR:** [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD) & [`.SRCINFO`](packaging/arch/.SRCINFO)
+- **openSUSE Tumbleweed (OBS):** [`packaging/kwin-effect-adaptivecursor.spec`](packaging/kwin-effect-adaptivecursor.spec) (`%if 0%{?suse_version}`)
+- **Debian Testing / KDE Neon / Kubuntu (Plasma 6):** [`debian/`](debian/control) (`dpkg-buildpackage -b -us -uc`)
+- **NixOS:** [`flake.nix`](flake.nix) (`nix build`)
+
+For maintainer publishing instructions—including **openSUSE OBS**, **Arch AUR**, and listing on the **KDE Store** (`store.kde.org`)—see [`docs/PACKAGING.md`](docs/PACKAGING.md).
+
 ## Build and install from source
 
 Install the Fedora development packages named in

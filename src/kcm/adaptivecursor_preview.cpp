@@ -441,10 +441,12 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     setCursor(Qt::OpenHandCursor);
 
     auto *layout = new QVBoxLayout(this);
+    layout->setSizeConstraint(QLayout::SetNoConstraint);
     layout->setContentsMargins(6, 28, 6, 4);
     layout->addStretch(1);
 
     m_controlsBar = new QWidget(this);
+    m_controlsBar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     m_controlsBar->setCursor(Qt::ArrowCursor);
     m_controlsBar->setStyleSheet(QStringLiteral(
         "QToolButton { padding: 2px 4px; font-size: 8.5pt; color: palette(button-text); }"));

@@ -5,6 +5,19 @@
 # Fedora KWin packages; release builds keep the verified host EVR pinned.
 %global copr_build 0
 
+%if 0%{?suse_version}
+%global __builder ninja
+%global kwin_plugindir %{_kf6_plugindir}/kwin/effects
+%global adaptive_allow_unverified ON
+%else
+%global kwin_plugindir %{_qt6_plugindir}/kwin/effects
+%if %{copr_build}
+%global adaptive_allow_unverified ON
+%else
+%global adaptive_allow_unverified OFF
+%endif
+%endif
+
 # This candidate is deliberately tied to the KWin build it was compiled with.
 # Update this value together with the kwin-devel/runtime package used for the
 # build; do not install a plugin built against a different KWin revision.
@@ -17,6 +30,31 @@ Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
 
+%if 0%{?suse_version}
+BuildRequires:  AppStream
+BuildRequires:  cmake
+BuildRequires:  gcc-c++
+BuildRequires:  kf6-extra-cmake-modules
+BuildRequires:  kf6-filesystem
+BuildRequires:  kf6-kcmutils-devel
+BuildRequires:  kf6-kconfig-devel
+BuildRequires:  kf6-kconfigwidgets-devel
+BuildRequires:  kf6-kcoreaddons-devel
+BuildRequires:  kf6-ki18n-devel
+BuildRequires:  kf6-kwindowsystem-devel
+BuildRequires:  kwin6-devel >= 6.6.0
+BuildRequires:  libdrm-devel
+BuildRequires:  libepoxy-devel
+BuildRequires:  ninja
+BuildRequires:  pkgconf-pkg-config
+BuildRequires:  python3
+BuildRequires:  qt6-base-devel >= 6.6.0
+BuildRequires:  qt6-declarative-devel >= 6.6.0
+BuildRequires:  qt6-macros
+BuildRequires:  vulkan-headers
+BuildRequires:  wayland-devel
+Requires:       kwin6 >= 6.6.0
+%else
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules >= 6.30
 BuildRequires:  gcc-c++
@@ -30,10 +68,10 @@ BuildRequires:  kf6-kcmutils-devel
 BuildRequires:  python3
 BuildRequires:  qt6-qtbase-devel >= 6.11
 %if %{copr_build}
-BuildRequires:  kwin-devel%{?_isa} >= 6.8.0
-Requires:       kwin%{?_isa} >= 6.8.0
-Requires:       kwin-common%{?_isa} >= 6.8.0
-Requires:       kwin-libs%{?_isa} >= 6.8.0
+BuildRequires:  kwin-devel%{?_isa} >= 6.6.0
+Requires:       kwin%{?_isa} >= 6.6.0
+Requires:       kwin-common%{?_isa} >= 6.6.0
+Requires:       kwin-libs%{?_isa} >= 6.6.0
 %else
 BuildRequires:  kwin-devel%{?_isa} = %{kwin_evr}
 
@@ -42,6 +80,7 @@ BuildRequires:  kwin-devel%{?_isa} = %{kwin_evr}
 Requires:       kwin%{?_isa} = %{kwin_evr}
 Requires:       kwin-common%{?_isa} = %{kwin_evr}
 Requires:       kwin-libs%{?_isa} = %{kwin_evr}
+%endif
 %endif
 
 %description
@@ -56,36 +95,42 @@ input hook or screen-capture process.
 %autosetup -n adaptive-cursor-effect-%{version}
 
 %build
+%if 0%{?suse_version}
+%cmake -G Ninja -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DPython3_EXECUTABLE=%{__python3} \
+    -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=%{adaptive_allow_unverified}
+%else
 %cmake -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DPython3_EXECUTABLE=%{__python3} \
-%if %{copr_build}
-    -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=ON
-%else
-    -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=OFF
+    -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=%{adaptive_allow_unverified}
 %endif
 %cmake_build
 
 %check
+%if 0%{?suse_version}
+%ctest
+%else
 %ctest --output-on-failure
+%endif
 
 %install
 %cmake_install
 # These modules must be clean Qt/KWin plugins, not executables with a build
 # tree RPATH. The test also catches accidental installation outside the two
 # intended plugin directories.
-find %{buildroot}%{_qt6_plugindir}/kwin/effects -type f -name '*.so' -print | sort
-count=$(find %{buildroot}%{_qt6_plugindir}/kwin/effects -type f -name '*.so' | wc -l)
+find %{buildroot}%{kwin_plugindir} -type f -name '*.so' -print | sort
+count=$(find %{buildroot}%{kwin_plugindir} -type f -name '*.so' | wc -l)
 test "$count" -eq 2
-! readelf -d %{buildroot}%{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so | grep -E 'RPATH|RUNPATH'
-! readelf -d %{buildroot}%{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so | grep -E 'RPATH|RUNPATH'
+! readelf -d %{buildroot}%{kwin_plugindir}/plugins/adaptivecursor.so | grep -E 'RPATH|RUNPATH'
+! readelf -d %{buildroot}%{kwin_plugindir}/configs/kwin_adaptivecursor_config.so | grep -E 'RPATH|RUNPATH'
 ! readelf -d %{buildroot}%{_bindir}/adaptivecursor-settings | grep -E 'RPATH|RUNPATH'
 
 %files
 %license LICENSES/GPL-2.0-or-later.txt
 %doc README.md
 %{_bindir}/adaptivecursor-settings
-%{_qt6_plugindir}/kwin/effects/plugins/adaptivecursor.so
-%{_qt6_plugindir}/kwin/effects/configs/kwin_adaptivecursor_config.so
+%{kwin_plugindir}/plugins/adaptivecursor.so
+%{kwin_plugindir}/configs/kwin_adaptivecursor_config.so
 %{_datadir}/applications/org.kde.adaptivecursor.desktop
 %{_datadir}/metainfo/org.kde.adaptivecursor.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg

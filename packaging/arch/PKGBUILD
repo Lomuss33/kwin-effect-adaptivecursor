@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Lovro Music
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Maintainer: Lovro Music <lovro@example.invalid>
+
+pkgname=kwin-effect-adaptivecursor
+pkgver=0.2.6
+pkgrel=1
+pkgdesc='Adaptive accessibility cursor effect for KDE Plasma 6 Wayland'
+arch=('x86_64')
+url='https://github.com/Lomuss33/kwin-effect-adaptivecursor'
+license=('GPL-2.0-or-later')
+depends=(
+    'hicolor-icon-theme'
+    'kcmutils'
+    'kconfig'
+    'kconfigwidgets'
+    'kcoreaddons'
+    'ki18n'
+    'kwin'
+    'libdrm'
+    'libepoxy'
+    'qt6-base'
+)
+makedepends=(
+    'appstream'
+    'cmake'
+    'extra-cmake-modules'
+    'ninja'
+    'vulkan-headers'
+    'wayland'
+    'wayland-protocols'
+)
+checkdepends=(
+    'python'
+    'python-pillow'
+)
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cmake -B build -S "${pkgname}-${pkgver}" \
+        -G Ninja \
+        -DCMAKE_BUILD_TYPE=None \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=ON \
+        -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=ON \
+        -Wno-dev
+    cmake --build build
+}
+
+check() {
+    ctest --test-dir build --output-on-failure
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install build
+}

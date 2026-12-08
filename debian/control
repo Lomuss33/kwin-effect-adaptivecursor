@@ -1,0 +1,43 @@
+Source: kwin-effect-adaptivecursor
+Section: kde
+Priority: optional
+Maintainer: Lovro Music <lovro@example.invalid>
+Rules-Requires-Root: no
+Build-Depends:
+ appstream <!nocheck>,
+ cmake (>= 3.20),
+ debhelper-compat (= 13),
+ extra-cmake-modules (>= 6.0.0),
+ kwin-dev (>= 4:6.6.0),
+ libdrm-dev,
+ libepoxy-dev,
+ libkf6config-dev (>= 6.0.0),
+ libkf6configwidgets-dev (>= 6.0.0),
+ libkf6coreaddons-dev (>= 6.0.0),
+ libkf6i18n-dev (>= 6.0.0),
+ libkf6kcmutils-dev (>= 6.0.0),
+ ninja-build,
+ pkgconf,
+ python3 <!nocheck>,
+ python3-pil <!nocheck>,
+ qt6-base-dev (>= 6.6.0),
+ qt6-base-dev-tools (>= 6.6.0),
+Standards-Version: 4.7.0
+Homepage: https://github.com/Lomuss33/kwin-effect-adaptivecursor
+
+Package: kwin-effect-adaptivecursor
+Architecture: any
+Depends:
+ kwin-wayland | kwin-common,
+ ${misc:Depends},
+ ${shlibs:Depends},
+Description: Adaptive accessibility cursor effect for KDE Plasma 6
+ Adaptive Inverting Cursor is a native KWin 6 compositor effect for KDE Plasma
+ Wayland that dynamically recolors the mouse pointer over live composited
+ desktop pixels while preserving native cursor semantics, hotspots, and
+ fractional scaling.
+ .
+ It includes exact encoded RGB inversion, binary black/white contrast modes,
+ Hybrid fallback, Smart Contrast with a locally split black/white perimeter,
+ the KWin System Settings control module, and the standalone Adaptive Cursor
+ Studio desktop configuration application.
