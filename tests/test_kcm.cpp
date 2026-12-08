@@ -4,6 +4,7 @@
 */
 
 #include <KCModule>
+#include <KConfig>
 #include <KConfigGroup>
 #include <KPluginFactory>
 #include <KPluginMetaData>
@@ -27,6 +28,7 @@ class KcmTest : public QObject
 private Q_SLOTS:
     void initTestCase();
     void quickPresetsAndSliderAndAdvancedToggleWork();
+    void saveOverwritesExternalEditInKwinrc();
 
 private:
     QTemporaryDir m_tempConfigDir;
@@ -192,6 +194,48 @@ void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()
     QVERIFY(externalRoot != nullptr);
     QCOMPARE(externalRoot->findChild<QDoubleSpinBox *>(QStringLiteral("kcfg_OutlineWidth"))->value(), 3.25);
     QCOMPARE(externalRoot->findChild<QSlider *>(QStringLiteral("outlineWidthSlider"))->value(), 13);
+}
+
+void KcmTest::saveOverwritesExternalEditInKwinrc()
+{
+    const QString pluginPath = QStringLiteral(ADAPTIVECURSOR_KCM_PLUGIN_PATH);
+    const KPluginMetaData metaData(pluginPath);
+    QVERIFY(metaData.isValid());
+
+    const auto result = KPluginFactory::instantiatePlugin<KCModule>(metaData, this);
+    QVERIFY2(result.plugin != nullptr, qPrintable(result.errorText));
+    std::unique_ptr<KCModule> kcm(result.plugin);
+    kcm->load();
+
+    QWidget *root = kcm->widget();
+    QVERIFY(root != nullptr);
+    auto *smartButton = root->findChild<QPushButton *>(QStringLiteral("smartContrastButton"));
+    auto *render = root->findChild<QComboBox *>(QStringLiteral("kcfg_RenderMode"));
+    QVERIFY(smartButton && render);
+
+    QTest::mouseClick(smartButton, Qt::LeftButton);
+    QCOMPARE(render->currentIndex(), 1);
+    kcm->save();
+
+    // Simulate an external-process edit to kwinrc (e.g. headless CLI toggle to Native)
+    // and unrelated groups while the KCM still holds its visible Smart Contrast state.
+    {
+        KConfig extCfg(m_tempConfigDir.filePath(QStringLiteral("kwinrc")), KConfig::SimpleConfig);
+        KConfigGroup group(&extCfg, QStringLiteral("Effect-adaptivecursor"));
+        group.writeEntry(QStringLiteral("RenderMode"), 0);
+        KConfigGroup plugins(&extCfg, QStringLiteral("Plugins"));
+        plugins.writeEntry(QStringLiteral("adaptivecursorEnabled"), true);
+        QVERIFY(extCfg.sync());
+    }
+
+    QCOMPARE(render->currentIndex(), 1);
+    kcm->save();
+
+    KConfig verifyCfg(m_tempConfigDir.filePath(QStringLiteral("kwinrc")), KConfig::SimpleConfig);
+    const KConfigGroup verifyEffect(&verifyCfg, QStringLiteral("Effect-adaptivecursor"));
+    QCOMPARE(verifyEffect.readEntry(QStringLiteral("RenderMode"), -1), 1);
+    const KConfigGroup verifyPlugins(&verifyCfg, QStringLiteral("Plugins"));
+    QCOMPARE(verifyPlugins.readEntry(QStringLiteral("adaptivecursorEnabled"), false), true);
 }
 
 QTEST_MAIN(KcmTest)

@@ -580,6 +580,11 @@ void AdaptiveCursorConfigModule::markCustom()
 
 void AdaptiveCursorConfigModule::save()
 {
+    auto *cfg = KWin::AdaptiveCursorConfig::self();
+    if (const auto shared = cfg->sharedConfig()) {
+        shared->reparseConfiguration();
+    }
+    cfg->read();
     KCModule::save();
 
     // KWin watches its effect configuration, but explicitly requesting the

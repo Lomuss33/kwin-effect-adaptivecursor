@@ -246,25 +246,26 @@ def tile_svg(index: int, tile: dict[str, object], x: float, y: float,
     if white_clip:
         definitions += f'\n    <clipPath id="{clip_id}" clipPathUnits="userSpaceOnUse"><path d="{white_clip}"/></clipPath>'
     path = path_data(source_arrow_points(), DEMO_SCALE, x + TILE_W / 2, y + TILE_H / 2)
-    stroke_width = outline_width * 2.0 * DEMO_SCALE
-    fill = inverted_fill if interior_mode in {"smart", "windows"} else inverted_fill
+    tile_outline = float(tile["outline_width"]) if "outline_width" in tile else outline_width
+    stroke_width = tile_outline * 2.0 * DEMO_SCALE
+    fill = inverted_fill
     if interior_mode == "adaptive":
         # The binary interior is generated with the same local endpoint rule.
         fill = "#000000"
     body = f'<path d="{path}" fill="{fill}"'
     if interior_mode == "adaptive":
         body += f' /><path d="{path}" fill="#FFFFFF" clip-path="url(#{clip_id})"'
-    if outline_width > 0:
+    if tile_outline > 0:
         body += f' stroke="#000000" stroke-width="{stroke_width:.2f}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"'
     body += ' />'
     if interior_mode == "adaptive":
         # The endpoint overlay above should not acquire a second fill/stroke;
         # rebuild it explicitly to keep the SVG semantics unambiguous.
-        body = f'<path d="{path}" fill="#000000"' + (f' stroke="#000000" stroke-width="{stroke_width:.2f}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"' if outline_width > 0 else '') + ' />'
+        body = f'<path d="{path}" fill="#000000"' + (f' stroke="#000000" stroke-width="{stroke_width:.2f}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"' if tile_outline > 0 else '') + ' />'
         body += f'<path d="{path}" fill="#FFFFFF" clip-path="url(#{clip_id})" />'
-    if outline_width > 0 and white_clip:
+    if tile_outline > 0 and white_clip:
         body += f'<path d="{path}" fill="none" stroke="#FFFFFF" stroke-width="{stroke_width:.2f}" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#{clip_id})" />'
-    group = f'\n    <g id="tile-{index}" data-background="{tile["name"]}" data-cursor="one" data-outline-width="{outline_width:g}">{body}</g>'
+    group = f'\n    <g id="tile-{index}" data-background="{tile["name"]}" data-cursor="one" data-outline-width="{tile_outline:g}">{body}</g>'
     return definitions, f'<rect x="{x:g}" y="{y:g}" width="{TILE_W}" height="{TILE_H}" fill="{bg_fill}" />{group}'
 
 
@@ -321,8 +322,10 @@ def main() -> None:
         "Adaptive Cursor Smart Contrast illustration",
         "A 4 by 4 grid of equal background tiles, each containing one centered Minimal cursor. The interior is the exact encoded RGB complement and the perimeter is a local pure black or white decision.",
         showcase_tiles(), GRID_COLUMNS, PREFERRED_OUTLINE, "smart"))
-    thickness_tiles = [{"name": f"{width:g} logical pixels", "kind": "solid", "color": (128 / 255,) * 3}
-                       for width in (0.0, 1.0, 2.0, 4.0)]
+    thickness_tiles = [
+        {"name": f"{width:g} logical pixels", "kind": "solid", "color": (128 / 255,) * 3, "outline_width": width}
+        for width in (0.0, 1.0, 2.0, 4.0)
+    ]
     (args.output_dir / "adaptive-cursor-thickness.svg").write_text(make_svg(
         "Adaptive Cursor perimeter thickness illustration",
         "Four equal medium-gray tiles show the same centered Minimal cursor with zero, one, two, and four logical pixels of locally adaptive perimeter thickness.",

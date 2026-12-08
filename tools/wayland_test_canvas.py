@@ -11,6 +11,7 @@ and JSONL event/cadence evidence for manual physical or private nested tests.
 
 import argparse
 from datetime import datetime, timezone
+import functools
 import json
 import math
 from pathlib import Path
@@ -27,7 +28,6 @@ from PySide6.QtGui import (
     QLinearGradient,
     QPainter,
     QPen,
-    QPixmap,
     QPolygonF,
 )
 from PySide6.QtWidgets import QApplication, QWidget
@@ -86,14 +86,22 @@ def stripe_bit(x, y, period, orientation):
     return (int(coordinate) // period) % 2
 
 
-def stripe_brush(period, orientation, first, second):
-    """Create a tiny deterministic hard-edged tile for an efficient stripe fill."""
+@functools.lru_cache(maxsize=64)
+def _stripe_tile(period, orientation, first_rgba, second_rgba):
+    """Build and cache a deterministic stripe tile image."""
     size = period * 2
+    first = QColor.fromRgba(first_rgba)
+    second = QColor.fromRgba(second_rgba)
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     for y in range(size):
         for x in range(size):
             image.setPixelColor(x, y, second if stripe_bit(x, y, period, orientation) else first)
-    return QBrush(QPixmap.fromImage(image))
+    return image
+
+
+def stripe_brush(period, orientation, first, second):
+    """Create a cached deterministic hard-edged brush for stripe fills."""
+    return QBrush(_stripe_tile(period, orientation, first.rgba(), second.rgba()))
 
 
 def checkpoint_path(width, height):
@@ -164,6 +172,7 @@ class TestCanvas(QWidget):
         self.last_paint_ns = None
         self.last_motion_log_ns = 0
         self.last_shape_name = None
+        self._connected_window_handle = None
         self.default_shape_name = LEGACY_SHAPE_ALIASES[args.shape]
         self.set_shape(self.default_shape_name, "startup")
 
@@ -228,12 +237,14 @@ class TestCanvas(QWidget):
     def showEvent(self, event):
         super().showEvent(event)
         handle = self.windowHandle()
-        if handle:
-            try:
-                handle.screenChanged.disconnect(self.screen_changed)
-            except (RuntimeError, TypeError):
-                pass
+        if handle is not None and handle is not self._connected_window_handle:
+            if self._connected_window_handle is not None:
+                try:
+                    self._connected_window_handle.screenChanged.disconnect(self.screen_changed)
+                except (RuntimeError, TypeError):
+                    pass
             handle.screenChanged.connect(self.screen_changed)
+            self._connected_window_handle = handle
         QTimer.singleShot(0, lambda: self.log_screen("start"))
 
     def screen_changed(self, _screen):

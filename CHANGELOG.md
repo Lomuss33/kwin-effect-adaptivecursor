@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+- Refreshed `KConfigSkeleton` state (`cfg->read()`) before `SettingsWindow`
+  and KCM saves so manual Apply/Save overwrites stale external `[Effect-adaptivecursor]`
+  edits on disk without clobbering unrelated config groups.
+- Seeded initial cursor metrics on `AdaptiveCursorEffect` construction and cold
+  moves/reconfigures so the first localized repaint uses accurate cursor dimensions.
+- Synced `src/metadata.json` (`0.2.7`) with `CMakeLists.txt` and guarded against
+  future drift in `tests/test_config_schema.py`.
+- Fixed per-tile `outline_width` override in `tools/generate_showcase.py`,
+  regenerated `assets/adaptive-cursor-thickness.svg`, eliminated PySide6
+  `screenChanged` disconnect warnings and per-frame stripe pixmap allocation in
+  `tools/wayland_test_canvas.py`, and aligned `tools/render_reference.py` with
+  the v0.2.3+ Minimum Contrast bisection and strict Hybrid math.
+
 ## [0.2.7] - 2026-12-08
 
 - Added headless CLI quick controls (`--toggle`, `--preset <name>`, `--status`,

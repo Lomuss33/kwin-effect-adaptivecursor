@@ -211,6 +211,7 @@ AdaptiveCursorEffect::AdaptiveCursorEffect()
                 this, &AdaptiveCursorEffect::cursorVisibilityChanged);
     }
 
+    refreshCursorMetrics();
     reconfigure(ReconfigureAll);
     m_valid = supported() && ensureShaders();
 }
@@ -282,6 +283,9 @@ void AdaptiveCursorEffect::reconfigure(ReconfigureFlags flags)
         releaseCursorVisibility();
     }
 
+    if (m_cursorLogicalSize.isEmpty()) {
+        refreshCursorMetrics();
+    }
     repaintCursorWithPadding(
         m_lastCursorRect.isEmpty() ? cursorRect() : m_lastCursorRect,
         qMax<qreal>(0.0, std::max(previousOutlineWidth, m_outlineWidth)) + 1.0);
@@ -896,6 +900,19 @@ void AdaptiveCursorEffect::repaintCursorWithPadding(const RectF &rect, qreal pad
     }
 }
 
+void AdaptiveCursorEffect::refreshCursorMetrics()
+{
+    const PlatformCursorImage cursor = effects->cursorImage();
+    if (cursor.isNull() || cursor.image().isNull()) {
+        return;
+    }
+
+    const QImage image = cursor.image();
+    const qreal dpr = image.devicePixelRatio() > 0 ? image.devicePixelRatio() : 1.0;
+    m_cursorLogicalSize = QSizeF(image.size()) / dpr;
+    m_cursorHotspot = cursor.hotSpot();
+}
+
 void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
                                        const QPointF &oldPos,
                                        Qt::MouseButtons buttons,
@@ -914,6 +931,9 @@ void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
     if (!m_userEnabled || !m_valid) {
         return;
     }
+    if (m_cursorLogicalSize.isEmpty()) {
+        refreshCursorMetrics();
+    }
 
     const RectF oldRect = cursorRectFor(oldPos);
     const RectF newRect = cursorRectFor(pos);
@@ -925,14 +945,7 @@ void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
 void AdaptiveCursorEffect::cursorShapeChanged()
 {
     m_cursorTextureDirty = true;
-
-    const PlatformCursorImage cursor = effects->cursorImage();
-    if (!cursor.isNull()) {
-        const QImage image = cursor.image();
-        const qreal dpr = image.devicePixelRatio() > 0 ? image.devicePixelRatio() : 1.0;
-        m_cursorLogicalSize = QSizeF(image.size()) / dpr;
-        m_cursorHotspot = cursor.hotSpot();
-    }
+    refreshCursorMetrics();
 
     if (!m_userEnabled || !m_valid) {
         return;

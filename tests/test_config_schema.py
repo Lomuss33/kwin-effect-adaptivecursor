@@ -4,7 +4,9 @@
 
 """Append-only KConfig/KCM ABI checks for Adaptive Cursor v0.2.3."""
 
+import json
 from pathlib import Path
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -197,6 +199,18 @@ def main() -> int:
         "kcfg_InversionStrength->setValue(1.0)",
     ):
         assert statement in smart, f"Smart Contrast is missing {statement}"
+
+    cmake_text = (source_dir.parent / "CMakeLists.txt").read_text(encoding="utf-8")
+    cmake_match = re.search(
+        r"project\(\s*kwin-effect-adaptivecursor\s+VERSION\s+([0-9.]+)",
+        cmake_text,
+    )
+    assert cmake_match is not None, "missing project VERSION in CMakeLists.txt"
+    metadata = json.loads((source_dir / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["KPlugin"]["Version"] == cmake_match.group(1), (
+        f"src/metadata.json Version {metadata['KPlugin']['Version']!r} "
+        f"does not match CMakeLists.txt {cmake_match.group(1)!r}"
+    )
 
     print("adaptive cursor configuration ABI checks passed")
     return 0

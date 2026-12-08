@@ -50,11 +50,28 @@ def best_bw(rgb):
     return (0.0, 0.0, 0.0) if contrast(lum, 0.0) >= contrast(lum, 1.0) else (1.0, 1.0, 1.0)
 
 
-def smoothstep(edge0, edge1, x):
-    if edge0 == edge1:
-        return 1.0 if x >= edge1 else 0.0
-    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
-    return t * t * (3.0 - 2.0 * t)
+def minimum_contrast_color(background, candidate, target=4.5, softness=0.15):
+    """Mirror the bounded 10-step GLSL solver in adaptivecursor.frag."""
+    target = max(1.0, min(21.0, target))
+    bg_lum = luminance(background)
+    if contrast(bg_lum, luminance(candidate)) >= target:
+        return candidate
+
+    endpoint = best_bw(background)
+    endpoint_ratio = contrast(bg_lum, luminance(endpoint))
+    if endpoint_ratio < target:
+        return endpoint
+
+    solved_target = min(endpoint_ratio, target + max(0.0, min(1.0, softness)) * 0.01)
+    low, high = 0.0, 1.0
+    for _ in range(10):
+        middle = (low + high) * 0.5
+        trial = tuple(candidate[i] * (1.0 - middle) + endpoint[i] * middle for i in range(3))
+        if contrast(bg_lum, luminance(trial)) >= solved_target:
+            high = middle
+        else:
+            low = middle
+    return tuple(candidate[i] * (1.0 - high) + endpoint[i] * high for i in range(3))
 
 
 def cursor_color(rgb, mode):
@@ -63,11 +80,11 @@ def cursor_color(rgb, mode):
         return inverted
     if mode == 2:
         return best_bw(rgb)
-    inv_ratio = contrast(luminance(rgb), luminance(inverted))
-    correction = 1.0 - smoothstep(4.5 - 0.15, 4.5 + 0.15, inv_ratio)
-    endpoint = best_bw(rgb)
-    corrected = tuple(inverted[i] * (1.0 - correction) + endpoint[i] * correction for i in range(3))
-    return corrected
+    if mode == 3:
+        return minimum_contrast_color(rgb, inverted)
+    if contrast(luminance(rgb), luminance(inverted)) >= 4.5:
+        return inverted
+    return best_bw(rgb)
 
 
 def background(kind):
@@ -149,7 +166,6 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     kinds = ["gradient", "saturated", "checkerboard", "photo-like", "busy", "light-ui", "dark-ui"]
     canvas = Image.new("RGB", (W * len(MODES), H * len(kinds)), "white")
-    labels = ImageDraw.Draw(canvas)
     f = font()
     for row, kind in enumerate(kinds):
         for col, (name, title, mode) in enumerate(MODES):

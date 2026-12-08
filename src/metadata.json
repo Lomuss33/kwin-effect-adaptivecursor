@@ -10,7 +10,7 @@
         "EnabledByDefault": false,
         "License": "GPL-2.0-or-later",
         "Name": "Adaptive Inverting Cursor",
-        "Version": "0.2.6"
+        "Version": "0.2.7"
     },
     "X-KDE-ConfigModule": "kwin_adaptivecursor_config"
 }

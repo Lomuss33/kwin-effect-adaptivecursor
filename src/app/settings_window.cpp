@@ -167,6 +167,7 @@ void writeConfigState(const CursorSettingsState &state)
     if (const auto shared = cfg->sharedConfig()) {
         shared->reparseConfiguration();
     }
+    cfg->read();
     cfg->setPreset(static_cast<uint>(std::max(0, state.preset)));
     cfg->setGeometryMode(static_cast<uint>(std::max(0, state.geometryMode)));
     cfg->setRenderMode(static_cast<uint>(std::max(0, state.renderMode)));

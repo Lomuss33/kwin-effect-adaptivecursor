@@ -73,7 +73,7 @@ endif()
 
 # The KWin development package exports the effects API as KWin::kwin.
 # KWinDBusInterface is not needed at compile time: the small KCM call uses
-# QDBusInterface, avoiding a generated interface dependency.
+# QDBusMessage, avoiding a generated interface dependency.
 
 kconfig_add_kcfg_files(adaptivecursor_config_sources
     src/adaptivecursorconfig.kcfgc

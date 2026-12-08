@@ -111,6 +111,7 @@ private:
 
     void acquireCursorVisibility();
     void releaseCursorVisibility();
+    void refreshCursorMetrics();
     bool externalCursorSubstituteActive() const;
     void repaintCursor(const RectF &rect);
     void repaintCursorWithPadding(const RectF &rect, qreal padding);

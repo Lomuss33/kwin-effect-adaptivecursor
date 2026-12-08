@@ -270,6 +270,64 @@ private Q_SLOTS:
         }
     }
 
+    void applyOverwritesExternalEditAfterDirtyState()
+    {
+        QFile::remove(m_configDir.filePath(QStringLiteral("kwinrc")));
+        QFile::remove(m_configDir.filePath(QStringLiteral("adaptivecursorrc")));
+
+        AdaptiveCursorApp::SettingsWindow window;
+        auto *smartCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("smartProfileCard"));
+        auto *liveApplyBtn = window.findChild<QPushButton *>(QStringLiteral("liveApplyButton"));
+        auto *applyBtn = window.findChild<QPushButton *>(QStringLiteral("applyButton"));
+        auto *widthSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("outlineWidthSpin"));
+        QVERIFY(smartCard && liveApplyBtn && applyBtn && widthSpin);
+
+        smartCard->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+        QCOMPARE(window.currentState().renderMode, 1);
+
+        liveApplyBtn->click();
+        QVERIFY(!window.isLiveApplyEnabled());
+
+        // Make an unsaved local edit so m_dirty blocks external auto-reload,
+        // then simulate an external kwinrc change to a different key + [Plugins] / [ToggleBackup].
+        widthSpin->setValue(3.5);
+        QVERIFY(window.hasUnsavedChanges());
+        {
+            KConfig extCfg(m_configDir.filePath(QStringLiteral("kwinrc")), KConfig::SimpleConfig);
+            KConfigGroup extEffect(&extCfg, QStringLiteral("Effect-adaptivecursor"));
+            extEffect.writeEntry("RenderMode", 0);
+            KConfigGroup extPlugins(&extCfg, QStringLiteral("Plugins"));
+            extPlugins.writeEntry("adaptivecursorEnabled", true);
+            QVERIFY(extCfg.sync());
+
+            KConfig extAppCfg(m_configDir.filePath(QStringLiteral("adaptivecursorrc")), KConfig::SimpleConfig);
+            KConfigGroup backupGroup(&extAppCfg, QStringLiteral("ToggleBackup"));
+            backupGroup.writeEntry("Preset", 6);
+            QVERIFY(extAppCfg.sync());
+        }
+
+        // Let any queued QFileSystemWatcher delivery settle without clobbering dirty state.
+        QCoreApplication::processEvents();
+        QVERIFY(window.hasUnsavedChanges());
+
+        applyBtn->click();
+        QVERIFY(!window.hasUnsavedChanges());
+
+        {
+            KConfig checkCfg(m_configDir.filePath(QStringLiteral("kwinrc")), KConfig::SimpleConfig);
+            const KConfigGroup checkEffect(&checkCfg, QStringLiteral("Effect-adaptivecursor"));
+            QCOMPARE(checkEffect.readEntry("RenderMode", -1), 1);
+            QCOMPARE(checkEffect.readEntry("OutlineWidth", -1.0), 3.5);
+            const KConfigGroup checkPlugins(&checkCfg, QStringLiteral("Plugins"));
+            QCOMPARE(checkPlugins.readEntry("adaptivecursorEnabled", false), true);
+
+            KConfig checkAppCfg(m_configDir.filePath(QStringLiteral("adaptivecursorrc")), KConfig::SimpleConfig);
+            const KConfigGroup backupGroup(&checkAppCfg, QStringLiteral("ToggleBackup"));
+            QCOMPARE(backupGroup.readEntry("Preset", -1), 6);
+        }
+    }
+
 private:
     QTemporaryDir m_configDir;
 };
