@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.2.7] - 2026-12-08
+
+- Added headless CLI quick controls (`--toggle`, `--preset <name>`, `--status`,
+  `--list-presets`) in `adaptivecursor-settings` for KDE Global Shortcuts and
+  scripts without starting a GUI session.
+- Added named custom user profiles (`~/.config/adaptivecursorrc`, up to 12)
+  with **Save…** / **Delete** controls in Studio and `--preset <name>` lookup.
+- Added `[Effect-adaptivecursor]` INI snippet **Import…** dialog in Studio,
+  live `QFileSystemWatcher` `kwinrc` auto-sync, and a Custom **Hex / …**
+  background color swatch picker in `AdaptiveCursorPreview`.
+- Added KDE/Qt translation extraction (`Messages.sh`,
+  `po/kwin_effect_adaptivecursor.pot`, `ki18n_install(po)`), Arch `aarch64`
+  `PKGBUILD` support, `tools/measure_nested.sh` isolated compositor measurements,
+  and automated multi-distro release packaging (`.github/workflows/release.yml`).
+- Hardened KWin `paintScreen()` fail-closed cursor visibility release and
+  `reconfigure()` outline-shrink repaint padding, eliminated blocking KCM
+  `QDBusInterface` introspection, synchronized preview Hybrid/Regional and
+  Minimum Contrast math with `adaptivecursor.frag`, and added config reparse
+  guards in `SettingsWindow` and the KCM.
+
+## [0.2.6] - 2026-12-08
+
+- Introduced the standalone **Adaptive Cursor Studio** desktop application
+  (`adaptivecursor-settings`) with a two-column live stage, 6× hotspot pixel
+  loupe, log-scale WCAG contrast transfer scope, visual `ProfileCard` tiles,
+  segmented Fine Tuning / System & Pipeline pages, debounced Live Apply, and a
+  3-way theme switcher.
+- Added `.copr/Makefile` for Fedora COPR builds and multi-distro CI and
+  packaging definitions for openSUSE Tumbleweed OBS, Arch AUR, Debian Testing,
+  and NixOS (`flake.nix`).
+
 ## [0.2.5] - 2026-12-07
 
 - Added a standalone KDE Application Menu / KRunner launcher

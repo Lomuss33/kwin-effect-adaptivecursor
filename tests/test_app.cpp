@@ -252,6 +252,22 @@ private Q_SLOTS:
         }
         QTRY_COMPARE_WITH_TIMEOUT(watcherWindow.currentState().outlineWidth, 4.25, 2500);
         QVERIFY(!watcherWindow.hasUnsavedChanges());
+
+        // External [ToggleBackup] in adaptivecursorrc survives setThemeMode() cleanly
+        {
+            KConfig extAppCfg(m_configDir.filePath(QStringLiteral("adaptivecursorrc")), KConfig::SimpleConfig);
+            KConfigGroup backupGroup(&extAppCfg, QStringLiteral("ToggleBackup"));
+            backupGroup.writeEntry("Preset", 6);
+            backupGroup.writeEntry("OutlineWidth", 2.75);
+            QVERIFY(extAppCfg.sync());
+        }
+        watcherWindow.setThemeMode(AdaptiveCursorApp::SettingsWindow::StudioDarkTheme);
+        {
+            KConfig checkAppCfg(m_configDir.filePath(QStringLiteral("adaptivecursorrc")), KConfig::SimpleConfig);
+            const KConfigGroup backupGroup(&checkAppCfg, QStringLiteral("ToggleBackup"));
+            QCOMPARE(backupGroup.readEntry("Preset", -1), 6);
+            QCOMPARE(backupGroup.readEntry("OutlineWidth", -1.0), 2.75);
+        }
     }
 
 private:

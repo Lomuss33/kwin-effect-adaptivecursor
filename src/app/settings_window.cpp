@@ -164,6 +164,9 @@ CursorSettingsState readConfigState()
 void writeConfigState(const CursorSettingsState &state)
 {
     auto *cfg = KWin::AdaptiveCursorConfig::self();
+    if (const auto shared = cfg->sharedConfig()) {
+        shared->reparseConfiguration();
+    }
     cfg->setPreset(static_cast<uint>(std::max(0, state.preset)));
     cfg->setGeometryMode(static_cast<uint>(std::max(0, state.geometryMode)));
     cfg->setRenderMode(static_cast<uint>(std::max(0, state.renderMode)));
@@ -229,6 +232,7 @@ SettingsWindow::SettingsWindow(QWidget *parent)
 
     {
         auto appCfg = KSharedConfig::openConfig(QStringLiteral("adaptivecursorrc"));
+        appCfg->reparseConfiguration();
         const KConfigGroup winGroup(appCfg, QStringLiteral("Window"));
         const int savedTheme = std::clamp(winGroup.readEntry("ThemeMode", int(SystemTheme)), 0, 2);
         if (savedTheme != int(SystemTheme)) {
@@ -255,6 +259,7 @@ void SettingsWindow::setThemeMode(ThemeMode mode)
     m_themeMode = mode;
     {
         auto appCfg = KSharedConfig::openConfig(QStringLiteral("adaptivecursorrc"));
+        appCfg->reparseConfiguration();
         KConfigGroup winGroup(appCfg, QStringLiteral("Window"));
         winGroup.writeEntry("ThemeMode", int(mode));
         appCfg->sync();
@@ -1950,6 +1955,7 @@ void SettingsWindow::triggerKwinReconfigure()
 void SettingsWindow::enableEffectInKwin()
 {
     auto kwinConfig = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+    kwinConfig->reparseConfiguration();
     KConfigGroup plugins(kwinConfig, QStringLiteral("Plugins"));
     plugins.writeEntry(QStringLiteral("adaptivecursorEnabled"), true);
     kwinConfig->sync();

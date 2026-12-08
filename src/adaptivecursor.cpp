@@ -243,6 +243,7 @@ void AdaptiveCursorEffect::reconfigure(ReconfigureFlags flags)
         m_cursorTextureDirty = true;
     }
 
+    const qreal previousOutlineWidth = m_outlineWidth;
     m_renderMode = std::min<uint>(AdaptiveCursorConfig::renderMode(), ModeHybrid);
     m_outlineStyle = std::min<uint>(AdaptiveCursorConfig::outlineStyle(), OutlineLocalAdaptiveBw);
     m_outlineWidth = std::clamp<qreal>(AdaptiveCursorConfig::outlineWidth(), 0.0, 8.0);
@@ -281,7 +282,9 @@ void AdaptiveCursorEffect::reconfigure(ReconfigureFlags flags)
         releaseCursorVisibility();
     }
 
-    repaintCursor(m_lastCursorRect.isEmpty() ? cursorRect() : m_lastCursorRect);
+    repaintCursorWithPadding(
+        m_lastCursorRect.isEmpty() ? cursorRect() : m_lastCursorRect,
+        qMax<qreal>(0.0, std::max(previousOutlineWidth, m_outlineWidth)) + 1.0);
 }
 
 bool AdaptiveCursorEffect::isActive() const
@@ -874,8 +877,13 @@ int AdaptiveCursorEffect::sampledBackgroundEncoding(const RenderTarget &renderTa
 
 void AdaptiveCursorEffect::repaintCursor(const RectF &rect)
 {
+    repaintCursorWithPadding(rect, qMax<qreal>(0.0, m_outlineWidth) + 1.0);
+}
+
+void AdaptiveCursorEffect::repaintCursorWithPadding(const RectF &rect, qreal padding)
+{
     if (!rect.isEmpty()) {
-        const RectF padded = paddedCursorRect(rect);
+        const RectF padded = rect.adjusted(-padding, -padding, padding, padding);
         effects->addRepaint(padded);
         if (m_trace) {
             ++m_traceRepaintCount;
@@ -1181,6 +1189,7 @@ PaintScreenReturn AdaptiveCursorEffect::paintScreen(const RenderTarget &renderTa
 #if ADAPTIVECURSOR_KWIN_6_8
     if (!effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen)) {
         traceOnce(1U << 5, "delegated-paint-failed");
+        releaseCursorVisibility();
         return false;
     }
 #else

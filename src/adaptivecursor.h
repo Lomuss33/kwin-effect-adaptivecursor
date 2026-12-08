@@ -113,6 +113,7 @@ private:
     void releaseCursorVisibility();
     bool externalCursorSubstituteActive() const;
     void repaintCursor(const RectF &rect);
+    void repaintCursorWithPadding(const RectF &rect, qreal padding);
     RectF cursorRect() const;
     RectF cursorRectFor(const QPointF &pos) const;
     RectF paddedCursorRect(const RectF &rect) const;

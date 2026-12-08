@@ -36,7 +36,9 @@ void KcmTest::initTestCase()
 {
     QVERIFY(m_tempConfigDir.isValid());
     qputenv("XDG_CONFIG_HOME", m_tempConfigDir.path().toUtf8());
+    qputenv("XDG_RUNTIME_DIR", m_tempConfigDir.path().toUtf8());
     qputenv("QT_QPA_PLATFORM", "offscreen");
+    qputenv("DBUS_SESSION_BUS_ADDRESS", "disabled:");
 }
 
 void KcmTest::quickPresetsAndSliderAndAdvancedToggleWork()

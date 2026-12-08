@@ -6,6 +6,7 @@
 #include "adaptivecursor_preview.h"
 
 #include <QColorDialog>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QKeyEvent>
@@ -104,6 +105,14 @@ Rgba bestEndpoint(const Rgba &reference, qreal threshold)
         : Rgba{1.0, 1.0, 1.0};
 }
 
+Rgba bestBlackOrWhite(const Rgba &background)
+{
+    const qreal bgLum = luminance(background);
+    const qreal blackContrast = (bgLum + 0.05) / 0.05;
+    const qreal whiteContrast = 1.05 / (bgLum + 0.05);
+    return blackContrast >= whiteContrast ? Rgba{0.0, 0.0, 0.0} : Rgba{1.0, 1.0, 1.0};
+}
+
 Rgba thresholdBlackOrWhite(const Rgba &reference, qreal threshold, qreal softness)
 {
     const qreal lum = luminance(reference);
@@ -117,14 +126,13 @@ Rgba thresholdBlackOrWhite(const Rgba &reference, qreal threshold, qreal softnes
 Rgba minimumCorrected(const Rgba &background,
                       const Rgba &candidate,
                       qreal target,
-                      qreal threshold,
                       qreal transitionSoftness)
 {
     target = std::clamp(target, 1.0, 21.0);
     if (contrast(background, candidate) >= target) {
         return candidate;
     }
-    const Rgba endpoint = bestEndpoint(background, threshold);
+    const Rgba endpoint = bestBlackOrWhite(background);
     const qreal endpointContrast = contrast(background, endpoint);
     if (endpointContrast < target) {
         return endpoint;
@@ -179,12 +187,12 @@ EvaluatedColors evaluateColors(const Rgba &bg,
         break;
     case 3:
         out.interior = minimumCorrected(bg, candidate, params.minimumContrast,
-                                        params.adaptiveThreshold,
                                         params.transitionSoftness);
         break;
     case 4:
     default: {
-        const bool forceCoherent = params.decisionGranularity == 2
+        const bool forceCoherent = params.decisionGranularity == 1
+            || params.decisionGranularity == 2
             || (params.decisionGranularity == 3 && params.automaticUsesWhole);
         out.interior = forceCoherent
             ? bestEndpoint(decisionBg, params.adaptiveThreshold)
@@ -219,7 +227,7 @@ EvaluatedColors evaluateColors(const Rgba &bg,
         out.dualPerimeter = true;
         break;
     case 5:
-        out.perimeter = bestEndpoint(out.interior, params.adaptiveThreshold);
+        out.perimeter = bestBlackOrWhite(out.interior);
         break;
     case 6:
         out.perimeter = complement(out.interior);
@@ -918,6 +926,19 @@ void AdaptiveCursorPreview::keyPressEvent(QKeyEvent *event)
     default:
         QWidget::keyPressEvent(event);
         return;
+    }
+}
+
+void AdaptiveCursorPreview::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (!event) {
+        return;
+    }
+    if (event->type() == QEvent::DevicePixelRatioChange
+        || event->type() == QEvent::PaletteChange
+        || event->type() == QEvent::StyleChange) {
+        updateCustomColorButtonIcon();
     }
 }
 

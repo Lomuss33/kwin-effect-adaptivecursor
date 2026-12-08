@@ -50,6 +50,7 @@ private Q_SLOTS:
     void splitFieldLocalAdaptivePerimeterSplitsBlackAndWhite();
     void draggingMovesCursorAndSampleButtonsSwitch();
     void customHexBackgroundColorUpdatesCanvasAndCache();
+    void hybridRegionalAndMinimumContrastMatchShaderContract();
 };
 
 void PreviewTest::visibleControlsChangeRenderedPreview()
@@ -276,6 +277,23 @@ void PreviewTest::customHexBackgroundColorUpdatesCanvasAndCache()
     QCOMPARE(preview.customBackgroundColor(), QColor(QStringLiteral("#f4a261")));
     QCOMPARE(renderPreview(preview).pixelColor(canvas.left() + 12, canvas.top() + 12),
              QColor(QStringLiteral("#f4a261")));
+}
+
+void PreviewTest::hybridRegionalAndMinimumContrastMatchShaderContract()
+{
+    // Hybrid (mode 4) with Regional granularity (1) must use pure endpoint, not complement.
+    const auto hybridRegional = AdaptiveCursorPreview::evaluateGrayscaleSample(
+        0.12, 4, 4, 0.0, 1, 4.5, 1.0, 0.18, 0.0, 0.0);
+    QCOMPARE(hybridRegional.interior, QColor(Qt::white));
+
+    // Mode 3 endpoint selection uses WCAG black/white contrast, independent of adaptiveThreshold.
+    const auto minContrastUnattainable = AdaptiveCursorPreview::evaluateGrayscaleSample(
+        0.80, 3, 4, 0.0, 0, 15.0, 1.0, 0.85, 0.0, 0.0);
+    QCOMPARE(minContrastUnattainable.interior, QColor(Qt::black));
+
+    const auto minContrastCorrected = AdaptiveCursorPreview::evaluateGrayscaleSample(
+        0.80, 3, 4, 0.0, 0, 10.0, 1.0, 0.85, 0.0, 0.0);
+    QVERIFY(minContrastCorrected.fillContrast >= 10.0);
 }
 
 QTEST_MAIN(PreviewTest)

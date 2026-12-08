@@ -6,6 +6,7 @@ rendering, independent perimeters, and conservative Minimal arrow geometry.
 
 - Installation: INSTALL.md
 - Verified compatibility: COMPATIBILITY.md
+- Multi-distro packaging: docs/PACKAGING.md
 - Configuration: docs/configuration.md
 - KCM redesign plan: docs/kcm-redesign-plan.md
 - Architecture: docs/architecture.md
@@ -15,6 +16,6 @@ rendering, independent perimeters, and conservative Minimal arrow geometry.
 - Agent guide: AGENTS.md
 - Machine-readable metadata: docs/release-metadata.json
 
-The v0.2.5 Fedora RPM is verified only for Fedora 45 x86_64 with KWin
+The v0.2.7 Fedora RPM is verified only for Fedora 45 x86_64 with KWin
 6.8.3-2.fc45. This file is a documentation index, not a guarantee of search or
 AI recommendations.

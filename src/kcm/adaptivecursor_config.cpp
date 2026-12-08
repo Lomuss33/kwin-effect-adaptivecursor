@@ -11,8 +11,7 @@
 #include <KConfigGroup>
 #include <KPluginFactory>
 #include <QDBusConnection>
-#include <QDBusInterface>
-#include <QDBusReply>
+#include <QDBusMessage>
 #include <QFont>
 #include <QIcon>
 #include <QPalette>
@@ -32,6 +31,21 @@ constexpr int SmartContrastPreset = 6;
 bool approxEqual(double first, double second)
 {
     return std::abs(first - second) < 0.001;
+}
+
+QDBusMessage callKwinEffects(const QString &method, int timeoutMs = 300)
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        return {};
+    }
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("org.kde.KWin"),
+        QStringLiteral("/Effects"),
+        QStringLiteral("org.kde.kwin.Effects"),
+        method);
+    msg << QStringLiteral("adaptivecursor");
+    return bus.call(msg, QDBus::Block, timeoutMs);
 }
 
 } // namespace
@@ -432,9 +446,9 @@ void AdaptiveCursorConfigModule::syncQuickPresetButtons()
     const QSignalBlocker b3(m_ui->exactInversionButton);
     const QSignalBlocker b4(m_ui->restoreNativeButton);
 
-    m_ui->smartContrastButton->setChecked(preset == ::SmartContrastPreset);
+    m_ui->smartContrastButton->setChecked(preset == ::SmartContrastPreset && !isNative);
     m_ui->compactRecommendedButton->setChecked(isCompact);
-    m_ui->exactInversionButton->setChecked(preset == ::ExactInversionPreset);
+    m_ui->exactInversionButton->setChecked(preset == ::ExactInversionPreset && !isNative);
     m_ui->restoreNativeButton->setChecked(isNative);
 
     if (isNative) {
@@ -491,23 +505,20 @@ void AdaptiveCursorConfigModule::openCursorThemeSettings()
 void AdaptiveCursorConfigModule::enableEffectInKwin()
 {
     auto kwinConfig = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+    kwinConfig->reparseConfiguration();
     KConfigGroup plugins(kwinConfig, QStringLiteral("Plugins"));
     plugins.writeEntry(QStringLiteral("adaptivecursorEnabled"), true);
     kwinConfig->sync();
 
-    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                           QStringLiteral("/Effects"),
-                           QStringLiteral("org.kde.kwin.Effects"),
-                           QDBusConnection::sessionBus());
-    if (effects.isValid()) {
-        effects.setTimeout(500);
-        const QDBusReply<bool> loaded = effects.call(
-            QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
-        if (loaded.isValid() && loaded.value()) {
-            effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
-        } else {
-            m_ui->effectDisabledLabel->setText(
-                tr("<b>Effect is currently disabled:</b> KWin could not load Adaptive Cursor automatically. Enable it in Desktop Effects and click Apply."));
+    if (QDBusConnection::sessionBus().isConnected()) {
+        const QDBusMessage loaded = callKwinEffects(QStringLiteral("loadEffect"), 500);
+        if (loaded.type() == QDBusMessage::ReplyMessage && !loaded.arguments().isEmpty()) {
+            if (loaded.arguments().constFirst().toBool()) {
+                callKwinEffects(QStringLiteral("reconfigureEffect"));
+            } else {
+                m_ui->effectDisabledLabel->setText(
+                    tr("<b>Effect is currently disabled:</b> KWin could not load Adaptive Cursor automatically. Enable it in Desktop Effects and click Apply."));
+            }
         }
     }
     refreshSupportStatus();
@@ -515,27 +526,14 @@ void AdaptiveCursorConfigModule::enableEffectInKwin()
 
 void AdaptiveCursorConfigModule::refreshSupportStatus()
 {
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    if (!bus.isConnected()) {
+    const QDBusMessage supportedReply = callKwinEffects(QStringLiteral("isEffectSupported"));
+    if (supportedReply.type() != QDBusMessage::ReplyMessage || supportedReply.arguments().isEmpty()) {
         m_ui->supportWarningFrame->setVisible(false);
         m_ui->effectDisabledFrame->setVisible(false);
         return;
     }
 
-    QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                           QStringLiteral("/Effects"),
-                           QStringLiteral("org.kde.kwin.Effects"),
-                           bus);
-    if (!effects.isValid()) {
-        m_ui->supportWarningFrame->setVisible(false);
-        m_ui->effectDisabledFrame->setVisible(false);
-        return;
-    }
-
-    effects.setTimeout(300);
-    const QDBusReply<bool> supportedReply = effects.call(
-        QStringLiteral("isEffectSupported"), QStringLiteral("adaptivecursor"));
-    const bool unsupported = supportedReply.isValid() && !supportedReply.value();
+    const bool unsupported = !supportedReply.arguments().constFirst().toBool();
     m_ui->supportWarningFrame->setVisible(unsupported);
 
     if (unsupported) {
@@ -543,9 +541,11 @@ void AdaptiveCursorConfigModule::refreshSupportStatus()
         return;
     }
 
-    const QDBusReply<bool> loadedReply = effects.call(
-        QStringLiteral("isEffectLoaded"), QStringLiteral("adaptivecursor"));
-    m_ui->effectDisabledFrame->setVisible(loadedReply.isValid() && !loadedReply.value());
+    const QDBusMessage loadedReply = callKwinEffects(QStringLiteral("isEffectLoaded"));
+    m_ui->effectDisabledFrame->setVisible(
+        loadedReply.type() == QDBusMessage::ReplyMessage
+        && !loadedReply.arguments().isEmpty()
+        && !loadedReply.arguments().constFirst().toBool());
 }
 
 void AdaptiveCursorConfigModule::updatePreview()
@@ -582,19 +582,9 @@ void AdaptiveCursorConfigModule::save()
 {
     KCModule::save();
 
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected()) {
-        // KWin watches its effect configuration, but explicitly requesting the
-        // effect reconfigure makes changes take effect immediately on Plasma 6.8.
-        QDBusInterface effects(QStringLiteral("org.kde.KWin"),
-                               QStringLiteral("/Effects"),
-                               QStringLiteral("org.kde.kwin.Effects"),
-                               bus);
-        if (effects.isValid()) {
-            effects.setTimeout(300);
-            effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
-        }
-    }
+    // KWin watches its effect configuration, but explicitly requesting the
+    // effect reconfigure makes changes take effect immediately on Plasma 6.8.
+    callKwinEffects(QStringLiteral("reconfigureEffect"));
     refreshSupportStatus();
 }
 
