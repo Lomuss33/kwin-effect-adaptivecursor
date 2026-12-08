@@ -158,10 +158,10 @@ void ProfileCard::paintEvent(QPaintEvent *event)
         QColor tint = highlight;
         tint.setAlpha(42);
         cardBg = QColor::fromRgbF(
-            cardBg.redF() * 0.84 + highlight.redF() * 0.16,
-            cardBg.greenF() * 0.84 + highlight.greenF() * 0.16,
-            cardBg.blueF() * 0.84 + highlight.blueF() * 0.16,
-            1.0);
+            cardBg.redF() * 0.84f + highlight.redF() * 0.16f,
+            cardBg.greenF() * 0.84f + highlight.greenF() * 0.16f,
+            cardBg.blueF() * 0.84f + highlight.blueF() * 0.16f,
+            1.0f);
     } else if (m_hovered) {
         cardBg = cardBg.lighter(108);
         if (cardBg == pal.color(QPalette::AlternateBase)) {

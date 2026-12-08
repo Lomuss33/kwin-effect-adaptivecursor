@@ -356,6 +356,10 @@ bool AdaptiveCursorEffect::ensureShaders()
 
 bool AdaptiveCursorEffect::ensureCursorTexture()
 {
+    if (m_cursorTexture && !m_cursorTextureDirty && !m_cursorLogicalSize.isEmpty()) {
+        return true;
+    }
+
     const PlatformCursorImage cursor = effects->cursorImage();
     if (cursor.isNull() || cursor.image().isNull()) {
         m_cursorTexture.reset();
@@ -368,19 +372,18 @@ bool AdaptiveCursorEffect::ensureCursorTexture()
     const QSizeF logicalSize = QSizeF(nativeImage.size()) / dpr;
     const QPointF hotspot = cursor.hotSpot();
 
-    // EffectsHandler::cursorImage() follows Cursors::currentCursor(). Inspect
-    // that source synchronously and never retain its QObject pointer. Minimal
-    // may replace only a verified static canonical theme arrow; client surface
-    // cursors, semantic shapes, animations, and every uncertainty stay native.
-    Cursor *currentCursor = Cursors::self() ? Cursors::self()->currentCursor() : nullptr;
-    const CursorSource *source = currentCursor ? currentCursor->source() : nullptr;
-    const QImage uploadImage = AdaptiveCursorGeometry::resolveCursorGeometry(
-        nativeImage, hotspot, m_geometryMode, source);
-
     if (!m_cursorTexture || m_cursorTextureDirty) {
         if (consumeTestFailure("cursor-upload")) {
             return false;
         }
+        // EffectsHandler::cursorImage() follows Cursors::currentCursor(). Inspect
+        // that source synchronously and never retain its QObject pointer. Minimal
+        // may replace only a verified static canonical theme arrow; client surface
+        // cursors, semantic shapes, animations, and every uncertainty stay native.
+        Cursor *currentCursor = Cursors::self() ? Cursors::self()->currentCursor() : nullptr;
+        const CursorSource *source = currentCursor ? currentCursor->source() : nullptr;
+        const QImage uploadImage = AdaptiveCursorGeometry::resolveCursorGeometry(
+            nativeImage, hotspot, m_geometryMode, source);
         auto texture = GLTexture::upload(uploadImage);
         if (!texture) {
             return false;
@@ -1000,13 +1003,15 @@ void AdaptiveCursorEffect::paintCursor(const RenderTarget &renderTarget,
         return;
     }
 
+    const float quadWidth = float(sourceWidth * scale);
+    const float quadHeight = float(sourceHeight * scale);
     const std::array<GLVertex2D, 6> vertices = {
-        GLVertex2D{QVector2D(0, 0), QVector2D(0, 0)},
-        GLVertex2D{QVector2D(sourceWidth * scale, 0), QVector2D(1, 0)},
-        GLVertex2D{QVector2D(sourceWidth * scale, sourceHeight * scale), QVector2D(1, 1)},
-        GLVertex2D{QVector2D(0, 0), QVector2D(0, 0)},
-        GLVertex2D{QVector2D(sourceWidth * scale, sourceHeight * scale), QVector2D(1, 1)},
-        GLVertex2D{QVector2D(0, sourceHeight * scale), QVector2D(0, 1)},
+        GLVertex2D{QVector2D(0.0f, 0.0f), QVector2D(0.0f, 0.0f)},
+        GLVertex2D{QVector2D(quadWidth, 0.0f), QVector2D(1.0f, 0.0f)},
+        GLVertex2D{QVector2D(quadWidth, quadHeight), QVector2D(1.0f, 1.0f)},
+        GLVertex2D{QVector2D(0.0f, 0.0f), QVector2D(0.0f, 0.0f)},
+        GLVertex2D{QVector2D(quadWidth, quadHeight), QVector2D(1.0f, 1.0f)},
+        GLVertex2D{QVector2D(0.0f, quadHeight), QVector2D(0.0f, 1.0f)},
     };
     m_quad->setVertices(vertices);
 
@@ -1014,7 +1019,7 @@ void AdaptiveCursorEffect::paintCursor(const RenderTarget &renderTarget,
     // output transform inside RenderViewport then maps these vertices to the
     // physical framebuffer, including the rotated HDMI output.
     QMatrix4x4 mvp = viewport.projectionMatrix();
-    mvp.translate(sourceRect.x() * scale, sourceRect.y() * scale);
+    mvp.translate(float(sourceRect.x() * scale), float(sourceRect.y() * scale));
 
     // texcoord is local to the visible, padded source crop. Recover the
     // corresponding logical coordinate in the full cursor rectangle before

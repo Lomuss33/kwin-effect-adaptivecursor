@@ -26,10 +26,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-plugin="$stage/lib64/qt6/plugins/kwin/effects/plugins/adaptivecursor.so"
-kcm="$stage/lib64/qt6/plugins/kwin/effects/configs/kwin_adaptivecursor_config.so"
-test -f "$plugin"
-test -f "$kcm"
+plugin=$(find "$stage" -type f -path '*/qt6/plugins/kwin/effects/plugins/adaptivecursor.so' | head -n 1 || true)
+kcm=$(find "$stage" -type f -path '*/qt6/plugins/kwin/effects/configs/kwin_adaptivecursor_config.so' | head -n 1 || true)
+test -n "$plugin" && test -f "$plugin"
+test -n "$kcm" && test -f "$kcm"
+qt_plugin_root=${plugin%/kwin/effects/plugins/adaptivecursor.so}
 mkdir -p "$root/config" "$root/cache" "$root/data" "$root/runtime" "$root/helper"
 chmod 700 "$root/runtime"
 socket="adaptivecursor-private-$$"
@@ -74,7 +75,7 @@ env XDG_CONFIG_HOME="$root/config" \
     XDG_CACHE_HOME="$root/cache" \
     XDG_DATA_HOME="$root/data" \
     XDG_RUNTIME_DIR="$root/runtime" \
-    QT_PLUGIN_PATH="$stage/lib64/qt6/plugins" \
+    QT_PLUGIN_PATH="$qt_plugin_root" \
     dbus-run-session -- bash -c '
     set -euo pipefail
     root=$1

@@ -369,6 +369,11 @@ vec4 sourceOver(vec4 top, vec4 bottom)
 void main()
 {
     float coreAlpha = coreAlphaAt(cursorUv);
+    bool hasOutline = outlineStyle != 4 && outlineRadius > 0.001;
+    if (!hasOutline && coreAlpha <= fragmentAlphaCutoff) {
+        discard;
+    }
+
     vec3 background = texture2D(backgroundSampler,
                                 clamp(backgroundUv, vec2(0.0), vec2(1.0))).rgb;
 
@@ -391,7 +396,9 @@ void main()
     float coherentValidity = analysisAvailable != 0 && forcePerPixel == 0
         ? globalState.b : 0.0;
     float coherentInteriorWhite = globalState.r;
-    if (outlineStyle != 4 && outlineRadius > 0.001) {
+    // Opaque interior pixels (coreAlpha >= 0.999) completely occlude any outer
+    // stroke under sourceOver(), so skip the 17x17 dilation fetches there.
+    if (hasOutline && coreAlpha < 0.999) {
         float outerAlpha = dilatedAlpha(cursorUv, outlineRadius);
         if (outlineStyle == 3) {
             // Black outer stroke, then white inner stroke. Both are below the
