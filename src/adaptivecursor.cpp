@@ -372,7 +372,7 @@ bool AdaptiveCursorEffect::ensureCursorTexture()
     // that source synchronously and never retain its QObject pointer. Minimal
     // may replace only a verified static canonical theme arrow; client surface
     // cursors, semantic shapes, animations, and every uncertainty stay native.
-    Cursor *currentCursor = Cursors::self()->currentCursor();
+    Cursor *currentCursor = Cursors::self() ? Cursors::self()->currentCursor() : nullptr;
     const CursorSource *source = currentCursor ? currentCursor->source() : nullptr;
     const QImage uploadImage = AdaptiveCursorGeometry::resolveCursorGeometry(
         nativeImage, hotspot, m_geometryMode, source);
@@ -885,12 +885,6 @@ void AdaptiveCursorEffect::repaintCursor(const RectF &rect)
     }
 }
 
-void AdaptiveCursorEffect::markCursorTextureDirty()
-{
-    repaintCursor(m_lastCursorRect.isEmpty() ? cursorRect() : m_lastCursorRect);
-    m_cursorTextureDirty = true;
-}
-
 void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
                                        const QPointF &oldPos,
                                        Qt::MouseButtons buttons,
@@ -906,6 +900,9 @@ void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
     if (pos == oldPos) {
         return;
     }
+    if (!m_userEnabled || !m_valid) {
+        return;
+    }
 
     const RectF oldRect = cursorRectFor(oldPos);
     const RectF newRect = cursorRectFor(pos);
@@ -916,7 +913,7 @@ void AdaptiveCursorEffect::cursorMoved(const QPointF &pos,
 
 void AdaptiveCursorEffect::cursorShapeChanged()
 {
-    markCursorTextureDirty();
+    m_cursorTextureDirty = true;
 
     const PlatformCursorImage cursor = effects->cursorImage();
     if (!cursor.isNull()) {
@@ -926,6 +923,13 @@ void AdaptiveCursorEffect::cursorShapeChanged()
         m_cursorHotspot = cursor.hotSpot();
     }
 
+    if (!m_userEnabled || !m_valid) {
+        return;
+    }
+
+    if (!m_lastCursorRect.isEmpty()) {
+        repaintCursor(m_lastCursorRect);
+    }
     const RectF newRect = cursorRect();
     repaintCursor(newRect);
     m_lastCursorRect = newRect;

@@ -1363,6 +1363,12 @@ void SettingsWindow::applyStateToWidgets(const CursorSettingsState &state)
     const QSignalBlocker bAdaptSoft(m_adaptiveSoftnessSpin);
     const QSignalBlocker bAutoComp(m_autoComplexitySpin);
 
+    const auto syncDoubleSpinBox = [](QDoubleSpinBox *spin, double target) {
+        if (!qFuzzyCompare(spin->value() + 1.0, target + 1.0)) {
+            spin->setValue(target);
+        }
+    };
+
     m_presetCombo->setCurrentIndex(std::clamp(state.preset, 0, 6));
     if (auto *shapeBtn = m_shapeGroup->button(state.geometryMode == 1 ? 1 : 0)) {
         shapeBtn->setChecked(true);
@@ -1370,22 +1376,22 @@ void SettingsWindow::applyStateToWidgets(const CursorSettingsState &state)
     m_renderModeCombo->setCurrentIndex(std::clamp(state.renderMode, 0, 4));
     m_outlineStyleCombo->setCurrentIndex(std::clamp(state.outlineStyle, 0, 7));
     m_outlineWidthSlider->setValue(qRound(state.outlineWidth * 4.0));
-    m_outlineWidthSpin->setValue(state.outlineWidth);
+    syncDoubleSpinBox(m_outlineWidthSpin, state.outlineWidth);
 
     if (auto *granBtn = m_granularityGroup->button(std::clamp(state.decisionGranularity, 0, 3))) {
         granBtn->setChecked(true);
     }
     m_regionalRadiusSlider->setValue(qRound(state.regionalRadius * 10.0));
-    m_regionalRadiusSpin->setValue(state.regionalRadius);
-    m_hysteresisSpin->setValue(state.decisionHysteresis);
+    syncDoubleSpinBox(m_regionalRadiusSpin, state.regionalRadius);
+    syncDoubleSpinBox(m_hysteresisSpin, state.decisionHysteresis);
     m_minContrastSlider->setValue(qRound(state.minimumContrast * 100.0));
-    m_minContrastSpin->setValue(state.minimumContrast);
+    syncDoubleSpinBox(m_minContrastSpin, state.minimumContrast);
     m_inversionStrengthSlider->setValue(qRound(state.inversionStrength * 100.0));
-    m_inversionStrengthSpin->setValue(state.inversionStrength);
-    m_transitionSoftnessSpin->setValue(state.transitionSoftness);
-    m_adaptiveThresholdSpin->setValue(state.adaptiveThreshold);
-    m_adaptiveSoftnessSpin->setValue(state.adaptiveSoftness);
-    m_autoComplexitySpin->setValue(state.automaticComplexityThreshold);
+    syncDoubleSpinBox(m_inversionStrengthSpin, state.inversionStrength);
+    syncDoubleSpinBox(m_transitionSoftnessSpin, state.transitionSoftness);
+    syncDoubleSpinBox(m_adaptiveThresholdSpin, state.adaptiveThreshold);
+    syncDoubleSpinBox(m_adaptiveSoftnessSpin, state.adaptiveSoftness);
+    syncDoubleSpinBox(m_autoComplexitySpin, state.automaticComplexityThreshold);
 
     m_updatingWidgets = false;
     syncDerivedUi();
@@ -1614,15 +1620,23 @@ void SettingsWindow::enableEffectInKwin()
                            QStringLiteral("/Effects"),
                            QStringLiteral("org.kde.kwin.Effects"),
                            QDBusConnection::sessionBus());
+    bool loadFailed = false;
     if (effects.isValid()) {
         effects.setTimeout(500);
         const QDBusReply<bool> loaded = effects.call(
             QStringLiteral("loadEffect"), QStringLiteral("adaptivecursor"));
         if (loaded.isValid() && loaded.value()) {
             effects.call(QStringLiteral("reconfigureEffect"), QStringLiteral("adaptivecursor"));
+        } else {
+            loadFailed = true;
         }
     }
     refreshCompositorStatus();
+    if (loadFailed && m_kwinAvailable && !m_effectLoaded) {
+        m_sysLoadedValue->setText(i18n(
+            "Enabled in kwinrc, but KWin could not load the plugin dynamically "
+            "(a logout/login may be required after installation)."));
+    }
 }
 
 void SettingsWindow::refreshCompositorStatus()

@@ -16,6 +16,7 @@
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSlider>
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -52,6 +53,8 @@ private Q_SLOTS:
         auto *applyBtn = window.findChild<QPushButton *>(QStringLiteral("applyButton"));
         auto *defaultsBtn = window.findChild<QPushButton *>(QStringLiteral("defaultsButton"));
         auto *radiusSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("regionalRadiusSpin"));
+        auto *widthSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("outlineWidthSpin"));
+        auto *widthSlider = window.findChild<QSlider *>(QStringLiteral("outlineWidthSlider"));
         auto *preview = window.findChild<AdaptiveCursorPreview *>(QStringLiteral("appearancePreview"));
         auto *loupe = window.findChild<AdaptiveCursorApp::PixelLoupeWidget *>(QStringLiteral("pixelLoupeWidget"));
         auto *scope = window.findChild<AdaptiveCursorApp::ContrastScopeWidget *>(QStringLiteral("contrastScopeWidget"));
@@ -61,7 +64,7 @@ private Q_SLOTS:
 
         QVERIFY(stack && tabPresets && tabTuning && tabSystem);
         QVERIFY(smartCard && compactCard && nativeCard && liveApplyBtn && revertBtn && applyBtn && defaultsBtn);
-        QVERIFY(radiusSpin && preview && loupe && scope && pipelineLabel && iniEdit && themeBtn);
+        QVERIFY(radiusSpin && widthSpin && widthSlider && preview && loupe && scope && pipelineLabel && iniEdit && themeBtn);
 
         // Live Apply persists Compact Bold automatically after debounce
         compactCard->click();
@@ -104,7 +107,11 @@ private Q_SLOTS:
             QCOMPARE(group.readEntry("OutlineWidth", 1.0), 1.0);
         }
 
-        // Tab switching & fine tuning
+        // Tab switching, spinbox-to-slider sync & fine tuning
+        widthSpin->setValue(2.75);
+        QCOMPARE(window.currentState().preset, 4);
+        QCOMPARE(widthSlider->value(), 11);
+
         tabTuning->click();
         QCOMPARE(stack->currentIndex(), 1);
         radiusSpin->setValue(8.0);

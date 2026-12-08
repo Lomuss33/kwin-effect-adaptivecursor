@@ -112,7 +112,6 @@ private:
     void acquireCursorVisibility();
     void releaseCursorVisibility();
     bool externalCursorSubstituteActive() const;
-    void markCursorTextureDirty();
     void repaintCursor(const RectF &rect);
     RectF cursorRect() const;
     RectF cursorRectFor(const QPointF &pos) const;
