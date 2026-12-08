@@ -28,6 +28,7 @@ Version:        0.2.6
 Release:        6%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
+URL:            https://github.com/Lomuss33/kwin-effect-adaptivecursor
 Source0:        %{name}-%{version}.tar.gz
 
 %if 0%{?suse_version}

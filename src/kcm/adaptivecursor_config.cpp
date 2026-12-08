@@ -197,9 +197,13 @@ AdaptiveCursorConfigModule::~AdaptiveCursorConfigModule() = default;
 
 void AdaptiveCursorConfigModule::load()
 {
-    // Refresh the singleton from kwinrc so reopening the KCM in the same
-    // System Settings process always reflects external edits.
-    KWin::AdaptiveCursorConfig::self()->read();
+    // Reparse shared kwinrc from disk so reopening or reloading the KCM
+    // always reflects external edits from the Studio app or kwriteconfig6.
+    auto *cfg = KWin::AdaptiveCursorConfig::self();
+    if (const auto shared = cfg->sharedConfig()) {
+        shared->reparseConfiguration();
+    }
+    cfg->read();
     m_applyingPreset = true;
     KCModule::load();
     m_applyingPreset = false;

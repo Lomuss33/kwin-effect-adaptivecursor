@@ -132,6 +132,9 @@ QPalette makeDaylightPalette()
 CursorSettingsState readConfigState()
 {
     auto *cfg = KWin::AdaptiveCursorConfig::self();
+    if (const auto shared = cfg->sharedConfig()) {
+        shared->reparseConfiguration();
+    }
     cfg->read();
     CursorSettingsState state;
     state.preset = int(cfg->preset());

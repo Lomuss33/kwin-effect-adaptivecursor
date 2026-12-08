@@ -8,6 +8,7 @@
 #include "profile_card.h"
 #include "settings_window.h"
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KSharedConfig>
 
@@ -134,6 +135,20 @@ private Q_SLOTS:
 
         tabPresets->click();
         QCOMPARE(stack->currentIndex(), 0);
+
+        // External kwinrc edits (from KCM or kwriteconfig6) must bypass KSharedConfig cache on Reload
+        {
+            KConfig extCfg(m_configDir.filePath(QStringLiteral("kwinrc")), KConfig::SimpleConfig);
+            KConfigGroup extGroup(&extCfg, QStringLiteral("Effect-adaptivecursor"));
+            extGroup.writeEntry("Preset", 4);
+            extGroup.writeEntry("OutlineWidth", 3.5);
+            QVERIFY(extCfg.sync());
+        }
+        auto *sysReloadBtn = window.findChild<QPushButton *>(QStringLiteral("sysReloadButton"));
+        QVERIFY(sysReloadBtn);
+        sysReloadBtn->click();
+        QCOMPARE(window.currentState().preset, 4);
+        QCOMPARE(window.currentState().outlineWidth, 3.5);
 
         // Restore Native & Defaults
         nativeCard->click();
