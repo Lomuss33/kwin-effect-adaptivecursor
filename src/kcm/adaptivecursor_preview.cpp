@@ -863,10 +863,14 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     QColor mutedText = palette().windowText().color();
     mutedText.setAlphaF(0.75f);
     widgetPainter.setPen(mutedText);
+    const QString headerText = QFontMetricsF(headerFont).elidedText(
+        tr("Drag cursor or use arrow keys (Shift = fine step)"),
+        Qt::ElideRight,
+        canvasF.width());
     widgetPainter.drawText(
         QRectF(canvasF.left(), 2.0, canvasF.width(), 22.0),
         Qt::AlignLeft | Qt::AlignVCenter,
-        tr("Drag cursor across sample surfaces or use arrow keys (Shift = fine step)"));
+        headerText);
 
     ensureCachedScene(canvasInt.size());
     QImage scene = m_cachedBackground;

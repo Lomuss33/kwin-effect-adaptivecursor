@@ -56,9 +56,9 @@ workstation recording can be added later with a trusted capture path.
 
 ### Adaptive Cursor Studio app & System Settings control center
 
-![Adaptive Cursor Studio standalone desktop app in Studio Dark theme showing the Live Interactive Stage, 6x Tip Loupe, real-time WCAG Contrast Scope, custom-painted ProfileCards, and live appearance controls](assets/studio-app.png)
+![Adaptive Cursor Studio standalone desktop app on KDE Plasma 6 Wayland showing the Live Interactive Stage, 6x Tip Loupe, real-time WCAG Contrast Scope, custom-painted ProfileCards, and live appearance controls](assets/studio-app.png)
 
-*Standalone desktop app (`adaptivecursor-settings` v0.2.6, Studio Dark theme offscreen render) with live apply, 6× hotspot pixel loupe, and WCAG contrast transfer scope.*
+*Real KDE Plasma 6 Wayland window capture of the standalone `adaptivecursor-settings` v0.2.6 Studio Dark interface with Live Apply, 6× hotspot pixel loupe, and WCAG contrast transfer scope.*
 
 ![Adaptive Cursor configuration module inside KDE System Settings Desktop Effects showing quick presets, the interactive draggable preview, five primary controls, the separate KDE cursor theme button, and collapsed Advanced settings](assets/kcm-control-center.png)
 
@@ -84,10 +84,12 @@ For the verified Fedora RPM, first confirm the exact KWin ABI:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
 ```
+
+Automated **Fedora COPR** SRPM packaging is configured via [`.copr/Makefile`](.copr/Makefile) (`make_srpm` method) with `packaging/kwin-effect-adaptivecursor.spec`. See [INSTALL.md](INSTALL.md) for maintainer webhook setup and COPR usage.
 
 Then open **Adaptive Cursor** directly from the KDE Application Launcher /
 KRunner (`Alt+Space`) — or open **System Settings → Window Management → Desktop

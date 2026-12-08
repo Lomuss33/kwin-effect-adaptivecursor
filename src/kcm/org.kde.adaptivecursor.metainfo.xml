@@ -41,7 +41,11 @@
   </keywords>
   <screenshots>
     <screenshot type="default">
-      <caption>Adaptive Cursor configuration window with quick presets and interactive preview</caption>
+      <caption>Adaptive Cursor Studio desktop app on Plasma 6 Wayland with quick profiles, 6x hotspot loupe, and live WCAG contrast scope</caption>
+      <image>https://raw.githubusercontent.com/Lomuss33/kwin-effect-adaptivecursor/main/assets/studio-app.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Adaptive Cursor configuration module inside KDE System Settings Desktop Effects</caption>
       <image>https://raw.githubusercontent.com/Lomuss33/kwin-effect-adaptivecursor/main/assets/kcm-control-center.png</image>
     </screenshot>
   </screenshots>

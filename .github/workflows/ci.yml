@@ -35,3 +35,8 @@ jobs:
             -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=${{ steps.kwin_abi.outputs.allow_unverified }}
           cmake --build build --parallel
           ctest --test-dir build --output-on-failure
+      - name: Verify COPR SRPM generation
+        run: |
+          dnf -y install make rpm-build
+          make -f .copr/Makefile srpm outdir=/tmp/copr-srpm
+          ls -lh /tmp/copr-srpm/*.src.rpm

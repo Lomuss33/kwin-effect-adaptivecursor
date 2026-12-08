@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Lovro Music
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+# Set to 1 by .copr/Makefile for automated Fedora COPR builds across updated
+# Fedora KWin packages; release builds keep the verified host EVR pinned.
+%global copr_build 0
+
 # This candidate is deliberately tied to the KWin build it was compiled with.
 # Update this value together with the kwin-devel/runtime package used for the
 # build; do not install a plugin built against a different KWin revision.
@@ -8,7 +12,7 @@
 
 Name:           kwin-effect-adaptivecursor
 Version:        0.2.6
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
 Source0:        %{name}-%{version}.tar.gz
@@ -25,6 +29,12 @@ BuildRequires:  kf6-ki18n-devel
 BuildRequires:  kf6-kcmutils-devel
 BuildRequires:  python3
 BuildRequires:  qt6-qtbase-devel >= 6.11
+%if %{copr_build}
+BuildRequires:  kwin-devel%{?_isa} >= 6.8.0
+Requires:       kwin%{?_isa} >= 6.8.0
+Requires:       kwin-common%{?_isa} >= 6.8.0
+Requires:       kwin-libs%{?_isa} >= 6.8.0
+%else
 BuildRequires:  kwin-devel%{?_isa} = %{kwin_evr}
 
 # KWin effect modules consume KWin's private-in-practice render ABI. Requiring
@@ -32,6 +42,7 @@ BuildRequires:  kwin-devel%{?_isa} = %{kwin_evr}
 Requires:       kwin%{?_isa} = %{kwin_evr}
 Requires:       kwin-common%{?_isa} = %{kwin_evr}
 Requires:       kwin-libs%{?_isa} = %{kwin_evr}
+%endif
 
 %description
 Adaptive Inverting Cursor is a native KWin 6 effect that preserves cursor
@@ -46,7 +57,12 @@ input hook or screen-capture process.
 
 %build
 %cmake -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-    -DPython3_EXECUTABLE=%{__python3}
+    -DPython3_EXECUTABLE=%{__python3} \
+%if %{copr_build}
+    -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=ON
+%else
+    -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=OFF
+%endif
 %cmake_build
 
 %check
@@ -75,6 +91,10 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Tue Dec 08 2026 Lovro Music <lovro@example.invalid> - 0.2.6-6
+- Capture live KDE Plasma 6 Wayland screenshot for README/AppStream and fix real-desktop font truncation on Native Pointer card and preview header.
+- Add .copr/Makefile and copr_build spec conditional for automated Fedora COPR builds alongside pinned release builds.
+
 * Mon Dec 07 2026 Lovro Music <lovro@example.invalid> - 0.2.6-5
 - Persist Studio theme mode preference across launches, eliminate Tab 2 vertical scrollbar, and update v0.2.6 documentation/screenshots.
 

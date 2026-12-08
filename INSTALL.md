@@ -8,10 +8,22 @@ Verify those packages before installing:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-5.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.6-6.fc45.x86_64.rpm
 ```
+
+## Automated Fedora COPR builds
+
+This repository includes [`.copr/Makefile`](.copr/Makefile) for automated **Fedora COPR** builds across Fedora chroots (`fedora-44-x86_64`, `fedora-45-x86_64`, `fedora-rawhide-x86_64`):
+
+1. Create a COPR project on `copr.fedorainfracloud.org` and add package **`kwin-effect-adaptivecursor`** using **Source Type: `Custom method` / `SCM (Git)`** with `make_srpm` (`Build SRPM using .copr/Makefile` from `https://github.com/Lomuss33/kwin-effect-adaptivecursor`).
+2. Point the GitHub repository webhook at the COPR project URL so every push automatically triggers a fresh SRPM + chroot build matching that Fedora release's `kwin-devel`.
+3. Once published, Fedora users can install and update directly with:
+   ```sh
+   sudo dnf copr enable <copr-owner>/adaptivecursor
+   sudo dnf install kwin-effect-adaptivecursor
+   ```
 
 The local RPM is unsigned; the SHA-256 checksum and RPM payload/header
 integrity checks are the provenance checks. Do not bypass dependencies or

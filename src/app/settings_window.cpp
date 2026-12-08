@@ -585,7 +585,7 @@ QWidget *SettingsWindow::buildPresetsPage()
         ProfileCard::NativeClassic,
         i18n("Native Pointer"),
         i18n("Standard Plasma cursor untouched"),
-        i18n("Native"),
+        i18n("Off"),
         profilesCard);
     m_nativeCard->setObjectName(QStringLiteral("nativeProfileCard"));
 
