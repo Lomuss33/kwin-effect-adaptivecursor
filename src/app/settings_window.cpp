@@ -190,11 +190,31 @@ QByteArray readFileBytes(const QString &path)
     if (path.isEmpty()) {
         return {};
     }
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        return {};
+    }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         return {};
     }
-    return file.readAll();
+    constexpr qint64 MaxWatchedConfigBytes = 2 * 1024 * 1024;
+    return file.read(MaxWatchedConfigBytes);
+}
+
+int showPlainMessageBox(QWidget *parent,
+                        QMessageBox::Icon icon,
+                        const QString &title,
+                        const QString &text,
+                        QMessageBox::StandardButtons buttons = QMessageBox::Ok,
+                        QMessageBox::StandardButton defaultButton = QMessageBox::NoButton)
+{
+    QMessageBox box(icon, title, text, buttons, parent);
+    box.setTextFormat(Qt::PlainText);
+    if (defaultButton != QMessageBox::NoButton) {
+        box.setDefaultButton(defaultButton);
+    }
+    return box.exec();
 }
 
 } // namespace
@@ -449,6 +469,7 @@ QWidget *SettingsWindow::buildPreviewStageColumn()
     stageTop->addWidget(makeSectionHeading(i18n("Live Interactive Stage"), stageCard));
     stageTop->addStretch(1);
     m_stageModeBadge = new QLabel(stageCard);
+    m_stageModeBadge->setTextFormat(Qt::PlainText);
     m_stageModeBadge->setObjectName(QStringLiteral("stageModeBadge"));
     stageTop->addWidget(m_stageModeBadge);
     stageLayout->addLayout(stageTop);
@@ -1718,15 +1739,16 @@ void SettingsWindow::saveCurrentAsUserProfile()
 
     QString validationError;
     if (!validateUserProfileName(rawName, &validationError)) {
-        QMessageBox::warning(this, i18n("Cannot Save Profile"), validationError);
+        showPlainMessageBox(this, QMessageBox::Warning, i18n("Cannot Save Profile"), validationError);
         m_modalDialogOpen = false;
         flushPendingExternalReload();
         return;
     }
 
     if (const std::optional<NamedUserProfile> existing = findUserProfile(rawName)) {
-        const auto answer = QMessageBox::question(
+        const int answer = showPlainMessageBox(
             this,
+            QMessageBox::Question,
             i18n("Overwrite Profile?"),
             i18n("A profile named '%1' already exists. Overwrite it?").arg(existing->name),
             QMessageBox::Yes | QMessageBox::Cancel,
@@ -1741,7 +1763,7 @@ void SettingsWindow::saveCurrentAsUserProfile()
     QString error;
     const bool saved = saveUserProfile(rawName, stateToSave, &error);
     if (!saved) {
-        QMessageBox::warning(this, i18n("Cannot Save Profile"), error);
+        showPlainMessageBox(this, QMessageBox::Warning, i18n("Cannot Save Profile"), error);
         m_modalDialogOpen = false;
         flushPendingExternalReload();
         return;
@@ -1776,8 +1798,9 @@ void SettingsWindow::deleteSelectedUserProfile()
         return;
     }
     if (!deleteUserProfile(name)) {
-        QMessageBox::warning(
+        showPlainMessageBox(
             this,
+            QMessageBox::Warning,
             i18n("Cannot Delete Profile"),
             i18n("Could not delete profile '%1' from adaptivecursorrc.").arg(name));
         return;
@@ -1821,6 +1844,7 @@ void SettingsWindow::openImportIniDialog()
     layout->addWidget(edit, 1);
 
     auto *errLabel = new QLabel(&dialog);
+    errLabel->setTextFormat(Qt::PlainText);
     errLabel->setWordWrap(true);
     const bool darkBg = palette().color(QPalette::Window).lightness() < 128;
     errLabel->setStyleSheet(darkBg ? QStringLiteral("color: #f87171;") : QStringLiteral("color: #b91c1c;"));

@@ -54,12 +54,23 @@ void setError(QString *error, const QString &message)
     }
 }
 
+bool isDisallowedCodePoint(char32_t cp)
+{
+    const QChar::Category cat = QChar::category(cp);
+    return cat == QChar::Other_Control
+        || cat == QChar::Other_Format
+        || cat == QChar::Separator_Line
+        || cat == QChar::Separator_Paragraph
+        || (cp >= 0xE0000U && cp <= 0xE007FU)
+        || (cp >= 0xE0100U && cp <= 0xE01EFU)
+        || cp == 0xFEFFU;
+}
+
 bool containsDisallowedChars(const QString &name)
 {
-    for (const QChar ch : name) {
-        if (ch.category() == QChar::Other_Control
-            || ch == QChar::LineSeparator
-            || ch == QChar::ParagraphSeparator) {
+    const QList<uint> codePoints = name.toUcs4();
+    for (const uint rawCp : codePoints) {
+        if (isDisallowedCodePoint(static_cast<char32_t>(rawCp))) {
             return true;
         }
     }
@@ -175,7 +186,7 @@ bool isReservedUserProfileName(const QString &name)
 bool validateUserProfileName(const QString &name, QString *error)
 {
     if (containsDisallowedChars(name)) {
-        setError(error, QStringLiteral("Profile name must not contain control characters or newlines."));
+        setError(error, QStringLiteral("Profile name must not contain control, invisible, or formatting characters."));
         return false;
     }
 
@@ -189,10 +200,36 @@ bool validateUserProfileName(const QString &name, QString *error)
         return false;
     }
     if (isReservedUserProfileName(trimmed)) {
-        setError(error, QStringLiteral("Profile name '%1' is reserved by a built-in CLI alias.").arg(trimmed));
+        setError(error, QStringLiteral("Profile name '%1' is reserved by a built-in CLI alias.").arg(sanitizeDisplayToken(trimmed)));
         return false;
     }
     return true;
+}
+
+QString sanitizeDisplayToken(const QString &raw, qsizetype maxLength)
+{
+    const qsizetype limit = std::max<qsizetype>(1, maxLength);
+    QString cleaned;
+    cleaned.reserve(std::min(raw.size(), limit + 4));
+    const QList<uint> codePoints = raw.toUcs4();
+    qsizetype keptCount = 0;
+    bool truncated = false;
+    for (const uint rawCp : codePoints) {
+        const char32_t cp = static_cast<char32_t>(rawCp);
+        if (isDisallowedCodePoint(cp)) {
+            continue;
+        }
+        if (keptCount >= limit) {
+            truncated = true;
+            break;
+        }
+        cleaned.append(QChar::fromUcs4(cp));
+        ++keptCount;
+    }
+    if (truncated) {
+        cleaned.append(QStringLiteral("..."));
+    }
+    return cleaned;
 }
 
 QVector<NamedUserProfile> loadUserProfiles()
@@ -386,6 +423,11 @@ bool parseIniSnippet(const QString &text, CursorSettingsState &out, QString *err
         {QLatin1StringView("AutomaticComplexityThreshold"), &CursorSettingsState::automaticComplexityThreshold, 0.02, 0.50},
     }};
 
+    if (text.size() > MaxIniSnippetChars) {
+        setError(error, QStringLiteral("INI snippet exceeds %1 characters.").arg(MaxIniSnippetChars));
+        return false;
+    }
+
     CursorSettingsState parsed = kcfgDefaultCursorSettingsState();
     bool hasPresetKey = false;
     bool hasNonPresetKey = false;
@@ -399,11 +441,11 @@ bool parseIniSnippet(const QString &text, CursorSettingsState &out, QString *err
         }
         if (line.startsWith(QLatin1Char('['))) {
             if (!line.endsWith(QLatin1Char(']'))) {
-                setError(error, QStringLiteral("Malformed section header: %1").arg(line));
+                setError(error, QStringLiteral("Malformed section header: %1").arg(sanitizeDisplayToken(line)));
                 return false;
             }
             if (line != QStringLiteral("[Effect-adaptivecursor]")) {
-                setError(error, QStringLiteral("Unsupported section '%1' (expected [Effect-adaptivecursor]).").arg(line));
+                setError(error, QStringLiteral("Unsupported section '%1' (expected [Effect-adaptivecursor]).").arg(sanitizeDisplayToken(line)));
                 return false;
             }
             continue;
@@ -411,14 +453,14 @@ bool parseIniSnippet(const QString &text, CursorSettingsState &out, QString *err
 
         const qsizetype eqIndex = line.indexOf(QLatin1Char('='));
         if (eqIndex <= 0) {
-            setError(error, QStringLiteral("Malformed line (expected Key=Value): %1").arg(line));
+            setError(error, QStringLiteral("Malformed line (expected Key=Value): %1").arg(sanitizeDisplayToken(line)));
             return false;
         }
 
         const QString key = line.left(eqIndex).trimmed();
         const QString valueStr = line.mid(eqIndex + 1).trimmed();
         if (key.isEmpty() || valueStr.isEmpty()) {
-            setError(error, QStringLiteral("Malformed Key=Value entry: %1").arg(line));
+            setError(error, QStringLiteral("Malformed Key=Value entry: %1").arg(sanitizeDisplayToken(line)));
             return false;
         }
 
@@ -428,7 +470,8 @@ bool parseIniSnippet(const QString &text, CursorSettingsState &out, QString *err
                 bool ok = false;
                 const int val = valueStr.toInt(&ok, 10);
                 if (!ok) {
-                    setError(error, QStringLiteral("Invalid integer value '%1' for key '%2'.").arg(valueStr, key));
+                    setError(error, QStringLiteral("Invalid integer value '%1' for key '%2'.")
+                                        .arg(sanitizeDisplayToken(valueStr), sanitizeDisplayToken(key)));
                     return false;
                 }
                 parsed.*(spec.member) = std::clamp(val, spec.minValue, spec.maxValue);
@@ -448,7 +491,8 @@ bool parseIniSnippet(const QString &text, CursorSettingsState &out, QString *err
                 bool ok = false;
                 const double val = valueStr.toDouble(&ok);
                 if (!ok || !std::isfinite(val)) {
-                    setError(error, QStringLiteral("Invalid numeric value '%1' for key '%2'.").arg(valueStr, key));
+                    setError(error, QStringLiteral("Invalid numeric value '%1' for key '%2'.")
+                                        .arg(sanitizeDisplayToken(valueStr), sanitizeDisplayToken(key)));
                     return false;
                 }
                 parsed.*(spec.member) = std::clamp(val, spec.minValue, spec.maxValue);
@@ -459,7 +503,7 @@ bool parseIniSnippet(const QString &text, CursorSettingsState &out, QString *err
             }
         }
         if (!matched) {
-            setError(error, QStringLiteral("Unknown Adaptive Cursor key: %1").arg(key));
+            setError(error, QStringLiteral("Unknown Adaptive Cursor key: %1").arg(sanitizeDisplayToken(key)));
             return false;
         }
     }

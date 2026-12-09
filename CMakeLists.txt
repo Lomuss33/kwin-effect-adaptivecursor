@@ -348,6 +348,9 @@ if(BUILD_TESTING)
                 ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME adaptivecursor-analysis-policy
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_analysis_policy.py)
+    add_test(NAME adaptivecursor-repo-hygiene
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_repo_hygiene.py
+                ${CMAKE_CURRENT_SOURCE_DIR})
 
     # The deterministic canvas remains an optional developer/physical-test
     # helper; RPM builds do not gain a PySide6 dependency solely for it.

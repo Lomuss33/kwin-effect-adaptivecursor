@@ -374,7 +374,7 @@ CliResult runPresetCommand(const QString &presetArg)
     }
 
     const QString err = QStringLiteral("Unknown preset '%1'.\nValid presets: %2\n")
-                            .arg(trimmed, validNames.join(QStringLiteral(", ")));
+                            .arg(sanitizeDisplayToken(trimmed), validNames.join(QStringLiteral(", ")));
     return CliResult{2, QString(), err};
 }
 

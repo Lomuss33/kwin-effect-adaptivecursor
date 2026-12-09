@@ -169,6 +169,7 @@ int main(int argc, char **argv)
     const char *display_name = getenv("WAYLAND_DISPLAY");
     if (!enabled || strcmp(enabled, "1") != 0
         || !starts_with(runtime_dir, "/tmp/adaptivecursor-smoke.")
+        || strstr(runtime_dir, "..") != NULL
         || !starts_with(socket_name, "adaptivecursor-private-")
         || !display_name || strcmp(display_name, socket_name) != 0
         || strchr(socket_name, '/')) {

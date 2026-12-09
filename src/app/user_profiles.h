@@ -19,6 +19,7 @@ namespace AdaptiveCursorApp
 
 inline constexpr int MaxUserProfiles = 12;
 inline constexpr int MaxUserProfileNameLength = 40;
+inline constexpr qsizetype MaxIniSnippetChars = 16384;
 
 struct NamedUserProfile {
     QString name;
@@ -32,6 +33,7 @@ void writeCursorSettingsToGroup(KConfigGroup &group, const CursorSettingsState &
 
 [[nodiscard]] bool isReservedUserProfileName(const QString &name);
 [[nodiscard]] bool validateUserProfileName(const QString &name, QString *error = nullptr);
+[[nodiscard]] QString sanitizeDisplayToken(const QString &raw, qsizetype maxLength = 64);
 
 [[nodiscard]] QVector<NamedUserProfile> loadUserProfiles();
 bool saveUserProfile(const QString &name, const CursorSettingsState &state, QString *error = nullptr);

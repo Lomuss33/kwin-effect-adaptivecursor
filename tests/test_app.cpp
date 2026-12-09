@@ -168,6 +168,10 @@ private Q_SLOTS:
         defaultsBtn->click();
         QCOMPARE(window.currentState().preset, 2);
         QCOMPARE(window.currentState().renderMode, 4);
+
+        auto *stageModeBadge = window.findChild<QLabel *>(QStringLiteral("stageModeBadge"));
+        QVERIFY(stageModeBadge);
+        QCOMPARE(stageModeBadge->textFormat(), Qt::PlainText);
     }
 
     void customProfilesIniImportAndLiveWatcher()

@@ -21,9 +21,16 @@ jobs:
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Validate release tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
       - name: Install RPM build dependencies
         run: |
           zypper -n install --no-recommends rpm-build cmake ninja gcc-c++ \
@@ -52,7 +59,7 @@ jobs:
           [[ -n "$rpm_file" && -f "$rpm_file" ]]
           cp -f "$rpm_file" "out/kwin-effect-adaptivecursor-${VER}-1-opensuse-tumbleweed.x86_64.rpm"
           ls -lh out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: opensuse-rpm
           path: out/kwin-effect-adaptivecursor-*.rpm
@@ -64,9 +71,16 @@ jobs:
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Validate release tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
       - name: Install Debian package build dependencies
         run: |
           export DEBIAN_FRONTEND=noninteractive
@@ -95,7 +109,7 @@ jobs:
           dpkg-deb -c "$deb_file"
           cp -f "$deb_file" "out/kwin-effect-adaptivecursor_${VER}-1_debian-testing_amd64.deb"
           ls -lh out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debian-deb
           path: out/kwin-effect-adaptivecursor_*.deb
@@ -107,9 +121,16 @@ jobs:
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Validate release tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
       - name: Install Arch Linux build dependencies
         run: |
           pacman -Syu --noconfirm base-devel cmake ninja extra-cmake-modules \
@@ -137,7 +158,7 @@ jobs:
           [[ -n "$pkg_file" && -f "$pkg_file" ]]
           cp -f "$pkg_file" "out/kwin-effect-adaptivecursor-${VER}-1-archlinux-x86_64.pkg.tar.zst"
           ls -lh out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arch-pkg
           path: out/kwin-effect-adaptivecursor-*.pkg.tar.zst
@@ -149,9 +170,16 @@ jobs:
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Validate release tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
       - name: Install SRPM build dependencies
         run: |
           dnf -y install make rpm-build tar gzip git
@@ -171,7 +199,7 @@ jobs:
           [[ -n "$srpm_file" && -f "$srpm_file" ]]
           cp -f "$srpm_file" "out/kwin-effect-adaptivecursor-${VER}-1.fc45.copr.src.rpm"
           ls -lh out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fedora-copr-srpm
           path: out/kwin-effect-adaptivecursor-*.copr.src.rpm
@@ -190,19 +218,25 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Validate release tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}" >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: opensuse-rpm
           path: release-assets
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: debian-deb
           path: release-assets
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: arch-pkg
           path: release-assets
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fedora-copr-srpm
           path: release-assets

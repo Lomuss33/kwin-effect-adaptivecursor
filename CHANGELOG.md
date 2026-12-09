@@ -18,6 +18,13 @@
   and `.github/workflows/release.yml`, updated `[ToggleBackup]` when switching to
   Native Pointer from Studio, and aligned Fine Tuning widget enablement with the
   active shader analysis paths.
+- Hardened sharing and supply-chain security without changing compositor hot
+  paths: pinned all GitHub Actions to Node 24 immutable 40-hex commit SHAs with
+  least-privilege permissions and Dependabot monitoring, rejected BiDi/Unicode
+  Tag smuggling and ANSI escapes in user profile/INI/CLI handling, enforced
+  `Qt::PlainText` on Studio labels/alerts and bounded file reads, added `..`
+  path-traversal rejection in `private_fake_input.c`, and added the
+  `adaptivecursor-repo-hygiene` CTest.
 
 ## [0.2.7] - 2026-12-08
 

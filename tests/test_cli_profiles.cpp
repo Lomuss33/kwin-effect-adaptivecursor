@@ -420,6 +420,38 @@ private Q_SLOTS:
         }
     }
 
+    void securitySanitizationAndLimits()
+    {
+        QString err;
+        const CursorSettingsState compact = compactRecommendedState();
+
+        // Invisible Unicode / BiDi / Tag smuggling is rejected, while printable UTF-8 is accepted.
+        QVERIFY(!validateUserProfileName(QStringLiteral("bad\u202Ertl"), &err));
+        QVERIFY(!err.isEmpty());
+        QVERIFY(!validateUserProfileName(QStringLiteral("bad\u200Bzwsp"), &err));
+        QVERIFY(!validateUserProfileName(QStringLiteral("bad\U000E0041tag"), &err));
+        QVERIFY(validateUserProfileName(QStringLiteral("Caf\u00E9 Dark"), &err));
+        QVERIFY2(saveUserProfile(QStringLiteral("Caf\u00E9 Dark"), compact, &err), qPrintable(err));
+        QVERIFY(deleteUserProfile(QStringLiteral("Caf\u00E9 Dark")));
+
+        // Oversized INI snippets are rejected quickly cleanly.
+        CursorSettingsState parsed = compact;
+        QString huge(MaxIniSnippetChars + 64, QLatin1Char('#'));
+        QVERIFY(!parseIniSnippet(huge, parsed, &err));
+        QVERIFY(err.contains(QString::number(MaxIniSnippetChars)));
+
+        // Escapes and BiDi controls are stripped from INI and CLI unknown-preset errors.
+        const QString dirtyIni = QStringLiteral("[Effect-adaptivecursor]\nBad\x1b[31m\u202EKey=1\n");
+        QVERIFY(!parseIniSnippet(dirtyIni, parsed, &err));
+        QVERIFY(!err.contains(QLatin1Char('\x1b')));
+        QVERIFY(!err.contains(QChar(0x202E)));
+
+        const CliResult dirtyCli = runPresetCommand(QStringLiteral("bad\x1b[31m\u202Epreset"));
+        QCOMPARE(dirtyCli.exitCode, 2);
+        QVERIFY(!dirtyCli.stderrText.contains(QLatin1Char('\x1b')));
+        QVERIFY(!dirtyCli.stderrText.contains(QChar(0x202E)));
+    }
+
 private:
     QTemporaryDir m_configDir;
 };
