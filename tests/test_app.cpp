@@ -328,6 +328,80 @@ private Q_SLOTS:
         }
     }
 
+    void nativeSwitchUpdatesToggleBackupAndEnablementMatchesShader()
+    {
+        QFile::remove(m_configDir.filePath(QStringLiteral("kwinrc")));
+        QFile::remove(m_configDir.filePath(QStringLiteral("adaptivecursorrc")));
+
+        AdaptiveCursorApp::SettingsWindow window;
+        auto *compactCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("compactProfileCard"));
+        auto *exactCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("exactProfileCard"));
+        auto *nativeCard = window.findChild<AdaptiveCursorApp::ProfileCard *>(QStringLiteral("nativeProfileCard"));
+        auto *presetCombo = window.findChild<QComboBox *>(QStringLiteral("presetCombo"));
+        auto *applyBtn = window.findChild<QPushButton *>(QStringLiteral("applyButton"));
+        auto *regionalRadiusSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("regionalRadiusSpin"));
+        auto *hysteresisSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("hysteresisSpin"));
+        auto *autoComplexitySpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("autoComplexitySpin"));
+        auto *adaptiveThresholdSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("adaptiveThresholdSpin"));
+        auto *adaptiveSoftnessSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("adaptiveSoftnessSpin"));
+
+        QVERIFY(compactCard && exactCard && nativeCard && presetCombo && applyBtn);
+        QVERIFY(regionalRadiusSpin && hysteresisSpin && autoComplexitySpin);
+        QVERIFY(adaptiveThresholdSpin && adaptiveSoftnessSpin);
+
+        // Switching from an active profile to Native persists [ToggleBackup] for --toggle.
+        compactCard->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+        nativeCard->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!window.hasUnsavedChanges(), 1000);
+        {
+            KConfig checkAppCfg(m_configDir.filePath(QStringLiteral("adaptivecursorrc")), KConfig::SimpleConfig);
+            const KConfigGroup backupGroup(&checkAppCfg, QStringLiteral("ToggleBackup"));
+            QCOMPARE(backupGroup.readEntry("RenderMode", -1), 1);
+            QCOMPARE(backupGroup.readEntry("OutlineWidth", -1.0), 2.0);
+        }
+
+        // Saving again while already in Native must not overwrite [ToggleBackup].
+        QString err;
+        QVERIFY2(window.importIniText(QStringLiteral("[Effect-adaptivecursor]\nRenderMode=0\nOutlineWidth=4.0\n"), &err),
+                 qPrintable(err));
+        applyBtn->click();
+        QVERIFY(!window.hasUnsavedChanges());
+        {
+            KConfig checkAppCfg(m_configDir.filePath(QStringLiteral("adaptivecursorrc")), KConfig::SimpleConfig);
+            const KConfigGroup backupGroup(&checkAppCfg, QStringLiteral("ToggleBackup"));
+            QCOMPARE(backupGroup.readEntry("RenderMode", -1), 1);
+            QCOMPARE(backupGroup.readEntry("OutlineWidth", -1.0), 2.0);
+        }
+
+        // Contextual Fine Tuning enablement matches active GPU shader paths:
+        // Windows Inverted (renderMode=1, outlineStyle=4): no analysis or adaptive edge.
+        exactCard->click();
+        QVERIFY(!regionalRadiusSpin->isEnabled());
+        QVERIFY(!hysteresisSpin->isEnabled());
+        QVERIFY(!autoComplexitySpin->isEnabled());
+        QVERIFY(!adaptiveThresholdSpin->isEnabled());
+        QVERIFY(!adaptiveSoftnessSpin->isEnabled());
+
+        // Maximum Contrast (renderMode=2, outlineStyle=3, Per Pixel granularity=0):
+        // analysis hysteresis and threshold apply per-pixel; regional/softness do not.
+        presetCombo->setCurrentIndex(1);
+        QVERIFY(!regionalRadiusSpin->isEnabled());
+        QVERIFY(hysteresisSpin->isEnabled());
+        QVERIFY(!autoComplexitySpin->isEnabled());
+        QVERIFY(adaptiveThresholdSpin->isEnabled());
+        QVERIFY(!adaptiveSoftnessSpin->isEnabled());
+
+        // Adaptive Recommended (renderMode=4, outlineStyle=0, Automatic granularity=3):
+        // full analysis + adaptive edge controls are active.
+        presetCombo->setCurrentIndex(2);
+        QVERIFY(regionalRadiusSpin->isEnabled());
+        QVERIFY(hysteresisSpin->isEnabled());
+        QVERIFY(autoComplexitySpin->isEnabled());
+        QVERIFY(adaptiveThresholdSpin->isEnabled());
+        QVERIFY(adaptiveSoftnessSpin->isEnabled());
+    }
+
 private:
     QTemporaryDir m_configDir;
 };

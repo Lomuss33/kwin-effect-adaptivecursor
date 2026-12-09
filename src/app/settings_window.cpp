@@ -1363,6 +1363,16 @@ void SettingsWindow::loadFromDisk()
 bool SettingsWindow::saveAndApply()
 {
     m_liveApplyTimer->stop();
+    if (m_state.renderMode == 0) {
+        const CursorSettingsState previousDiskState = readConfigState();
+        if (previousDiskState.renderMode != 0) {
+            auto appConfig = KSharedConfig::openConfig(QStringLiteral("adaptivecursorrc"));
+            appConfig->reparseConfiguration();
+            KConfigGroup backupGroup(appConfig, QStringLiteral("ToggleBackup"));
+            writeCursorSettingsToGroup(backupGroup, previousDiskState);
+            appConfig->sync();
+        }
+    }
     writeConfigState(m_state);
     m_lastKwinrcBytes = readFileBytes(m_watchedKwinrcPath);
     m_pendingExternalReload = false;
@@ -1516,10 +1526,16 @@ void SettingsWindow::updateContextualEnablement()
 {
     const bool active = m_state.renderMode != 0;
     const bool hasEdge = active && m_state.outlineStyle != 4;
-    const bool usesRegional = active && (m_state.decisionGranularity == 1 || m_state.decisionGranularity == 3);
-    const bool usesAuto = active && m_state.decisionGranularity == 3;
+    const bool usesAnalysis = active
+        && (m_state.renderMode == 2 || m_state.renderMode == 4
+            || m_state.outlineStyle == 5 || m_state.outlineStyle == 7);
+    const bool usesRegional = usesAnalysis
+        && (m_state.decisionGranularity == 1 || m_state.decisionGranularity == 3);
+    const bool usesAuto = usesAnalysis && m_state.decisionGranularity == 3;
     const bool usesSolver = active && (m_state.renderMode == 3 || m_state.renderMode == 4);
     const bool usesInversion = active && m_state.renderMode != 2;
+    const bool usesThreshold = usesAnalysis || (hasEdge && m_state.outlineStyle == 0);
+    const bool usesAdaptiveSoftness = hasEdge && m_state.outlineStyle == 0;
 
     m_shapeNativeButton->setEnabled(active);
     m_shapeMinimalButton->setEnabled(active);
@@ -1533,15 +1549,15 @@ void SettingsWindow::updateContextualEnablement()
     m_granularityAutoBtn->setEnabled(active);
     m_regionalRadiusSlider->setEnabled(usesRegional);
     m_regionalRadiusSpin->setEnabled(usesRegional);
-    m_hysteresisSpin->setEnabled(usesRegional);
+    m_hysteresisSpin->setEnabled(usesAnalysis);
     m_autoComplexitySpin->setEnabled(usesAuto);
     m_minContrastSlider->setEnabled(usesSolver);
     m_minContrastSpin->setEnabled(usesSolver);
     m_transitionSoftnessSpin->setEnabled(m_state.renderMode == 3);
     m_inversionStrengthSlider->setEnabled(usesInversion);
     m_inversionStrengthSpin->setEnabled(usesInversion);
-    m_adaptiveThresholdSpin->setEnabled(active);
-    m_adaptiveSoftnessSpin->setEnabled(active);
+    m_adaptiveThresholdSpin->setEnabled(usesThreshold);
+    m_adaptiveSoftnessSpin->setEnabled(usesAdaptiveSoftness);
 }
 
 void SettingsWindow::setupShortcuts()

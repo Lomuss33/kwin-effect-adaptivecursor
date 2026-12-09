@@ -14,6 +14,10 @@
   `screenChanged` disconnect warnings and per-frame stripe pixmap allocation in
   `tools/wayland_test_canvas.py`, and aligned `tools/render_reference.py` with
   the v0.2.3+ Minimum Contrast bisection and strict Hybrid math.
+- Hardened empty-path failure checks under `set -e` in `tests/nested-smoke.sh`
+  and `.github/workflows/release.yml`, updated `[ToggleBackup]` when switching to
+  Native Pointer from Studio, and aligned Fine Tuning widget enablement with the
+  active shader analysis paths.
 
 ## [0.2.7] - 2026-12-08
 

@@ -9,6 +9,18 @@ set -euo pipefail
 stage=${1:-/tmp/adaptivecursor-stage}
 evidence=${2:-${ADAPTIVECURSOR_EVIDENCE_DIR:-}}
 project=$(cd "$(dirname "$0")/.." && pwd)
+
+plugin=$(find "$stage" -type f -path '*/qt6/plugins/kwin/effects/plugins/adaptivecursor.so' | head -n 1 || true)
+kcm=$(find "$stage" -type f -path '*/qt6/plugins/kwin/effects/configs/kwin_adaptivecursor_config.so' | head -n 1 || true)
+if [[ -z "$plugin" || ! -f "$plugin" ]]; then
+    printf 'adaptivecursor.so not found under %s\n' "$stage" >&2
+    exit 1
+fi
+if [[ -z "$kcm" || ! -f "$kcm" ]]; then
+    printf 'kwin_adaptivecursor_config.so not found under %s\n' "$stage" >&2
+    exit 1
+fi
+
 root=$(mktemp -d /tmp/adaptivecursor-smoke.XXXXXX)
 succeeded=0
 cleanup() {
@@ -26,10 +38,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-plugin=$(find "$stage" -type f -path '*/qt6/plugins/kwin/effects/plugins/adaptivecursor.so' | head -n 1 || true)
-kcm=$(find "$stage" -type f -path '*/qt6/plugins/kwin/effects/configs/kwin_adaptivecursor_config.so' | head -n 1 || true)
-test -n "$plugin" && test -f "$plugin"
-test -n "$kcm" && test -f "$kcm"
 qt_plugin_root=${plugin%/kwin/effects/plugins/adaptivecursor.so}
 mkdir -p "$root/config" "$root/cache" "$root/data" "$root/runtime" "$root/helper"
 chmod 700 "$root/runtime"

@@ -49,7 +49,7 @@ jobs:
           cp packaging/kwin-effect-adaptivecursor.spec /tmp/rpmbuild/SPECS/
           rpmbuild -ba --define "_topdir /tmp/rpmbuild" /tmp/rpmbuild/SPECS/kwin-effect-adaptivecursor.spec
           rpm_file="$(find /tmp/rpmbuild/RPMS -type f -name "kwin-effect-adaptivecursor-${SPEC_VER}-*.rpm" ! -name '*-debuginfo-*' ! -name '*-debugsource-*' | head -n 1)"
-          test -n "$rpm_file" && test -f "$rpm_file"
+          [[ -n "$rpm_file" && -f "$rpm_file" ]]
           cp -f "$rpm_file" "out/kwin-effect-adaptivecursor-${VER}-1-opensuse-tumbleweed.x86_64.rpm"
           ls -lh out/
       - uses: actions/upload-artifact@v4
@@ -91,7 +91,7 @@ jobs:
           fi
           (cd /tmp/debsrc && dpkg-buildpackage -b -us -uc)
           deb_file="$(find /tmp -maxdepth 1 -type f -name 'kwin-effect-adaptivecursor_*.deb' ! -name '*-dbgsym_*' | head -n 1)"
-          test -n "$deb_file" && test -f "$deb_file"
+          [[ -n "$deb_file" && -f "$deb_file" ]]
           dpkg-deb -c "$deb_file"
           cp -f "$deb_file" "out/kwin-effect-adaptivecursor_${VER}-1_debian-testing_amd64.deb"
           ls -lh out/
@@ -134,7 +134,7 @@ jobs:
           chown -R builder:builder /tmp/archbuild
           su - builder -c 'cd /tmp/archbuild && PKGEXT=".pkg.tar.zst" makepkg -f --noconfirm'
           pkg_file="$(find /tmp/archbuild -maxdepth 1 -type f -name "kwin-effect-adaptivecursor-${PKGVER}-*.pkg.tar.zst" ! -name '*-debug-*' | head -n 1)"
-          test -n "$pkg_file" && test -f "$pkg_file"
+          [[ -n "$pkg_file" && -f "$pkg_file" ]]
           cp -f "$pkg_file" "out/kwin-effect-adaptivecursor-${VER}-1-archlinux-x86_64.pkg.tar.zst"
           ls -lh out/
       - uses: actions/upload-artifact@v4
@@ -168,7 +168,7 @@ jobs:
           make -f .copr/Makefile srpm outdir=/tmp/out
           mkdir -p out
           srpm_file="$(find /tmp/out -maxdepth 1 -type f -name 'kwin-effect-adaptivecursor-*.src.rpm' | head -n 1)"
-          test -n "$srpm_file" && test -f "$srpm_file"
+          [[ -n "$srpm_file" && -f "$srpm_file" ]]
           cp -f "$srpm_file" "out/kwin-effect-adaptivecursor-${VER}-1.fc45.copr.src.rpm"
           ls -lh out/
       - uses: actions/upload-artifact@v4
