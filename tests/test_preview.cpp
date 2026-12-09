@@ -5,6 +5,7 @@
 
 #include "adaptivecursor_preview.h"
 
+#include <QComboBox>
 #include <QImage>
 #include <QPainter>
 #include <QTest>
@@ -50,6 +51,7 @@ private Q_SLOTS:
     void splitFieldLocalAdaptivePerimeterSplitsBlackAndWhite();
     void draggingMovesCursorAndSampleButtonsSwitch();
     void customHexBackgroundColorUpdatesCanvasAndCache();
+    void panoramaGridSplitsMonochromeTopAndColorBottom();
     void hybridRegionalAndMinimumContrastMatchShaderContract();
 };
 
@@ -208,9 +210,11 @@ void PreviewTest::draggingMovesCursorAndSampleButtonsSwitch()
     QVERIFY(preview.cursorNormalizedPosition().x() < 0.35);
     QVERIFY(imageFingerprint(renderPreview(preview)) != initialHash);
 
-    auto *splitButton = preview.findChild<QToolButton *>(QStringLiteral("previewSample_7"));
-    QVERIFY(splitButton != nullptr);
-    QTest::mouseClick(splitButton, Qt::LeftButton);
+    auto *sampleCombo = preview.findChild<QComboBox *>(QStringLiteral("previewSampleCombo"));
+    QVERIFY(sampleCombo != nullptr);
+    const int splitIdx = sampleCombo->findData(int(AdaptiveCursorPreview::SplitField));
+    QVERIFY(splitIdx >= 0);
+    sampleCombo->setCurrentIndex(splitIdx);
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
     QCOMPARE(preview.cursorNormalizedPosition(), QPointF(0.5, 0.5));
 
@@ -238,8 +242,13 @@ void PreviewTest::customHexBackgroundColorUpdatesCanvasAndCache()
     preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
     preview.show();
 
-    QVERIFY(preview.findChild<QToolButton *>(QStringLiteral("previewPickColorButton")) != nullptr);
+    auto *pickPrimaryBtn = preview.findChild<QToolButton *>(QStringLiteral("previewPickColorButton"));
+    auto *pickSecondaryBtn = preview.findChild<QToolButton *>(QStringLiteral("previewPickSecondaryColorButton"));
+    auto *invertBtn = preview.findChild<QToolButton *>(QStringLiteral("previewInvertColorsButton"));
+    auto *resetBtn = preview.findChild<QToolButton *>(QStringLiteral("previewResetColorsButton"));
+    QVERIFY(pickPrimaryBtn && pickSecondaryBtn && invertBtn && resetBtn);
 
+    // Legacy setCustomBackgroundColor API compatibility
     preview.setCustomBackgroundColor(QColor(QStringLiteral("#2a6f97")));
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::CustomColor);
     const QRect canvas = preview.canvasRect().toAlignedRect();
@@ -264,19 +273,180 @@ void PreviewTest::customHexBackgroundColorUpdatesCanvasAndCache()
     preview.setCustomBackgroundColor(QColor());
     QCOMPARE(preview.customBackgroundColor(), QColor(QStringLiteral("#f4a261")));
 
-    auto *darkButton = preview.findChild<QToolButton *>(QStringLiteral("previewSample_1"));
-    auto *hexButton = preview.findChild<QToolButton *>(QStringLiteral("previewSample_8"));
-    QVERIFY(darkButton != nullptr);
-    QVERIFY(hexButton != nullptr);
-    QTest::mouseClick(darkButton, Qt::LeftButton);
-    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::Dark);
-    QVERIFY(!hexButton->isChecked());
-    QTest::mouseClick(hexButton, Qt::LeftButton);
+    // The custom sample has no combo entry, so the combo still shows the previous
+    // item; re-picking that same item must leave the custom sample.
+    auto *sampleCombo = preview.findChild<QComboBox *>(QStringLiteral("previewSampleCombo"));
+    QVERIFY(sampleCombo);
     QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::CustomColor);
-    QVERIFY(hexButton->isChecked());
-    QCOMPARE(preview.customBackgroundColor(), QColor(QStringLiteral("#f4a261")));
+    Q_EMIT sampleCombo->activated(sampleCombo->currentIndex());
+    QCOMPARE(int(preview.backgroundSample()), sampleCombo->currentData().toInt());
+    QVERIFY(preview.backgroundSample() != AdaptiveCursorPreview::CustomColor);
+
+    // Single-color mode (Dark): secondary color picker stays hidden; primary edits Dark in place.
+    preview.setBackgroundSample(AdaptiveCursorPreview::Dark);
+    QVERIFY(!pickSecondaryBtn->isVisibleTo(&preview));
+    QVERIFY(!resetBtn->isVisibleTo(&preview));
+    preview.setModePrimaryColor(QColor(QStringLiteral("#123456")));
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::Dark);
+    QVERIFY(resetBtn->isVisibleTo(&preview));
     QCOMPARE(renderPreview(preview).pixelColor(canvas.left() + 12, canvas.top() + 12),
-             QColor(QStringLiteral("#f4a261")));
+             QColor(QStringLiteral("#123456")));
+    QTest::mouseClick(invertBtn, Qt::LeftButton);
+    QCOMPARE(renderPreview(preview).pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#edcba9")));
+    QTest::mouseClick(resetBtn, Qt::LeftButton);
+    QVERIFY(!resetBtn->isVisibleTo(&preview));
+    QCOMPARE(renderPreview(preview).pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#20242a")));
+
+    // Two-color mode (SplitField): both Color 1 and Color 2 pickers are visible and stay in SplitField.
+    preview.setBackgroundSample(AdaptiveCursorPreview::SplitField);
+    QVERIFY(pickSecondaryBtn->isVisibleTo(&preview));
+    preview.setModePrimaryColor(QColor(QStringLiteral("#112233")));
+    preview.setModeSecondaryColor(QColor(QStringLiteral("#eeddcc")));
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::SplitField);
+    const QImage customSplit = renderPreview(preview);
+    QCOMPARE(customSplit.pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#112233")));
+    QCOMPARE(customSplit.pixelColor(canvas.right() - 12, canvas.top() + 12),
+             QColor(QStringLiteral("#eeddcc")));
+    preview.invertModeColors();
+    const QImage invertedSplit = renderPreview(preview);
+    QCOMPARE(invertedSplit.pixelColor(canvas.left() + 12, canvas.top() + 12),
+             QColor(QStringLiteral("#eeddcc")));
+    QCOMPARE(invertedSplit.pixelColor(canvas.right() - 12, canvas.top() + 12),
+             QColor(QStringLiteral("#112233")));
+    preview.resetModeColors();
+    const QImage resetSplit = renderPreview(preview);
+    QCOMPARE(resetSplit.pixelColor(canvas.left() + 12, canvas.top() + 12), QColor(Qt::black));
+    QCOMPARE(resetSplit.pixelColor(canvas.right() - 12, canvas.top() + 12), QColor(Qt::white));
+
+    // Panorama (All): customizing Color 1 & Color 2 customizes the bottom tier without leaving Panorama.
+    preview.setBackgroundSample(AdaptiveCursorPreview::Panorama);
+    QVERIFY(pickSecondaryBtn->isVisibleTo(&preview));
+    preview.setCursorNormalizedPosition(QPointF(0.91, 0.80));
+    preview.setModePrimaryColor(QColor(QStringLiteral("#3b82f6")));
+    preview.setModeSecondaryColor(QColor(QStringLiteral("#f59e0b")));
+    QCOMPARE(preview.backgroundSample(), AdaptiveCursorPreview::Panorama);
+    const QImage customPano = renderPreview(preview);
+    const QRect panoCanvas = preview.canvasRect().toAlignedRect();
+    const int panoBotY = panoCanvas.top() + (panoCanvas.height() * 3) / 4;
+    const int panoBand0X = panoCanvas.left() + panoCanvas.width() / 14;
+    QCOMPARE(customPano.pixelColor(panoBand0X, panoBotY), QColor(QStringLiteral("#3b82f6")));
+    QTest::mouseClick(invertBtn, Qt::LeftButton);
+    QVERIFY(invertBtn->isChecked());
+    const QImage invertedPano = renderPreview(preview);
+    QCOMPARE(invertedPano.pixelColor(panoBand0X, panoBotY), QColor(QStringLiteral("#c47d09")));
+    preview.resetModeColors();
+    QVERIFY(!invertBtn->isChecked());
+    QVERIFY(!resetBtn->isVisibleTo(&preview));
+}
+
+void PreviewTest::panoramaGridSplitsMonochromeTopAndColorBottom()
+{
+    AdaptiveCursorPreview preview;
+    preview.resize(620, 340);
+    preview.setBackgroundSample(AdaptiveCursorPreview::Panorama);
+    preview.setConfiguration(1, 1, 7, 2.0, 1, 4.5, 1.0);
+    preview.setAdvancedConfiguration(3.0, 0.02, 0.18, 0.0, 0.0, 0.18);
+    preview.show();
+    QCoreApplication::processEvents();
+
+    const QRect canvas = preview.canvasRect().toAlignedRect();
+    const int topY = canvas.top() + canvas.height() / 4;
+    const int botY = canvas.top() + (canvas.height() * 3) / 4;
+    const auto bandX = [&](int band, qreal frac = 0.5) {
+        const int x0 = canvas.left() + canvas.width() * band / 7;
+        const int x1 = canvas.left() + canvas.width() * (band + 1) / 7;
+        return x0 + qRound((x1 - x0) * frac);
+    };
+
+    // Inspect Cobalt bottom band without overlapping bands 3..6.
+    preview.setCursorNormalizedPosition(QPointF(0.09, 0.80));
+    const QImage leftPass = renderPreview(preview);
+    QVERIFY2(preview.inspectorSummary().contains(QStringLiteral("#1D4ED8")),
+             qPrintable(preview.inspectorSummary()));
+    QVERIFY2(preview.inspectorSummary().contains(QStringLiteral("#E2B127")),
+             qPrintable(preview.inspectorSummary()));
+
+    const QColor indigoSplitPx = leftPass.pixelColor(bandX(3, 0.25), botY);
+    const QColor goldSplitPx = leftPass.pixelColor(bandX(3, 0.75), botY);
+    QVERIFY2(indigoSplitPx.blue() > indigoSplitPx.green() + 30, qPrintable(indigoSplitPx.name()));
+    QVERIFY2(goldSplitPx.red() > 200 && goldSplitPx.green() > 160 && goldSplitPx.blue() < 80,
+             qPrintable(goldSplitPx.name()));
+
+    const QColor emeraldPx = leftPass.pixelColor(bandX(6), botY);
+    QVERIFY2(emeraldPx.green() > emeraldPx.red() + 60, qPrintable(emeraldPx.name()));
+    QCOMPARE(leftPass.pixelColor(bandX(6), topY), QColor(QStringLiteral("#f5f5f5")));
+
+    // Move cursor to Band 6 so Bands 0..2 are completely uncovered for pixel checks.
+    preview.setCursorNormalizedPosition(QPointF(0.91, 0.80));
+    const QImage rightPass = renderPreview(preview);
+    QCOMPARE(rightPass.pixelColor(bandX(0), topY), QColor(QStringLiteral("#20242a")));
+    QCOMPARE(rightPass.pixelColor(bandX(1), topY), QColor(QStringLiteral("#808080")));
+
+    const QColor cobaltPx = rightPass.pixelColor(bandX(0), botY);
+    QVERIFY2(cobaltPx.blue() > cobaltPx.red() + 60, qPrintable(cobaltPx.name()));
+    const QColor crimsonPx = rightPass.pixelColor(bandX(1), botY);
+    QVERIFY2(crimsonPx.red() > crimsonPx.green() + 60 && crimsonPx.red() > crimsonPx.blue() + 60,
+             qPrintable(crimsonPx.name()));
+
+    // Compact single-row preview toolbar (mode combo + color pickers + Invert + Center) fits without clipping.
+    auto *controlsBar = preview.findChild<QWidget *>(QStringLiteral("previewControlsBar"));
+    auto *sampleCombo = preview.findChild<QComboBox *>(QStringLiteral("previewSampleCombo"));
+    auto *pickBtn = preview.findChild<QToolButton *>(QStringLiteral("previewPickColorButton"));
+    auto *pick2Btn = preview.findChild<QToolButton *>(QStringLiteral("previewPickSecondaryColorButton"));
+    auto *invertBtn = preview.findChild<QToolButton *>(QStringLiteral("previewInvertColorsButton"));
+    auto *resetBtn = preview.findChild<QToolButton *>(QStringLiteral("previewResetColorsButton"));
+    auto *centerBtn = preview.findChild<QToolButton *>(QStringLiteral("previewCenterButton"));
+    QVERIFY(controlsBar && sampleCombo && pickBtn && pick2Btn && invertBtn && resetBtn && centerBtn);
+    QCOMPARE(sampleCombo->count(), 8);
+    QVERIFY(controlsBar->isVisible() && sampleCombo->isVisible() && pickBtn->isVisible()
+            && pick2Btn->isVisible() && invertBtn->isVisible() && centerBtn->isVisible());
+    QVERIFY2(controlsBar->height() <= 40,
+             qPrintable(QStringLiteral("controlsBar height=%1").arg(controlsBar->height())));
+    QVERIFY2(canvas.bottom() + 24 <= controlsBar->geometry().top(),
+             qPrintable(QStringLiteral("canvas bottom=%1 controlsTop=%2")
+                            .arg(canvas.bottom())
+                            .arg(controlsBar->geometry().top())));
+    for (QWidget *w : {static_cast<QWidget *>(sampleCombo),
+                       static_cast<QWidget *>(pickBtn),
+                       static_cast<QWidget *>(pick2Btn),
+                       static_cast<QWidget *>(invertBtn),
+                       static_cast<QWidget *>(centerBtn)}) {
+        const QRect inPreview(w->mapTo(&preview, QPoint(0, 0)), w->size());
+        QVERIFY2(preview.rect().contains(inPreview),
+                 qPrintable(QStringLiteral("%1 out of bounds at 620px").arg(w->objectName())));
+    }
+
+    // Hiding the inline inspector strip gives more height to the canvas without colliding with controls.
+    QVERIFY(preview.showInspectorBar());
+    const qreal canvasWithInspectorH = preview.canvasRect().height();
+    preview.setShowInspectorBar(false);
+    QVERIFY(!preview.showInspectorBar());
+    const QRect canvasNoInspector = preview.canvasRect().toAlignedRect();
+    QVERIFY(canvasNoInspector.height() > canvasWithInspectorH);
+    QVERIFY(canvasNoInspector.bottom() < controlsBar->geometry().top());
+    preview.setShowInspectorBar(true);
+
+    // Narrow responsive width switches color buttons to compact swatches and still fits Reset + Invert + Center.
+    preview.invertModeColors();
+    preview.resize(340, 240);
+    QCoreApplication::processEvents();
+    QVERIFY(pickBtn->text().isEmpty());
+    QVERIFY(pick2Btn->text().isEmpty());
+    QVERIFY(resetBtn->isVisible());
+    for (QWidget *w : {static_cast<QWidget *>(sampleCombo),
+                       static_cast<QWidget *>(pickBtn),
+                       static_cast<QWidget *>(pick2Btn),
+                       static_cast<QWidget *>(invertBtn),
+                       static_cast<QWidget *>(resetBtn),
+                       static_cast<QWidget *>(centerBtn)}) {
+        const QRect inPreview(w->mapTo(&preview, QPoint(0, 0)), w->size());
+        QVERIFY2(preview.rect().contains(inPreview),
+                 qPrintable(QStringLiteral("%1 out of bounds at 340px").arg(w->objectName())));
+    }
+    preview.resetModeColors();
 }
 
 void PreviewTest::hybridRegionalAndMinimumContrastMatchShaderContract()

@@ -9,6 +9,8 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include <algorithm>
+
 namespace AdaptiveCursorApp
 {
 
@@ -55,12 +57,12 @@ ProfileCard::ProfileCard(VisualStyle style,
 
 QSize ProfileCard::minimumSizeHint() const
 {
-    return QSize(185, 76);
+    return QSize(150, 58);
 }
 
 QSize ProfileCard::sizeHint() const
 {
-    return QSize(228, 80);
+    return QSize(196, 62);
 }
 
 void ProfileCard::enterEvent(QEnterEvent *event)
@@ -80,9 +82,7 @@ void ProfileCard::leaveEvent(QEvent *event)
 void ProfileCard::drawMiniCursorSwatches(QPainter &painter, const QRectF &thumbRect) const
 {
     painter.save();
-    QPainterPath clipPath;
-    clipPath.addRoundedRect(thumbRect, 7.0, 7.0);
-    painter.setClipPath(clipPath);
+    painter.setClipRect(thumbRect);
 
     const qreal midX = thumbRect.center().x();
     const QRectF leftHalf(thumbRect.left(), thumbRect.top(), midX - thumbRect.left(), thumbRect.height());
@@ -139,7 +139,7 @@ void ProfileCard::drawMiniCursorSwatches(QPainter &painter, const QRectF &thumbR
     painter.setClipping(false);
     painter.setPen(QPen(QColor(135, 148, 168, 95), 1.0));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRoundedRect(thumbRect.adjusted(0.5, 0.5, -0.5, -0.5), 7.0, 7.0);
+    painter.drawRect(thumbRect.adjusted(0.5, 0.5, -0.5, -0.5));
     painter.restore();
 }
 
@@ -169,45 +169,45 @@ void ProfileCard::paintEvent(QPaintEvent *event)
         }
     }
 
-    QColor borderColor = pal.color(QPalette::Mid);
-    borderColor.setAlphaF(m_hovered ? 0.8f : 0.45f);
-    qreal borderWidth = 1.0;
-    if (checked) {
-        borderColor = highlight;
-        borderWidth = 2.0;
-    } else if (hasFocus()) {
-        borderColor = highlight;
-        borderWidth = 1.4;
+    // Cards tile edge-to-edge inside a joined grid: the grid supplies the
+    // hairlines, the card fills its whole cell with sharp 90° corners.
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const QRectF cardRect = QRectF(rect());
+    painter.fillRect(rect(), cardBg);
+    if (checked || hasFocus()) {
+        const qreal inset = checked ? 2.0 : 1.0;
+        painter.setPen(QPen(highlight, inset, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(cardRect.adjusted(inset / 2.0, inset / 2.0, -inset / 2.0, -inset / 2.0));
     }
+    painter.setRenderHint(QPainter::Antialiasing, true);
 
-    const QRectF cardRect = QRectF(rect()).adjusted(1.0, 1.0, -1.0, -1.0);
-    painter.setPen(QPen(borderColor, borderWidth));
-    painter.setBrush(cardBg);
-    painter.drawRoundedRect(cardRect, 10.0, 10.0);
-
-    const qreal pad = 10.0;
+    const bool compactCard = cardRect.width() < 185.0;
+    const qreal pad = compactCard ? 6.0 : 8.0;
+    const qreal thumbW = compactCard ? 30.0 : 38.0;
+    const qreal gap = compactCard ? 6.0 : 8.0;
     const QRectF thumbRect(cardRect.left() + pad,
                            cardRect.top() + pad,
-                           46.0,
+                           thumbW,
                            cardRect.height() - 2.0 * pad);
     drawMiniCursorSwatches(painter, thumbRect);
 
-    const qreal textLeft = thumbRect.right() + 10.0;
+    const qreal textLeft = thumbRect.right() + gap;
     const qreal textRight = cardRect.right() - pad;
 
     QFont titleFont = font();
     titleFont.setBold(true);
-    titleFont.setPointSizeF(titleFont.pointSizeF() + 0.5);
+    titleFont.setPointSizeF(titleFont.pointSizeF() + 0.3);
 
     QFont badgeFont = font();
-    badgeFont.setPointSizeF(std::max(7.5, badgeFont.pointSizeF() - 1.5));
+    badgeFont.setPointSizeF(std::max(7.2, badgeFont.pointSizeF() - 1.5));
     badgeFont.setBold(true);
 
     qreal badgeWidth = 0.0;
     if (!m_badgeText.isEmpty()) {
         const QFontMetricsF badgeFm(badgeFont);
-        badgeWidth = badgeFm.horizontalAdvance(m_badgeText) + 14.0;
-        const QRectF badgeRect(textRight - badgeWidth, cardRect.top() + 9.0, badgeWidth, 18.0);
+        badgeWidth = badgeFm.horizontalAdvance(m_badgeText) + 12.0;
+        const QRectF badgeRect(textRight - badgeWidth, cardRect.top() + 6.5, badgeWidth, 16.5);
 
         QColor badgeBg = checked ? highlight : pal.color(QPalette::Button);
         QColor badgeFg = checked ? pal.color(QPalette::HighlightedText) : pal.color(QPalette::WindowText);
@@ -216,7 +216,7 @@ void ProfileCard::paintEvent(QPaintEvent *event)
         }
         painter.setPen(Qt::NoPen);
         painter.setBrush(badgeBg);
-        painter.drawRoundedRect(badgeRect, 9.0, 9.0);
+        painter.drawRect(badgeRect);
         painter.setFont(badgeFont);
         painter.setPen(badgeFg);
         painter.drawText(badgeRect, Qt::AlignCenter, m_badgeText);
@@ -227,18 +227,18 @@ void ProfileCard::paintEvent(QPaintEvent *event)
     painter.setPen(pal.color(QPalette::WindowText));
     const QString elidedTitle = QFontMetricsF(titleFont).elidedText(m_title, Qt::ElideRight, titleAvailWidth);
     painter.drawText(
-        QRectF(textLeft, cardRect.top() + 9.0, titleAvailWidth, 20.0),
+        QRectF(textLeft, cardRect.top() + 6.5, titleAvailWidth, 18.0),
         Qt::AlignLeft | Qt::AlignVCenter,
         elidedTitle);
 
     QFont subFont = font();
-    subFont.setPointSizeF(std::max(8.0, subFont.pointSizeF() - 1.0));
+    subFont.setPointSizeF(std::max(7.8, subFont.pointSizeF() - 1.1));
     QColor subColor = pal.color(QPalette::WindowText);
     subColor.setAlphaF(0.75f);
     painter.setFont(subFont);
     painter.setPen(subColor);
     painter.drawText(
-        QRectF(textLeft, cardRect.top() + 31.0, textRight - textLeft, cardRect.bottom() - (cardRect.top() + 36.0)),
+        QRectF(textLeft, cardRect.top() + 24.0, textRight - textLeft, cardRect.bottom() - (cardRect.top() + 26.5)),
         Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
         m_subtitle);
 }

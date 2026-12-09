@@ -6,6 +6,7 @@
 #include "adaptivecursor_preview.h"
 
 #include <QColorDialog>
+#include <QComboBox>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QIcon>
@@ -16,6 +17,8 @@
 #include <QPaintEvent>
 #include <QPen>
 #include <QPixmap>
+#include <QResizeEvent>
+#include <QSignalBlocker>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -274,32 +277,57 @@ QPainterPath cursorPath(bool minimal, const QPointF &tip, qreal unit)
     return path;
 }
 
-void fillCheckerboard(QPainter &painter, const QRect &rect, int tile)
+void fillCheckerboard(QPainter &painter,
+                      const QRect &rect,
+                      int tile,
+                      const QColor &darkColor = Qt::black,
+                      const QColor &lightColor = Qt::white)
 {
     for (int y = rect.top(); y <= rect.bottom(); y += tile) {
         for (int x = rect.left(); x <= rect.right(); x += tile) {
             const bool isLight = (((x - rect.left()) / tile) + ((y - rect.top()) / tile)) % 2 != 0;
             painter.fillRect(QRect(x, y, tile, tile).intersected(rect),
-                             isLight ? Qt::white : Qt::black);
+                             isLight ? lightColor : darkColor);
         }
     }
 }
 
-void fillDots(QPainter &painter, const QRect &rect, int step, int dotSize)
+void fillDots(QPainter &painter,
+              const QRect &rect,
+              int step,
+              int dotSize,
+              const QColor &bgColor = QColor("#1f2329"),
+              const QColor &primaryDot = QColor("#f5f5f5"),
+              const QColor &secondaryDot = QColor("#808080"))
 {
-    painter.fillRect(rect, QColor("#1f2329"));
+    painter.fillRect(rect, bgColor);
     for (int y = rect.top(); y <= rect.bottom(); y += step) {
         for (int x = rect.left(); x <= rect.right(); x += step) {
             const bool alt = (((x - rect.left()) / step) + ((y - rect.top()) / step)) % 2 == 0;
             painter.fillRect(QRect(x, y, dotSize, dotSize).intersected(rect),
-                             alt ? QColor("#f5f5f5") : QColor("#808080"));
+                             alt ? primaryDot : secondaryDot);
         }
     }
 }
 
+QColor invertRgb(const QColor &color)
+{
+    return QColor(255 - color.red(), 255 - color.green(), 255 - color.blue());
+}
+
+QColor blendMidpoint(const QColor &first, const QColor &second)
+{
+    return QColor((first.red() + second.red()) / 2,
+                  (first.green() + second.green()) / 2,
+                  (first.blue() + second.blue()) / 2);
+}
+
 void paintBackgroundSample(QImage &canvas,
                            AdaptiveCursorPreview::BackgroundSample sample,
-                           const QColor &customColor)
+                           const QColor &primary,
+                           const QColor &secondary,
+                           bool customized,
+                           bool inverted)
 {
     QPainter painter(&canvas);
     painter.setRenderHint(QPainter::Antialiasing, false);
@@ -307,80 +335,122 @@ void paintBackgroundSample(QImage &canvas,
 
     switch (sample) {
     case AdaptiveCursorPreview::CustomColor:
-        painter.fillRect(full, customColor);
-        break;
     case AdaptiveCursorPreview::Dark:
-        painter.fillRect(full, QColor("#20242a"));
-        break;
     case AdaptiveCursorPreview::MediumGray:
-        painter.fillRect(full, QColor("#808080"));
-        break;
     case AdaptiveCursorPreview::Light:
-        painter.fillRect(full, QColor("#f5f5f5"));
+        painter.fillRect(full, primary);
         break;
     case AdaptiveCursorPreview::Gradient: {
         QLinearGradient gradient(full.topLeft(), full.topRight());
-        gradient.setColorAt(0.0, QColor("#14181f"));
-        gradient.setColorAt(0.5, QColor("#808080"));
-        gradient.setColorAt(1.0, QColor("#f5f5f5"));
+        if (!customized && !inverted) {
+            gradient.setColorAt(0.0, QColor("#14181f"));
+            gradient.setColorAt(0.5, QColor("#808080"));
+            gradient.setColorAt(1.0, QColor("#f5f5f5"));
+        } else {
+            gradient.setColorAt(0.0, primary);
+            gradient.setColorAt(1.0, secondary);
+        }
         painter.fillRect(full, gradient);
         break;
     }
     case AdaptiveCursorPreview::Checkerboard:
-        fillCheckerboard(painter, full, 4);
+        fillCheckerboard(painter, full, 4, primary, secondary);
         break;
-    case AdaptiveCursorPreview::Dots:
-        fillDots(painter, full, 6, 3);
+    case AdaptiveCursorPreview::Dots: {
+        const QColor secDot = (!customized && !inverted)
+            ? QColor("#808080")
+            : blendMidpoint(primary, secondary);
+        fillDots(painter, full, 6, 3, primary, secondary, secDot);
         break;
+    }
     case AdaptiveCursorPreview::SplitField: {
         const int mid = full.width() / 2;
-        painter.fillRect(QRect(0, 0, mid, full.height()), Qt::black);
-        painter.fillRect(QRect(mid, 0, full.width() - mid, full.height()), Qt::white);
+        painter.fillRect(QRect(0, 0, mid, full.height()), primary);
+        painter.fillRect(QRect(mid, 0, full.width() - mid, full.height()), secondary);
         break;
     }
     case AdaptiveCursorPreview::Panorama:
     default: {
         constexpr int BandCount = 7;
+        const int topH = full.height() / 2;
+        const int botY = topH;
+        const int botH = full.height() - topH;
+        const QColor midCol = blendMidpoint(primary, secondary);
         for (int band = 0; band < BandCount; ++band) {
             const int x0 = full.width() * band / BandCount;
             const int x1 = full.width() * (band + 1) / BandCount;
-            const QRect bandRect(x0, 0, x1 - x0, full.height());
+            const QRect topRect(x0, 0, x1 - x0, topH);
+            const QRect botRect(x0, botY, x1 - x0, botH);
             switch (band) {
             case 0:
-                painter.fillRect(bandRect, QColor("#20242a"));
+                painter.fillRect(topRect, QColor("#20242a"));
+                painter.fillRect(botRect, customized ? primary : QColor("#1d4ed8"));
                 break;
             case 1:
-                painter.fillRect(bandRect, QColor("#808080"));
+                painter.fillRect(topRect, QColor("#808080"));
+                painter.fillRect(botRect, customized ? midCol : QColor("#dc2626"));
                 break;
             case 2: {
-                QLinearGradient gradient(bandRect.topLeft(), bandRect.topRight());
-                gradient.setColorAt(0.0, QColor("#1a1e24"));
-                gradient.setColorAt(1.0, QColor("#efefef"));
-                painter.fillRect(bandRect, gradient);
+                QLinearGradient monoGradient(topRect.topLeft(), topRect.topRight());
+                monoGradient.setColorAt(0.0, QColor("#1a1e24"));
+                monoGradient.setColorAt(1.0, QColor("#efefef"));
+                painter.fillRect(topRect, monoGradient);
+
+                QLinearGradient colorGradient(botRect.topLeft(), botRect.topRight());
+                if (customized) {
+                    colorGradient.setColorAt(0.0, primary);
+                    colorGradient.setColorAt(1.0, secondary);
+                } else {
+                    colorGradient.setColorAt(0.0, QColor("#ef4444"));
+                    colorGradient.setColorAt(0.20, QColor("#f59e0b"));
+                    colorGradient.setColorAt(0.40, QColor("#eab308"));
+                    colorGradient.setColorAt(0.58, QColor("#22c55e"));
+                    colorGradient.setColorAt(0.78, QColor("#06b6d4"));
+                    colorGradient.setColorAt(0.90, QColor("#3b82f6"));
+                    colorGradient.setColorAt(1.0, QColor("#a855f7"));
+                }
+                painter.fillRect(botRect, colorGradient);
                 break;
             }
             case 3: {
-                const int mid = bandRect.left() + bandRect.width() / 2;
-                painter.fillRect(QRect(bandRect.left(), 0, mid - bandRect.left(), full.height()),
-                                 Qt::black);
-                painter.fillRect(QRect(mid, 0, bandRect.right() - mid + 1, full.height()),
-                                 Qt::white);
+                const int mid = topRect.left() + topRect.width() / 2;
+                const int leftW = mid - topRect.left();
+                const int rightW = topRect.right() - mid + 1;
+                painter.fillRect(QRect(topRect.left(), 0, leftW, topH), Qt::black);
+                painter.fillRect(QRect(mid, 0, rightW, topH), Qt::white);
+                painter.fillRect(QRect(botRect.left(), botY, leftW, botH),
+                                 customized ? primary : QColor("#2e1065"));
+                painter.fillRect(QRect(mid, botY, rightW, botH),
+                                 customized ? secondary : QColor("#facc15"));
                 break;
             }
             case 4:
-                fillCheckerboard(painter, bandRect, 4);
+                fillCheckerboard(painter, topRect, 4);
+                fillCheckerboard(painter, botRect, 4,
+                                 customized ? primary : QColor("#312e81"),
+                                 customized ? secondary : QColor("#2dd4bf"));
                 break;
             case 5:
-                fillDots(painter, bandRect, 6, 3);
+                fillDots(painter, topRect, 6, 3);
+                fillDots(painter, botRect, 6, 3,
+                         customized ? primary : QColor("#1e1b4b"),
+                         customized ? secondary : QColor("#fb7185"),
+                         customized ? midCol : QColor("#38bdf8"));
                 break;
             case 6:
             default:
-                painter.fillRect(bandRect, QColor("#f5f5f5"));
+                painter.fillRect(topRect, QColor("#f5f5f5"));
+                painter.fillRect(botRect, customized ? secondary : QColor("#22c55e"));
                 break;
             }
         }
         break;
     }
+    }
+
+    painter.end();
+    if (inverted) {
+        canvas.invertPixels(QImage::InvertRgb);
     }
 }
 
@@ -450,11 +520,40 @@ struct AdaptiveCursorPreview::CachedIntegral {
     }
 };
 
+AdaptiveCursorPreview::ModePalette AdaptiveCursorPreview::defaultModePalette(BackgroundSample sample)
+{
+    switch (sample) {
+    case Panorama:
+        return {QColor("#2e1065"), QColor("#facc15"), true, false, false};
+    case Dark:
+        return {QColor("#20242a"), QColor("#20242a"), false, false, false};
+    case MediumGray:
+        return {QColor("#808080"), QColor("#808080"), false, false, false};
+    case Light:
+        return {QColor("#f5f5f5"), QColor("#f5f5f5"), false, false, false};
+    case Gradient:
+        return {QColor("#14181f"), QColor("#f5f5f5"), true, false, false};
+    case Checkerboard:
+        return {QColor("#000000"), QColor("#ffffff"), true, false, false};
+    case Dots:
+        return {QColor("#1f2329"), QColor("#f5f5f5"), true, false, false};
+    case SplitField:
+        return {QColor("#000000"), QColor("#ffffff"), true, false, false};
+    case CustomColor:
+    default:
+        return {QColor("#2d3748"), QColor("#2d3748"), false, false, false};
+    }
+}
+
 AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     : QWidget(parent)
 {
+    for (int i = 0; i < 9; ++i) {
+        m_modePalettes[size_t(i)] = defaultModePalette(static_cast<BackgroundSample>(i));
+    }
+
     setAccessibleName(tr("Interactive adaptive cursor preview"));
-    setToolTip(tr("Drag the cursor across backgrounds (or use arrow keys) and pick samples below to inspect interior inversion and perimeter splitting."));
+    setToolTip(tr("Drag cursor or use arrow keys (Shift = fine step, Space = center, [ / ] = sample)."));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
@@ -462,72 +561,147 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
 
     auto *layout = new QVBoxLayout(this);
     layout->setSizeConstraint(QLayout::SetNoConstraint);
-    layout->setContentsMargins(6, 28, 6, 4);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
     layout->addStretch(1);
 
     m_controlsBar = new QWidget(this);
-    m_controlsBar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    m_controlsBar->setObjectName(QStringLiteral("previewControlsBar"));
+    // Plain QWidgets only paint style-sheet backgrounds/borders with this attribute.
+    m_controlsBar->setAttribute(Qt::WA_StyledBackground, true);
+    m_controlsBar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_controlsBar->setCursor(Qt::ArrowCursor);
-    m_controlsBar->setStyleSheet(QStringLiteral(
-        "QToolButton { padding: 2px 4px; font-size: 8.5pt; color: palette(button-text); }"));
     auto *barLayout = new QHBoxLayout(m_controlsBar);
-    barLayout->setContentsMargins(0, 4, 0, 0);
-    barLayout->setSpacing(1);
+    barLayout->setContentsMargins(0, 0, 0, 0);
+    barLayout->setSpacing(0);
 
-    const std::array<std::pair<BackgroundSample, QString>, 9> samples = {{
+    m_sampleCombo = new QComboBox(m_controlsBar);
+    m_sampleCombo->setObjectName(QStringLiteral("previewSampleCombo"));
+    m_sampleCombo->setAccessibleName(tr("Preview background sample"));
+    m_sampleCombo->setToolTip(tr("Choose preview background sample (PageUp/PageDown or [ / ])"));
+    m_sampleCombo->setCursor(Qt::PointingHandCursor);
+    m_sampleCombo->setFocusPolicy(Qt::TabFocus);
+    m_sampleCombo->setIconSize(QSize(18, 12));
+    m_sampleCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_sampleCombo->setMinimumHeight(26);
+    QFont comboFont = m_sampleCombo->font();
+    comboFont.setPointSizeF(8.6);
+    comboFont.setWeight(QFont::Medium);
+    m_sampleCombo->setFont(comboFont);
+
+    const std::array<std::pair<BackgroundSample, QString>, 8> samples = {{
         {Panorama, tr("All")},
         {Dark, tr("Dark")},
         {MediumGray, tr("#808080")},
-        {Gradient, tr("Grad")},
+        {Gradient, tr("Gradient")},
         {SplitField, tr("Split")},
-        {Checkerboard, tr("Check")},
+        {Checkerboard, tr("Checker")},
         {Dots, tr("Dots")},
         {Light, tr("Light")},
-        {CustomColor, tr("Hex")},
     }};
-
-    for (size_t i = 0; i < samples.size(); ++i) {
-        auto *button = new QToolButton(m_controlsBar);
-        button->setText(samples[i].second);
-        button->setCheckable(true);
-        button->setAutoRaise(true);
-        button->setFocusPolicy(Qt::TabFocus);
-        button->setObjectName(QStringLiteral("previewSample_%1").arg(int(samples[i].first)));
-        const BackgroundSample sampleValue = samples[i].first;
-        connect(button, &QToolButton::clicked, this, [this, sampleValue]() {
-            setBackgroundSample(sampleValue);
-            setCursorNormalizedPosition(QPointF(0.5, 0.5));
-        });
-        if (sampleValue == CustomColor) {
-            button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-            button->setIconSize(QSize(10, 10));
-        }
-        barLayout->addWidget(button);
-        m_sampleButtons[i] = button;
+    for (const auto &entry : samples) {
+        m_sampleCombo->addItem(entry.second, int(entry.first));
     }
+    refreshSampleComboIcons();
+    connect(m_sampleCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+        if (idx < 0 || idx >= m_sampleCombo->count()) {
+            return;
+        }
+        const int sampleInt = m_sampleCombo->itemData(idx).toInt();
+        setBackgroundSample(static_cast<BackgroundSample>(sampleInt));
+        setCursorNormalizedPosition(QPointF(0.5, 0.5));
+    });
+    // The custom-color sample has no combo entry, so the combo keeps showing the
+    // previous item. Re-picking that same item emits no index change; handle it here.
+    connect(m_sampleCombo, &QComboBox::activated, this, [this](int idx) {
+        if (idx < 0 || idx >= m_sampleCombo->count()) {
+            return;
+        }
+        const auto sample = static_cast<BackgroundSample>(m_sampleCombo->itemData(idx).toInt());
+        if (sample != m_backgroundSample) {
+            setBackgroundSample(sample);
+            setCursorNormalizedPosition(QPointF(0.5, 0.5));
+        }
+    });
+    barLayout->addWidget(m_sampleCombo);
 
     m_pickColorButton = new QToolButton(m_controlsBar);
     m_pickColorButton->setObjectName(QStringLiteral("previewPickColorButton"));
-    m_pickColorButton->setText(QStringLiteral("…"));
-    m_pickColorButton->setAccessibleName(tr("Pick custom background color"));
-    m_pickColorButton->setAutoRaise(true);
+    m_pickColorButton->setAccessibleName(tr("Pick primary background color for active mode"));
+    m_pickColorButton->setAutoRaise(false);
     m_pickColorButton->setFocusPolicy(Qt::TabFocus);
-    m_pickColorButton->setToolTip(tr("Choose custom background hex color…"));
+    m_pickColorButton->setCursor(Qt::PointingHandCursor);
+    m_pickColorButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_pickColorButton->setIconSize(QSize(12, 12));
+    m_pickColorButton->setMinimumHeight(26);
+    m_pickColorButton->setProperty("stageActionButton", true);
+    m_pickColorButton->setProperty("joinedEdge", QStringLiteral("right"));
     connect(m_pickColorButton, &QToolButton::clicked, this, [this]() {
         const QColor chosen = QColorDialog::getColor(
-            m_customBackgroundColor, this, tr("Select Preview Background Color"));
+            modePrimaryColor(), this, tr("Select Primary Mode Color"));
         if (chosen.isValid()) {
-            setCustomBackgroundColor(chosen);
-            setCursorNormalizedPosition(QPointF(0.5, 0.5));
+            setModePrimaryColor(chosen);
         }
     });
     barLayout->addWidget(m_pickColorButton);
 
+    m_pickSecondaryColorButton = new QToolButton(m_controlsBar);
+    m_pickSecondaryColorButton->setObjectName(QStringLiteral("previewPickSecondaryColorButton"));
+    m_pickSecondaryColorButton->setAccessibleName(tr("Pick secondary background color for active mode"));
+    m_pickSecondaryColorButton->setAutoRaise(false);
+    m_pickSecondaryColorButton->setFocusPolicy(Qt::TabFocus);
+    m_pickSecondaryColorButton->setCursor(Qt::PointingHandCursor);
+    m_pickSecondaryColorButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_pickSecondaryColorButton->setIconSize(QSize(12, 12));
+    m_pickSecondaryColorButton->setMinimumHeight(26);
+    m_pickSecondaryColorButton->setProperty("stageActionButton", true);
+    m_pickSecondaryColorButton->setProperty("joinedEdge", QStringLiteral("right"));
+    connect(m_pickSecondaryColorButton, &QToolButton::clicked, this, [this]() {
+        const QColor chosen = QColorDialog::getColor(
+            modeSecondaryColor(), this, tr("Select Secondary Mode Color"));
+        if (chosen.isValid()) {
+            setModeSecondaryColor(chosen);
+        }
+    });
+    barLayout->addWidget(m_pickSecondaryColorButton);
+
+    m_invertColorsButton = new QToolButton(m_controlsBar);
+    m_invertColorsButton->setObjectName(QStringLiteral("previewInvertColorsButton"));
+    m_invertColorsButton->setText(tr("Invert"));
+    m_invertColorsButton->setAutoRaise(false);
+    m_invertColorsButton->setFocusPolicy(Qt::TabFocus);
+    m_invertColorsButton->setCursor(Qt::PointingHandCursor);
+    m_invertColorsButton->setMinimumHeight(26);
+    m_invertColorsButton->setProperty("stageActionButton", true);
+    m_invertColorsButton->setProperty("joinedEdge", QStringLiteral("right"));
+    m_invertColorsButton->setToolTip(tr("Invert the current mode's background colors"));
+    connect(m_invertColorsButton, &QToolButton::clicked, this, &AdaptiveCursorPreview::invertModeColors);
+    barLayout->addWidget(m_invertColorsButton);
+
+    m_resetColorsButton = new QToolButton(m_controlsBar);
+    m_resetColorsButton->setObjectName(QStringLiteral("previewResetColorsButton"));
+    m_resetColorsButton->setText(tr("Reset"));
+    m_resetColorsButton->setAutoRaise(false);
+    m_resetColorsButton->setFocusPolicy(Qt::TabFocus);
+    m_resetColorsButton->setCursor(Qt::PointingHandCursor);
+    m_resetColorsButton->setMinimumHeight(26);
+    m_resetColorsButton->setProperty("stageActionButton", true);
+    m_resetColorsButton->setProperty("joinedEdge", QStringLiteral("right"));
+    m_resetColorsButton->setToolTip(tr("Restore this mode's default colors"));
+    connect(m_resetColorsButton, &QToolButton::clicked, this, &AdaptiveCursorPreview::resetModeColors);
+    barLayout->addWidget(m_resetColorsButton);
+
     barLayout->addStretch(1);
+
     m_centerButton = new QToolButton(m_controlsBar);
+    m_centerButton->setObjectName(QStringLiteral("previewCenterButton"));
     m_centerButton->setText(tr("Center"));
-    m_centerButton->setAutoRaise(true);
-    m_centerButton->setToolTip(tr("Re-center the preview cursor"));
+    m_centerButton->setAutoRaise(false);
+    m_centerButton->setCursor(Qt::PointingHandCursor);
+    m_centerButton->setMinimumHeight(26);
+    m_centerButton->setProperty("stageActionButton", true);
+    m_centerButton->setProperty("joinedEdge", QStringLiteral("left"));
+    m_centerButton->setToolTip(tr("Re-center the preview cursor (Space / R)"));
     m_centerButton->setFocusPolicy(Qt::TabFocus);
     connect(m_centerButton, &QToolButton::clicked, this, [this]() {
         setCursorNormalizedPosition(QPointF(0.5, 0.5));
@@ -535,7 +709,8 @@ AdaptiveCursorPreview::AdaptiveCursorPreview(QWidget *parent)
     barLayout->addWidget(m_centerButton);
 
     layout->addWidget(m_controlsBar);
-    updateSampleButtons();
+    applyControlsBarStyle();
+    updateSampleControls();
 }
 
 AdaptiveCursorPreview::ColorSampleEvaluation AdaptiveCursorPreview::evaluateGrayscaleSample(
@@ -627,11 +802,11 @@ void AdaptiveCursorPreview::setAdvancedConfiguration(qreal regionalRadius,
 void AdaptiveCursorPreview::setBackgroundSample(BackgroundSample sample)
 {
     if (m_backgroundSample == sample) {
-        updateSampleButtons();
+        updateSampleControls();
         return;
     }
     m_backgroundSample = sample;
-    updateSampleButtons();
+    updateSampleControls();
     update();
 }
 
@@ -646,15 +821,105 @@ void AdaptiveCursorPreview::setCustomBackgroundColor(const QColor &color)
         return;
     }
     // The preview scene is opaque RGB32; drop any alpha rather than blending it.
-    m_customBackgroundColor = QColor(color.rgb());
+    const QColor opaque(color.rgb());
+    m_customBackgroundColor = opaque;
+    ModePalette &pal = m_modePalettes[size_t(CustomColor)];
+    pal.primary = opaque;
+    pal.secondary = opaque;
+    pal.customized = (opaque != defaultModePalette(CustomColor).primary);
+    pal.inverted = false;
     m_backgroundSample = CustomColor;
-    updateSampleButtons();
+    updateSampleControls();
     update();
 }
 
 QColor AdaptiveCursorPreview::customBackgroundColor() const
 {
     return m_customBackgroundColor;
+}
+
+void AdaptiveCursorPreview::setModePrimaryColor(const QColor &color)
+{
+    if (!color.isValid()) {
+        return;
+    }
+    const QColor opaque(color.rgb());
+    ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
+    pal.primary = (m_backgroundSample == Panorama && pal.inverted) ? invertRgb(opaque) : opaque;
+    pal.customized = true;
+    if (m_backgroundSample == CustomColor) {
+        m_customBackgroundColor = opaque;
+    }
+    refreshSampleComboIcons();
+    updateColorControlButtons();
+    update();
+}
+
+QColor AdaptiveCursorPreview::modePrimaryColor() const
+{
+    const ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
+    return (m_backgroundSample == Panorama && pal.inverted) ? invertRgb(pal.primary) : pal.primary;
+}
+
+void AdaptiveCursorPreview::setModeSecondaryColor(const QColor &color)
+{
+    if (!color.isValid()) {
+        return;
+    }
+    ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
+    if (!pal.twoColor) {
+        return;
+    }
+    const QColor opaque(color.rgb());
+    pal.secondary = (m_backgroundSample == Panorama && pal.inverted) ? invertRgb(opaque) : opaque;
+    pal.customized = true;
+    refreshSampleComboIcons();
+    updateColorControlButtons();
+    update();
+}
+
+QColor AdaptiveCursorPreview::modeSecondaryColor() const
+{
+    const ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
+    return (m_backgroundSample == Panorama && pal.inverted) ? invertRgb(pal.secondary) : pal.secondary;
+}
+
+bool AdaptiveCursorPreview::currentModeSupportsSecondaryColor() const
+{
+    return m_modePalettes[size_t(m_backgroundSample)].twoColor;
+}
+
+void AdaptiveCursorPreview::invertModeColors()
+{
+    ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
+    if (m_backgroundSample == Panorama) {
+        pal.inverted = !pal.inverted;
+    } else {
+        const ModePalette def = defaultModePalette(m_backgroundSample);
+        pal.primary = invertRgb(pal.primary);
+        if (pal.twoColor) {
+            pal.secondary = invertRgb(pal.secondary);
+        }
+        pal.customized = (pal.primary != def.primary
+                          || (pal.twoColor && pal.secondary != def.secondary));
+        if (m_backgroundSample == CustomColor) {
+            m_customBackgroundColor = pal.primary;
+        }
+    }
+    refreshSampleComboIcons();
+    updateColorControlButtons();
+    update();
+}
+
+void AdaptiveCursorPreview::resetModeColors()
+{
+    m_modePalettes[size_t(m_backgroundSample)] = defaultModePalette(m_backgroundSample);
+    if (m_backgroundSample == CustomColor) {
+        m_customBackgroundColor = m_modePalettes[size_t(CustomColor)].primary;
+    }
+    refreshSampleComboIcons();
+    updateColorControlButtons();
+    update();
 }
 
 void AdaptiveCursorPreview::setCursorNormalizedPosition(const QPointF &position)
@@ -673,17 +938,29 @@ QPointF AdaptiveCursorPreview::cursorNormalizedPosition() const
     return m_cursorNormalizedPos;
 }
 
+void AdaptiveCursorPreview::setShowInspectorBar(bool show)
+{
+    if (m_showInspectorBar == show) {
+        return;
+    }
+    m_showInspectorBar = show;
+    updateGeometry();
+    update();
+}
+
+bool AdaptiveCursorPreview::showInspectorBar() const
+{
+    return m_showInspectorBar;
+}
+
 QRectF AdaptiveCursorPreview::canvasRect() const
 {
-    const int margin = 6;
-    const int headerHeight = 26;
-    const int inspectorHeight = 28;
-    const int controlsHeight = m_controlsBar ? std::max(32, m_controlsBar->sizeHint().height() + 6) : 34;
-    const qreal bottom = std::max<qreal>(headerHeight + 60,
-                                         height() - controlsHeight - inspectorHeight - margin);
-    return QRectF(margin, headerHeight,
-                  std::max<qreal>(80, width() - 2 * margin),
-                  bottom - headerHeight);
+    const int inspectorBlock = m_showInspectorBar ? 24 : 0;
+    const int controlsHeight = m_controlsBar
+        ? std::max(26, std::max(m_controlsBar->height(), m_controlsBar->sizeHint().height()))
+        : 28;
+    const qreal bottom = std::max<qreal>(60, height() - controlsHeight - inspectorBlock);
+    return QRectF(0, 0, std::max<qreal>(80, width()), bottom);
 }
 
 QString AdaptiveCursorPreview::inspectorSummary() const
@@ -693,49 +970,171 @@ QString AdaptiveCursorPreview::inspectorSummary() const
 
 QSize AdaptiveCursorPreview::minimumSizeHint() const
 {
-    return QSize(360, 200);
+    return QSize(320, 210);
 }
 
 QSize AdaptiveCursorPreview::sizeHint() const
 {
-    return QSize(460, 240);
+    return QSize(480, 280);
 }
 
-void AdaptiveCursorPreview::updateSampleButtons()
+QIcon AdaptiveCursorPreview::makeColorSwatchIcon(const QColor &color) const
 {
-    for (QToolButton *button : m_sampleButtons) {
-        if (!button) {
-            continue;
-        }
-        const bool isActive = button->objectName()
-            == QStringLiteral("previewSample_%1").arg(int(m_backgroundSample));
-        button->setChecked(isActive);
-    }
-    updateCustomColorButtonIcon();
-}
-
-void AdaptiveCursorPreview::updateCustomColorButtonIcon()
-{
-    QToolButton *button = m_sampleButtons[size_t(CustomColor)];
-    if (!button) {
-        return;
-    }
     const qreal dpr = std::max<qreal>(1.0, devicePixelRatioF());
-    const int pixelExtent = qRound(10.0 * dpr);
+    const int pixelExtent = qRound(12.0 * dpr);
     QPixmap swatch(pixelExtent, pixelExtent);
     swatch.setDevicePixelRatio(dpr);
-    swatch.fill(m_customBackgroundColor);
+    swatch.fill(Qt::transparent);
     {
         QPainter painter(&swatch);
-        QPen borderPen(palette().mid().color(), 0);
+        QPen borderPen(palette().mid().color(), 1.0);
+        borderPen.setCosmetic(true);
+        painter.setPen(borderPen);
+        painter.setBrush(color);
+        const qreal inset = 0.5 / dpr;
+        painter.drawRect(QRectF(inset, inset, 12.0 - 2.0 * inset, 12.0 - 2.0 * inset));
+    }
+    return QIcon(swatch);
+}
+
+QIcon AdaptiveCursorPreview::makeSamplePreviewIcon(BackgroundSample sample) const
+{
+    const qreal dpr = std::max<qreal>(1.0, devicePixelRatioF());
+    const int w = std::max(18, qRound(18.0 * dpr));
+    const int h = std::max(12, qRound(12.0 * dpr));
+    QImage sampleImg(w, h, QImage::Format_RGB32);
+    const ModePalette &pal = m_modePalettes[size_t(sample)];
+    paintBackgroundSample(sampleImg, sample, pal.primary, pal.secondary,
+                          pal.customized, pal.inverted);
+
+    QPixmap pix(w, h);
+    pix.setDevicePixelRatio(dpr);
+    pix.fill(Qt::transparent);
+    {
+        QPainter painter(&pix);
+        const QRectF bounds(0.0, 0.0, 18.0, 12.0);
+        painter.drawImage(bounds, sampleImg);
+        QPen borderPen(palette().mid().color(), 1.0);
         borderPen.setCosmetic(true);
         painter.setPen(borderPen);
         painter.setBrush(Qt::NoBrush);
-        painter.drawRect(QRectF(0.0, 0.0, 10.0 - (1.0 / dpr), 10.0 - (1.0 / dpr)));
+        const qreal inset = 0.5 / dpr;
+        painter.drawRect(bounds.adjusted(inset, inset, -inset, -inset));
     }
-    button->setIcon(QIcon(swatch));
-    button->setToolTip(tr("Custom background color (%1)")
-                           .arg(m_customBackgroundColor.name().toUpper()));
+    return QIcon(pix);
+}
+
+void AdaptiveCursorPreview::refreshSampleComboIcons()
+{
+    if (!m_sampleCombo) {
+        return;
+    }
+    for (int i = 0; i < m_sampleCombo->count(); ++i) {
+        const auto sample = static_cast<BackgroundSample>(m_sampleCombo->itemData(i).toInt());
+        m_sampleCombo->setItemIcon(i, makeSamplePreviewIcon(sample));
+    }
+}
+
+void AdaptiveCursorPreview::updateSampleControls()
+{
+    if (m_sampleCombo && m_backgroundSample != CustomColor) {
+        const QSignalBlocker blocker(m_sampleCombo);
+        for (int i = 0; i < m_sampleCombo->count(); ++i) {
+            if (m_sampleCombo->itemData(i).toInt() == int(m_backgroundSample)) {
+                m_sampleCombo->setCurrentIndex(i);
+                break;
+            }
+        }
+    }
+    updateColorControlButtons();
+}
+
+void AdaptiveCursorPreview::updateColorControlButtons()
+{
+    const ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
+    const QColor shownPrimary = (m_backgroundSample == Panorama && pal.inverted)
+        ? invertRgb(pal.primary)
+        : pal.primary;
+    const QColor shownSecondary = (m_backgroundSample == Panorama && pal.inverted)
+        ? invertRgb(pal.secondary)
+        : pal.secondary;
+
+    if (m_pickColorButton) {
+        const QString hex = shownPrimary.name().toUpper();
+        m_pickColorButton->setIcon(makeColorSwatchIcon(shownPrimary));
+        m_pickColorButton->setToolButtonStyle(
+            m_compactColorButtons ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+        m_pickColorButton->setText(m_compactColorButtons ? QString() : hex);
+        m_pickColorButton->setToolTip(
+            pal.twoColor ? tr("Primary color (%1) — click to pick").arg(hex)
+                         : tr("Background color (%1) — click to pick").arg(hex));
+    }
+    if (m_pickSecondaryColorButton) {
+        m_pickSecondaryColorButton->setVisible(pal.twoColor);
+        if (pal.twoColor) {
+            const QString hex2 = shownSecondary.name().toUpper();
+            m_pickSecondaryColorButton->setIcon(makeColorSwatchIcon(shownSecondary));
+            m_pickSecondaryColorButton->setToolButtonStyle(
+                m_compactColorButtons ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+            m_pickSecondaryColorButton->setText(m_compactColorButtons ? QString() : hex2);
+            m_pickSecondaryColorButton->setToolTip(
+                tr("Secondary color (%1) — click to pick").arg(hex2));
+        }
+    }
+    if (m_invertColorsButton) {
+        m_invertColorsButton->setCheckable(m_backgroundSample == Panorama);
+        m_invertColorsButton->setChecked(m_backgroundSample == Panorama && pal.inverted);
+    }
+    if (m_resetColorsButton) {
+        m_resetColorsButton->setVisible(pal.customized || pal.inverted);
+    }
+}
+
+void AdaptiveCursorPreview::applyControlsBarStyle()
+{
+    if (!m_controlsBar) {
+        return;
+    }
+    m_controlsBar->setStyleSheet(QStringLiteral(
+        "QWidget#previewControlsBar {"
+        "  background-color: palette(button);"
+        "  border-top: 1px solid palette(mid);"
+        "  border-bottom: 1px solid palette(mid);"
+        "}"
+        "QComboBox#previewSampleCombo {"
+        "  border: none;"
+        "  border-right: 1px solid palette(mid);"
+        "  border-radius: 0px;"
+        "  padding: 2px 6px;"
+        "  background-color: palette(button);"
+        "  color: palette(button-text);"
+        "}"
+        "QComboBox#previewSampleCombo:hover {"
+        "  background-color: palette(alternate-base);"
+        "}"
+        "QToolButton[stageActionButton=\"true\"] {"
+        "  border: none;"
+        "  border-radius: 0px;"
+        "  padding: 3px 8px;"
+        "  font-size: 8.6pt;"
+        "  font-weight: 500;"
+        "  background-color: palette(button);"
+        "  color: palette(button-text);"
+        "}"
+        "QToolButton[stageActionButton=\"true\"][joinedEdge=\"right\"] {"
+        "  border-right: 1px solid palette(mid);"
+        "}"
+        "QToolButton[stageActionButton=\"true\"][joinedEdge=\"left\"] {"
+        "  border-left: 1px solid palette(mid);"
+        "}"
+        "QToolButton[stageActionButton=\"true\"]:hover {"
+        "  background-color: palette(alternate-base);"
+        "}"
+        "QToolButton[stageActionButton=\"true\"]:checked {"
+        "  background-color: palette(highlight);"
+        "  color: palette(highlighted-text);"
+        "  font-weight: 600;"
+        "}"));
 }
 
 void AdaptiveCursorPreview::updateCursorFromWidgetPos(const QPointF &widgetPos)
@@ -751,16 +1150,24 @@ void AdaptiveCursorPreview::updateCursorFromWidgetPos(const QPointF &widgetPos)
 
 void AdaptiveCursorPreview::ensureCachedScene(const QSize &size)
 {
+    const ModePalette &pal = m_modePalettes[size_t(m_backgroundSample)];
     if (m_cachedIntegral && m_cachedSize == size && m_cachedSample == m_backgroundSample
-        && (m_backgroundSample != CustomColor || m_cachedCustomColor == m_customBackgroundColor)) {
+        && m_cachedPrimaryColor == pal.primary
+        && m_cachedSecondaryColor == pal.secondary
+        && m_cachedCustomized == pal.customized
+        && m_cachedInverted == pal.inverted) {
         return;
     }
     m_cachedBackground = QImage(size, QImage::Format_RGB32);
-    paintBackgroundSample(m_cachedBackground, m_backgroundSample, m_customBackgroundColor);
+    paintBackgroundSample(m_cachedBackground, m_backgroundSample,
+                          pal.primary, pal.secondary, pal.customized, pal.inverted);
     m_cachedIntegral = std::make_unique<CachedIntegral>(m_cachedBackground);
     m_cachedSize = size;
     m_cachedSample = m_backgroundSample;
-    m_cachedCustomColor = m_customBackgroundColor;
+    m_cachedPrimaryColor = pal.primary;
+    m_cachedSecondaryColor = pal.secondary;
+    m_cachedCustomized = pal.customized;
+    m_cachedInverted = pal.inverted;
 }
 
 void AdaptiveCursorPreview::refreshInspectorForScene(const QRect &box,
@@ -914,14 +1321,14 @@ void AdaptiveCursorPreview::keyPressEvent(QKeyEvent *event)
         return;
     case Qt::Key_PageDown:
     case Qt::Key_BracketRight: {
-        const int next = (int(m_backgroundSample) + 1) % 9;
+        const int next = (int(m_backgroundSample) + 1) % 8;
         setBackgroundSample(static_cast<BackgroundSample>(next));
         event->accept();
         return;
     }
     case Qt::Key_PageUp:
     case Qt::Key_BracketLeft: {
-        const int prev = (int(m_backgroundSample) + 8) % 9;
+        const int prev = (int(m_backgroundSample) + 7) % 8;
         setBackgroundSample(static_cast<BackgroundSample>(prev));
         event->accept();
         return;
@@ -929,6 +1336,16 @@ void AdaptiveCursorPreview::keyPressEvent(QKeyEvent *event)
     default:
         QWidget::keyPressEvent(event);
         return;
+    }
+}
+
+void AdaptiveCursorPreview::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    const bool compact = width() < 430;
+    if (compact != m_compactColorButtons) {
+        m_compactColorButtons = compact;
+        updateColorControlButtons();
     }
 }
 
@@ -941,7 +1358,9 @@ void AdaptiveCursorPreview::changeEvent(QEvent *event)
     if (event->type() == QEvent::DevicePixelRatioChange
         || event->type() == QEvent::PaletteChange
         || event->type() == QEvent::StyleChange) {
-        updateCustomColorButtonIcon();
+        applyControlsBarStyle();
+        refreshSampleComboIcons();
+        updateColorControlButtons();
     }
 }
 
@@ -950,28 +1369,13 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
     QPainter widgetPainter(this);
     widgetPainter.setRenderHint(QPainter::Antialiasing, true);
-    widgetPainter.fillRect(rect(), palette().window());
+    widgetPainter.fillRect(rect(), palette().color(backgroundRole()));
 
     const QRectF canvasF = canvasRect();
     const QRect canvasInt = canvasF.toAlignedRect();
     if (canvasInt.width() <= 2 || canvasInt.height() <= 2) {
         return;
     }
-
-    QFont headerFont = widgetPainter.font();
-    headerFont.setPointSizeF(std::max(8.5, headerFont.pointSizeF() - 0.5));
-    widgetPainter.setFont(headerFont);
-    QColor mutedText = palette().windowText().color();
-    mutedText.setAlphaF(0.75f);
-    widgetPainter.setPen(mutedText);
-    const QString headerText = QFontMetricsF(headerFont).elidedText(
-        tr("Drag cursor or use arrow keys (Shift = fine step)"),
-        Qt::ElideRight,
-        canvasF.width());
-    widgetPainter.drawText(
-        QRectF(canvasF.left(), 2.0, canvasF.width(), 22.0),
-        Qt::AlignLeft | Qt::AlignVCenter,
-        headerText);
 
     ensureCachedScene(canvasInt.size());
     QImage scene = m_cachedBackground;
@@ -1127,27 +1531,50 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     m_latestTelemetry.hotspotInPatch = QPoint(HalfPatch, HalfPatch);
     Q_EMIT telemetryUpdated(m_latestTelemetry);
 
-    QPainterPath canvasClip;
-    canvasClip.addRoundedRect(QRectF(canvasInt), 4.0, 4.0);
     widgetPainter.save();
-    widgetPainter.setClipPath(canvasClip);
+    widgetPainter.setClipRect(canvasInt);
     widgetPainter.drawImage(canvasInt.topLeft(), scene);
 
     if (m_backgroundSample == Panorama) {
-        const std::array<QString, 7> labels = {
+        const ModePalette &panoPal = m_modePalettes[size_t(Panorama)];
+        const std::array<QString, 7> topLabels = {
             tr("Dark"), tr("#808080"), tr("Gradient"), tr("Split"),
             tr("Checker"), tr("Dots"), tr("Light"),
         };
+        const std::array<QString, 7> defaultBotLabels = {
+            tr("Cobalt"), tr("Crimson"), tr("Spectrum"), tr("Hue Split"),
+            tr("Chroma"), tr("Dots"), tr("Emerald"),
+        };
+        const std::array<QString, 7> customBotLabels = {
+            tr("Color 1"), tr("Blend"), tr("Grad 1→2"), tr("Split 1|2"),
+            tr("Checker"), tr("Dots"), tr("Color 2"),
+        };
+        const auto &botLabels = panoPal.customized ? customBotLabels : defaultBotLabels;
         QFont labelFont = widgetPainter.font();
-        labelFont.setPointSizeF(std::max(8.0, labelFont.pointSizeF() - 1.5));
+        labelFont.setPointSizeF(std::max(7.5, labelFont.pointSizeF() - 1.5));
         widgetPainter.setFont(labelFont);
+        const QFontMetrics labelFm(labelFont);
+
+        const int midY = canvasInt.top() + canvasInt.height() / 2;
+        widgetPainter.setPen(QColor(0, 0, 0, 70));
+        widgetPainter.drawLine(canvasInt.left(), midY - 1, canvasInt.right(), midY - 1);
+        widgetPainter.setPen(QColor(255, 255, 255, 115));
+        widgetPainter.drawLine(canvasInt.left(), midY, canvasInt.right(), midY);
+
         for (int band = 0; band < 7; ++band) {
             const int x0 = canvasInt.left() + canvasInt.width() * band / 7;
             const int x1 = canvasInt.left() + canvasInt.width() * (band + 1) / 7;
-            const QRect tagRect(x0, canvasInt.bottom() - 18, x1 - x0, 19);
-            widgetPainter.fillRect(tagRect, QColor(0, 0, 0, 145));
+            const int bandW = x1 - x0;
+            const QRect topTagRect(x0, canvasInt.top(), bandW, 17);
+            const QRect botTagRect(x0, canvasInt.bottom() - 16, bandW, 17);
+            widgetPainter.fillRect(topTagRect, QColor(10, 14, 20, 185));
+            widgetPainter.fillRect(botTagRect, QColor(10, 14, 20, 185));
             widgetPainter.setPen(Qt::white);
-            widgetPainter.drawText(tagRect, Qt::AlignCenter, labels[size_t(band)]);
+            const int textAvail = std::max(8, bandW - 4);
+            widgetPainter.drawText(topTagRect, Qt::AlignCenter,
+                                   labelFm.elidedText(topLabels[size_t(band)], Qt::ElideRight, textAvail));
+            widgetPainter.drawText(botTagRect, Qt::AlignCenter,
+                                   labelFm.elidedText(botLabels[size_t(band)], Qt::ElideRight, textAvail));
             if (band > 0) {
                 widgetPainter.setPen(QColor(255, 255, 255, 45));
                 widgetPainter.drawLine(x0, canvasInt.top(), x0, canvasInt.bottom());
@@ -1156,50 +1583,45 @@ void AdaptiveCursorPreview::paintEvent(QPaintEvent *event)
     }
     widgetPainter.restore();
 
-    QColor borderColor = palette().mid().color();
-    borderColor.setAlphaF(0.65f);
-    widgetPainter.setPen(QPen(borderColor, 1.0));
-    widgetPainter.setBrush(Qt::NoBrush);
-    widgetPainter.drawRoundedRect(QRectF(canvasInt).adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+    if (m_showInspectorBar) {
+        QColor borderColor = palette().mid().color();
+        borderColor.setAlphaF(0.65f);
+        widgetPainter.setPen(QPen(borderColor, 1.0));
+        widgetPainter.setBrush(Qt::NoBrush);
+        widgetPainter.drawRect(QRectF(canvasInt).adjusted(0.5, 0.5, -0.5, -0.5));
 
-    // Draw live under-cursor color & contrast readout directly below the canvas.
-    const int inspectorY = canvasInt.bottom() + 6;
-    const QRectF inspectorPill(canvasInt.left(), inspectorY, canvasInt.width(), 24.0);
-    QColor pillBorder = palette().mid().color();
-    pillBorder.setAlphaF(0.4f);
-    widgetPainter.setPen(QPen(pillBorder, 1.0));
-    widgetPainter.setBrush(palette().alternateBase());
-    widgetPainter.drawRoundedRect(inspectorPill.adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
-
-    int textLeft = canvasInt.left() + 8;
-    if (m_renderMode != 0) {
-        const std::array<QColor, 3> swatches = {
-            m_inspectedBg,
-            m_inspectedInterior,
-            m_inspectedHasPerimeter ? m_inspectedPerimeter : palette().window().color(),
-        };
-        for (size_t idx = 0; idx < swatches.size(); ++idx) {
-            if (idx == 2 && !m_inspectedHasPerimeter) {
-                continue;
+        // Draw flat, borderless live color & contrast readout below the canvas (KCM view).
+        const int inspectorY = canvasInt.bottom() + 3;
+        int textLeft = canvasInt.left() + 4;
+        if (m_renderMode != 0) {
+            const std::array<QColor, 3> swatches = {
+                m_inspectedBg,
+                m_inspectedInterior,
+                m_inspectedHasPerimeter ? m_inspectedPerimeter : palette().window().color(),
+            };
+            for (size_t idx = 0; idx < swatches.size(); ++idx) {
+                if (idx == 2 && !m_inspectedHasPerimeter) {
+                    continue;
+                }
+                const QRectF swatchRect(textLeft, inspectorY + 4.0, 11.0, 11.0);
+                widgetPainter.setPen(QPen(palette().mid().color(), 1.0));
+                widgetPainter.setBrush(swatches[idx]);
+                widgetPainter.drawRect(swatchRect);
+                textLeft += 15;
             }
-            const QRectF swatchRect(textLeft, inspectorY + 6.0, 12.0, 12.0);
-            widgetPainter.setPen(QPen(palette().mid().color(), 1.0));
-            widgetPainter.setBrush(swatches[idx]);
-            widgetPainter.drawRoundedRect(swatchRect, 2.0, 2.0);
-            textLeft += 16;
+            textLeft += 4;
         }
-        textLeft += 4;
-    }
 
-    QFont infoFont = widgetPainter.font();
-    infoFont.setPointSizeF(std::max(8.0, infoFont.pointSizeF() - 1.2));
-    widgetPainter.setFont(infoFont);
-    widgetPainter.setPen(palette().windowText().color());
-    const int availInfoWidth = std::max(40, canvasInt.right() - textLeft - 6);
-    const QString shownInfo = QFontMetrics(infoFont).elidedText(
-        m_inspectorSummary, Qt::ElideRight, availInfoWidth);
-    widgetPainter.drawText(
-        QRect(textLeft, inspectorY, availInfoWidth, 24),
-        Qt::AlignLeft | Qt::AlignVCenter,
-        shownInfo);
+        QFont infoFont = widgetPainter.font();
+        infoFont.setPointSizeF(std::max(8.0, infoFont.pointSizeF() - 1.2));
+        widgetPainter.setFont(infoFont);
+        widgetPainter.setPen(palette().windowText().color());
+        const int availInfoWidth = std::max(40, canvasInt.right() - textLeft - 2);
+        const QString shownInfo = QFontMetrics(infoFont).elidedText(
+            m_inspectorSummary, Qt::ElideRight, availInfoWidth);
+        widgetPainter.drawText(
+            QRect(textLeft, inspectorY, availInfoWidth, 20),
+            Qt::AlignLeft | Qt::AlignVCenter,
+            shownInfo);
+    }
 }

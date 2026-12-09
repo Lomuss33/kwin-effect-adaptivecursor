@@ -64,14 +64,24 @@ void PixelLoupeWidget::setTelemetry(const AdaptiveCursorPreview::Telemetry &tele
     update();
 }
 
+void PixelLoupeWidget::setCompactMode(bool compact)
+{
+    if (m_compactMode == compact) {
+        return;
+    }
+    m_compactMode = compact;
+    updateGeometry();
+    update();
+}
+
 QSize PixelLoupeWidget::minimumSizeHint() const
 {
-    return QSize(134, 134);
+    return m_compactMode ? QSize(98, 98) : QSize(116, 116);
 }
 
 QSize PixelLoupeWidget::sizeHint() const
 {
-    return QSize(144, 144);
+    return m_compactMode ? QSize(104, 104) : QSize(128, 128);
 }
 
 void PixelLoupeWidget::paintEvent(QPaintEvent *event)
@@ -88,11 +98,7 @@ void PixelLoupeWidget::paintEvent(QPaintEvent *event)
     const QColor gridLineColor = dark ? QColor(255, 255, 255, 26) : QColor(15, 23, 42, 24);
     const QColor reticleColor = dark ? QColor("#38bdf8") : QColor("#0284c7");
 
-    const QRectF frameRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    QPainterPath clipPath;
-    clipPath.addRoundedRect(frameRect, 8.0, 8.0);
-    painter.setClipPath(clipPath);
-
+    // Flush tile inside the telemetry dock: no frame, sharp 90° corners.
     painter.fillRect(rect(), canvasBg);
 
     if (!m_telemetry.tipPatch.isNull()) {
@@ -131,27 +137,20 @@ void PixelLoupeWidget::paintEvent(QPaintEvent *event)
     badgeFont.setBold(true);
     painter.setFont(badgeFont);
 
-    const QRectF tagRect(6.0, 6.0, 56.0, 17.0);
+    const QRectF tagRect(5.0, 5.0, 52.0, 16.0);
     painter.setPen(Qt::NoPen);
     painter.setBrush(badgeBg);
-    painter.drawRoundedRect(tagRect, 4.0, 4.0);
+    painter.drawRect(tagRect);
     painter.setPen(tipTagColor);
     painter.drawText(tagRect, Qt::AlignCenter, QStringLiteral("TIP 6×"));
 
-    const QRectF lumRect(width() - 68.0, height() - 22.0, 62.0, 16.0);
+    const QRectF lumRect(width() - 63.0, height() - 20.0, 58.0, 15.0);
     painter.setPen(Qt::NoPen);
     painter.setBrush(badgeBg);
-    painter.drawRoundedRect(lumRect, 4.0, 4.0);
+    painter.drawRect(lumRect);
     painter.setPen(lumTagColor);
     painter.drawText(lumRect, Qt::AlignCenter,
                      QStringLiteral("Y=%1").arg(m_telemetry.bgLuminance, 0, 'f', 2));
-
-    painter.setClipping(false);
-    QColor borderColor = palette().color(QPalette::Mid);
-    borderColor.setAlphaF(0.65f);
-    painter.setPen(QPen(borderColor, 1.0));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRoundedRect(frameRect, 8.0, 8.0);
 }
 
 ContrastScopeWidget::ContrastScopeWidget(QWidget *parent)
@@ -173,14 +172,24 @@ void ContrastScopeWidget::setTelemetry(const AdaptiveCursorPreview::Telemetry &t
     update();
 }
 
+void ContrastScopeWidget::setCompactMode(bool compact)
+{
+    if (m_compactMode == compact) {
+        return;
+    }
+    m_compactMode = compact;
+    updateGeometry();
+    update();
+}
+
 QSize ContrastScopeWidget::minimumSizeHint() const
 {
-    return QSize(210, 134);
+    return m_compactMode ? QSize(170, 98) : QSize(190, 116);
 }
 
 QSize ContrastScopeWidget::sizeHint() const
 {
-    return QSize(260, 144);
+    return m_compactMode ? QSize(260, 104) : QSize(300, 128);
 }
 
 void ContrastScopeWidget::paintEvent(QPaintEvent *event)
@@ -198,11 +207,6 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
     const QColor amberCurve = dark ? QColor("#fbbf24") : QColor("#d97706");
     const QColor trackerColor = dark ? QColor(255, 255, 255, 95) : QColor(15, 23, 42, 90);
     const QColor dotStroke = dark ? QColor("#0f172a") : QColor("#ffffff");
-
-    const QRectF frameRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-    QPainterPath clipPath;
-    clipPath.addRoundedRect(frameRect, 8.0, 8.0);
-    painter.setClipPath(clipPath);
 
     painter.fillRect(rect(), plotBg);
 
@@ -223,7 +227,7 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
         const QRectF chipRect(x, 8.5, chipW, chipW);
         painter.setPen(QPen(dark ? QColor(255, 255, 255, 70) : QColor(15, 23, 42, 70), 1.0));
         painter.setBrush(chip);
-        painter.drawRoundedRect(chipRect, 2.0, 2.0);
+        painter.drawRect(chipRect);
         const qreal tw = fm.horizontalAdvance(text);
         painter.setPen(textColor);
         painter.drawText(QRectF(x + chipW + 4.0, 2.0, tw + 2.0, 22.0), Qt::AlignLeft | Qt::AlignVCenter, text);
@@ -241,9 +245,45 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
                     wcagBadgeText(m_telemetry.fillContrast, m_telemetry.hasPerimeter, m_telemetry.passthrough),
                     fillColor);
     if (m_telemetry.hasPerimeter && mx + 48.0 < width()) {
-        drawMetric(mx, m_telemetry.perimeterColor,
-                   QStringLiteral("E ") + QStringLiteral("%1:1").arg(m_telemetry.edgeContrast, 0, 'f', 1),
-                   amberCurve);
+        mx = drawMetric(mx, m_telemetry.perimeterColor,
+                        QStringLiteral("E ") + QStringLiteral("%1:1").arg(m_telemetry.edgeContrast, 0, 'f', 1),
+                        amberCurve);
+    }
+
+    QFont labelFont = monoFont;
+    labelFont.setPointSizeF(7.0);
+
+    // Compact right-aligned curve legend when horizontal room is available
+    {
+        const QString fillLabel = tr("Fill");
+        const QString edgeLabel = tr("Edge");
+        const QFontMetricsF legendFm(labelFont);
+        const qreal lineLen = 11.0;
+        const qreal fillBlockW = lineLen + 4.0 + legendFm.horizontalAdvance(fillLabel);
+        const qreal edgeBlockW = m_telemetry.hasPerimeter
+            ? (10.0 + lineLen + 4.0 + legendFm.horizontalAdvance(edgeLabel))
+            : 0.0;
+        const qreal totalLegendW = fillBlockW + edgeBlockW;
+        if (width() - mx >= std::max<qreal>(104.0, totalLegendW + 14.0)) {
+            qreal lx = width() - 8.0 - totalLegendW;
+            painter.setFont(labelFont);
+            painter.setPen(QPen(cyanCurve, 1.8));
+            painter.drawLine(QPointF(lx, 13.0), QPointF(lx + lineLen, 13.0));
+            lx += lineLen + 4.0;
+            painter.setPen(mutedText);
+            const qreal fillTw = legendFm.horizontalAdvance(fillLabel);
+            painter.drawText(QRectF(lx, 2.0, fillTw + 2.0, 22.0), Qt::AlignLeft | Qt::AlignVCenter, fillLabel);
+            lx += fillTw + 10.0;
+            if (m_telemetry.hasPerimeter) {
+                painter.setPen(QPen(amberCurve, 1.6, Qt::DashLine));
+                painter.drawLine(QPointF(lx, 13.0), QPointF(lx + lineLen, 13.0));
+                lx += lineLen + 4.0;
+                painter.setPen(mutedText);
+                const qreal edgeTw = legendFm.horizontalAdvance(edgeLabel);
+                painter.drawText(QRectF(lx, 2.0, edgeTw + 2.0, 22.0), Qt::AlignLeft | Qt::AlignVCenter, edgeLabel);
+            }
+            painter.setFont(monoFont);
+        }
     }
 
     // Graph area
@@ -266,8 +306,6 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
         {7.0, "7.0", QColor(16, 185, 129, dark ? 80 : 100)},
         {21.0, "21", QColor(148, 163, 184, dark ? 65 : 95)},
     }};
-    QFont labelFont = monoFont;
-    labelFont.setPointSizeF(7.0);
     painter.setFont(labelFont);
     for (const auto &ref : refs) {
         const qreal y = plotRect.bottom() - ratioToYNorm(ref.ratio) * plotRect.height();
@@ -333,14 +371,15 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
     painter.drawLine(QPointF(cx, plotRect.top()), QPointF(cx, plotRect.bottom()));
 
     const qreal cyFill = plotRect.bottom() - ratioToYNorm(m_telemetry.fillContrast) * plotRect.height();
-    painter.setPen(QPen(dotStroke, 1.5));
+    // Square markers keep the scope consistent with the sharp-cornered UI.
+    painter.setPen(QPen(dotStroke, 1.5, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
     painter.setBrush(cyanCurve);
-    painter.drawEllipse(QPointF(cx, cyFill), 4.0, 4.0);
+    painter.drawRect(QRectF(cx - 4.0, cyFill - 4.0, 8.0, 8.0));
 
     if (m_telemetry.hasPerimeter) {
         const qreal cyEdge = plotRect.bottom() - ratioToYNorm(m_telemetry.edgeContrast) * plotRect.height();
         painter.setBrush(amberCurve);
-        painter.drawEllipse(QPointF(cx, cyEdge), 3.5, 3.5);
+        painter.drawRect(QRectF(cx - 3.5, cyEdge - 3.5, 7.0, 7.0));
     }
 
     // Bottom gray gradient bar showing background ramp alignment
@@ -351,14 +390,7 @@ void ContrastScopeWidget::paintEvent(QPaintEvent *event)
     rampGrad.setColorAt(1.0, Qt::white);
     painter.setPen(Qt::NoPen);
     painter.setBrush(rampGrad);
-    painter.drawRoundedRect(rampRect, 2.0, 2.0);
-
-    painter.setClipping(false);
-    QColor borderColor = palette().color(QPalette::Mid);
-    borderColor.setAlphaF(0.65f);
-    painter.setPen(QPen(borderColor, 1.0));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRoundedRect(frameRect, 8.0, 8.0);
+    painter.drawRect(rampRect);
 }
 
 } // namespace AdaptiveCursorApp

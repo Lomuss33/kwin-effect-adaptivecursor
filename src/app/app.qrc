@@ -1,0 +1,12 @@
+<!-- SPDX-FileCopyrightText: 2026 Lovro Music -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<RCC>
+    <qresource prefix="/adaptivecursor/ui">
+        <file alias="chevron-down-light.svg">icons/chevron-down-light.svg</file>
+        <file alias="chevron-down-dark.svg">icons/chevron-down-dark.svg</file>
+        <file alias="chevron-down-muted.svg">icons/chevron-down-muted.svg</file>
+        <file alias="chevron-up-light.svg">icons/chevron-up-light.svg</file>
+        <file alias="chevron-up-dark.svg">icons/chevron-up-dark.svg</file>
+        <file alias="chevron-up-muted.svg">icons/chevron-up-muted.svg</file>
+    </qresource>
+</RCC>

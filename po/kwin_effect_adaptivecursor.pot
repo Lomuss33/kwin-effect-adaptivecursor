@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: kwin-effect-adaptivecursor\n"
 "Report-Msgid-Bugs-To: https://github.com/Lomuss33/kwin-effect-adaptivecursor/"
 "issues\n"
-"POT-Creation-Date: 2026-12-08 23:21+0100\n"
+"POT-Creation-Date: 2026-12-09 18:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,8 +19,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:2 rc.cpp:6 src/app/main.cpp:35 src/app/settings_window.cpp:204
-#: src/app/settings_window.cpp:364
+#: rc.cpp:2 rc.cpp:6 src/app/main.cpp:35 src/app/settings_window.cpp:445
+#: src/app/settings_window.cpp:1037
 msgid "Adaptive Cursor"
 msgstr ""
 
@@ -53,7 +53,7 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:14 src/app/settings_window.cpp:380
+#: rc.cpp:14 src/app/settings_window.cpp:1055
 msgid "Enable Effect"
 msgstr ""
 
@@ -129,47 +129,47 @@ msgid "Cursor appearance"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:38
+#: rc.cpp:38 src/app/settings_window.cpp:1356
 msgid "Preset:"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:40 src/app/settings_window.cpp:555
+#: rc.cpp:40 src/app/settings_window.cpp:1341
 msgid "Windows Inverted"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:42 src/app/settings_window.cpp:556
+#: rc.cpp:42 src/app/settings_window.cpp:1342
 msgid "Maximum Contrast"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:44 src/app/settings_window.cpp:557
+#: rc.cpp:44 src/app/settings_window.cpp:1343
 msgid "Adaptive — Recommended"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:46 src/app/settings_window.cpp:558
+#: rc.cpp:46 src/app/settings_window.cpp:1344 src/app/settings_window.cpp:2893
 msgid "Minimal"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:48 src/app/settings_window.cpp:559
+#: rc.cpp:48 src/app/settings_window.cpp:1345
 msgid "Custom"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:50 src/app/settings_window.cpp:560
+#: rc.cpp:50 src/app/settings_window.cpp:1346
 msgid "Ultimate Adaptive"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:52 src/app/settings_window.cpp:561
+#: rc.cpp:52 src/app/settings_window.cpp:1347
 msgid "Smart Contrast (preferred)"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:54 src/app/settings_window.cpp:726
+#: rc.cpp:54 src/app/settings_window.cpp:1450
 msgid "Cursor shape:"
 msgstr ""
 
@@ -191,7 +191,7 @@ msgid "Minimal geometric arrow when safe"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:62 src/app/settings_window.cpp:747
+#: rc.cpp:62 src/app/settings_window.cpp:1471
 msgid "Interior rendering:"
 msgstr ""
 
@@ -203,32 +203,32 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:66 src/app/settings_window.cpp:734
+#: rc.cpp:66 src/app/settings_window.cpp:1458
 msgid "Native cursor"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:68 src/app/settings_window.cpp:735
+#: rc.cpp:68 src/app/settings_window.cpp:1459
 msgid "Exact Windows-style RGB inversion"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:70 src/app/settings_window.cpp:736
+#: rc.cpp:70 src/app/settings_window.cpp:1460
 msgid "Pure black/white contrast"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:72 src/app/settings_window.cpp:737
+#: rc.cpp:72 src/app/settings_window.cpp:1461
 msgid "Inversion with minimum contrast correction"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:74 src/app/settings_window.cpp:738
+#: rc.cpp:74 src/app/settings_window.cpp:1462
 msgid "Hybrid inversion with binary fallback"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:76 src/app/settings_window.cpp:768
+#: rc.cpp:76 src/app/settings_window.cpp:1495
 msgid "Perimeter style:"
 msgstr ""
 
@@ -238,47 +238,47 @@ msgid "Selects the outline coloring rule around the cursor perimeter."
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:80 src/app/settings_window.cpp:752
+#: rc.cpp:80 src/app/settings_window.cpp:1479
 msgid "Adaptive black/white"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:82 src/app/settings_window.cpp:753
+#: rc.cpp:82 src/app/settings_window.cpp:1480
 msgid "Black"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:84 src/app/settings_window.cpp:754
+#: rc.cpp:84 src/app/settings_window.cpp:1481
 msgid "White"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:86 src/app/settings_window.cpp:755
+#: rc.cpp:86 src/app/settings_window.cpp:1482
 msgid "Dual white/black"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:88 src/app/settings_window.cpp:756
+#: rc.cpp:88 src/app/settings_window.cpp:1483
 msgid "None"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:90 src/app/settings_window.cpp:757
+#: rc.cpp:90 src/app/settings_window.cpp:1484
 msgid "Opposite interior polarity"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:92 src/app/settings_window.cpp:758
+#: rc.cpp:92 src/app/settings_window.cpp:1485
 msgid "Exact RGB complement of interior"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:94 src/app/settings_window.cpp:759
+#: rc.cpp:94 src/app/settings_window.cpp:1486
 msgid "Local Adaptive B/W (split perimeter)"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:96 src/app/settings_window.cpp:806
+#: rc.cpp:96 src/app/settings_window.cpp:1574
 msgid "Perimeter thickness:"
 msgstr ""
 
@@ -339,17 +339,17 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:118 src/app/settings_window.cpp:853
+#: rc.cpp:118 src/app/settings_window.cpp:1697 src/app/settings_window.cpp:2508
 msgid "Per Pixel"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:120 src/app/settings_window.cpp:854
+#: rc.cpp:120 src/app/settings_window.cpp:1698 src/app/settings_window.cpp:2898
 msgid "Regional"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:122 src/app/settings_window.cpp:855
+#: rc.cpp:122 src/app/settings_window.cpp:1699 src/app/settings_window.cpp:2499
 msgid "Whole Cursor"
 msgstr ""
 
@@ -359,7 +359,7 @@ msgid "Intelligent Automatic"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:126 src/app/settings_window.cpp:900
+#: rc.cpp:126 src/app/settings_window.cpp:1717
 msgid "Regional radius:"
 msgstr ""
 
@@ -370,7 +370,7 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:132 src/app/settings_window.cpp:915
+#: rc.cpp:132 src/app/settings_window.cpp:1721
 msgid "Decision hysteresis:"
 msgstr ""
 
@@ -382,7 +382,7 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:136 src/app/settings_window.cpp:959
+#: rc.cpp:136 src/app/settings_window.cpp:1738
 msgid "Minimum contrast:"
 msgstr ""
 
@@ -392,12 +392,12 @@ msgid "Target contrast ratio used by Minimum Contrast and Hybrid modes."
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:140 src/app/settings_window.cpp:940
+#: rc.cpp:140 src/app/settings_window.cpp:1740
 msgid " : 1"
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:142 src/app/settings_window.cpp:988
+#: rc.cpp:142 src/app/settings_window.cpp:1742
 msgid "Inversion strength:"
 msgstr ""
 
@@ -407,7 +407,7 @@ msgid "Blend factor from original background color to exact RGB complement."
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:146 src/app/settings_window.cpp:1033
+#: rc.cpp:146 src/app/settings_window.cpp:1763
 msgid "Adaptive threshold:"
 msgstr ""
 
@@ -419,7 +419,7 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:150 src/app/settings_window.cpp:1048
+#: rc.cpp:150 src/app/settings_window.cpp:1767
 msgid "Adaptive softness:"
 msgstr ""
 
@@ -430,7 +430,7 @@ msgid ""
 msgstr ""
 
 #. i18n: file: src/kcm/adaptivecursor_config.ui
-#: rc.cpp:154 src/app/settings_window.cpp:1003
+#: rc.cpp:154 src/app/settings_window.cpp:1746
 msgid "Transition softness:"
 msgstr ""
 
@@ -472,444 +472,634 @@ msgstr ""
 msgid "Author"
 msgstr ""
 
-#: src/app/settings_window.cpp:266
+#: src/app/settings_window.cpp:501
 msgid "Theme: Studio"
 msgstr ""
 
-#: src/app/settings_window.cpp:270
+#: src/app/settings_window.cpp:505
 msgid "Theme: Light"
 msgstr ""
 
-#: src/app/settings_window.cpp:275 src/app/settings_window.cpp:388
+#: src/app/settings_window.cpp:510 src/app/settings_window.cpp:1078
 msgid "Theme: Auto"
 msgstr ""
 
-#: src/app/settings_window.cpp:369
+#: src/app/settings_window.cpp:1043
 msgid "Live per-pixel contrast studio"
 msgstr ""
 
-#: src/app/settings_window.cpp:390
+#: src/app/settings_window.cpp:1079
 msgid ""
 "Cycle window theme between System Auto, Studio Dark, and Daylight (Ctrl+T)."
 msgstr ""
 
-#: src/app/settings_window.cpp:396 src/app/settings_window.cpp:403
+#: src/app/settings_window.cpp:1084 src/app/settings_window.cpp:1090
 msgid "Live: On"
 msgstr ""
 
-#: src/app/settings_window.cpp:400
+#: src/app/settings_window.cpp:1087
 msgid ""
 "Automatically save changes and reconfigure the active KWin effect as you "
 "edit."
 msgstr ""
 
-#: src/app/settings_window.cpp:403
+#: src/app/settings_window.cpp:1090
 msgid "Live: Off"
 msgstr ""
 
-#: src/app/settings_window.cpp:411
+#: src/app/settings_window.cpp:1097
 msgid "Revert"
 msgstr ""
 
-#: src/app/settings_window.cpp:413
+#: src/app/settings_window.cpp:1098
 msgid "Discard unapplied edits and reload saved settings (Ctrl+Z)."
 msgstr ""
 
-#: src/app/settings_window.cpp:417 src/app/settings_window.cpp:1931
+#: src/app/settings_window.cpp:1101 src/app/settings_window.cpp:2980
 msgid "✓ Synced"
 msgstr ""
 
-#: src/app/settings_window.cpp:421
+#: src/app/settings_window.cpp:1104
 msgid "Save configuration and reconfigure KWin immediately (Ctrl+S)."
 msgstr ""
 
-#: src/app/settings_window.cpp:443
+#: src/app/settings_window.cpp:1155
 msgid "Live Interactive Stage"
 msgstr ""
 
-#: src/app/settings_window.cpp:507
+#: src/app/settings_window.cpp:1231
 msgid "Presets && Style"
 msgstr ""
 
-#: src/app/settings_window.cpp:508
+#: src/app/settings_window.cpp:1231
+msgid "Presets"
+msgstr ""
+
+#: src/app/settings_window.cpp:1232
 msgid "Fine Tuning"
 msgstr ""
 
-#: src/app/settings_window.cpp:509
+#: src/app/settings_window.cpp:1232
+msgid "Tuning"
+msgstr ""
+
+#: src/app/settings_window.cpp:1233
 msgid "System && Pipeline"
 msgstr ""
 
-#: src/app/settings_window.cpp:548
+#: src/app/settings_window.cpp:1233
+msgid "System"
+msgstr ""
+
+#: src/app/settings_window.cpp:1265
 msgid "Quick Profiles"
 msgstr ""
 
-#: src/app/settings_window.cpp:553
-msgid "All named ABI presets plus automatic Custom state."
-msgstr ""
-
-#: src/app/settings_window.cpp:572
+#: src/app/settings_window.cpp:1267 src/kcm/adaptivecursor_preview.cpp:671
 msgid "Reset"
 msgstr ""
 
-#: src/app/settings_window.cpp:574
+#: src/app/settings_window.cpp:1269
 msgid ""
 "Reset all settings to the factory default preset (Adaptive — Recommended)."
 msgstr ""
 
-#: src/app/settings_window.cpp:585 src/app/settings_window.cpp:1915
+#: src/app/settings_window.cpp:1280 src/app/settings_window.cpp:2881
 msgid "Smart Contrast"
 msgstr ""
 
-#: src/app/settings_window.cpp:586
+#: src/app/settings_window.cpp:1281
 msgid "Minimal arrow · RGB invert · 1 px split edge"
 msgstr ""
 
-#: src/app/settings_window.cpp:587
+#: src/app/settings_window.cpp:1282
 msgid "Best"
 msgstr ""
 
-#: src/app/settings_window.cpp:593 src/app/settings_window.cpp:1913
+#: src/app/settings_window.cpp:1288 src/app/settings_window.cpp:2879
 msgid "Compact Bold"
 msgstr ""
 
-#: src/app/settings_window.cpp:594
+#: src/app/settings_window.cpp:1289
 msgid "Minimal arrow · RGB invert · 2 px split edge"
 msgstr ""
 
-#: src/app/settings_window.cpp:595
+#: src/app/settings_window.cpp:1290
 msgid "2 px"
 msgstr ""
 
-#: src/app/settings_window.cpp:601
+#: src/app/settings_window.cpp:1296
 msgid "Exact Inversion"
 msgstr ""
 
-#: src/app/settings_window.cpp:602
+#: src/app/settings_window.cpp:1297
 msgid "Native shape · Windows RGB complement"
 msgstr ""
 
-#: src/app/settings_window.cpp:603
+#: src/app/settings_window.cpp:1298
 msgid "RGB"
 msgstr ""
 
-#: src/app/settings_window.cpp:609
+#: src/app/settings_window.cpp:1304
 msgid "Native Pointer"
 msgstr ""
 
-#: src/app/settings_window.cpp:610
+#: src/app/settings_window.cpp:1305
 msgid "Standard Plasma cursor untouched"
 msgstr ""
 
-#: src/app/settings_window.cpp:611
+#: src/app/settings_window.cpp:1306
 msgid "Off"
 msgstr ""
 
-#: src/app/settings_window.cpp:642
-msgid "Saved:"
+#: src/app/settings_window.cpp:1339
+msgid "All named ABI presets plus automatic Custom state."
 msgstr ""
 
-#: src/app/settings_window.cpp:649
+#: src/app/settings_window.cpp:1369
 msgid "Saved custom profiles (max 12; also usable with --preset <name>)."
 msgstr ""
 
-#: src/app/settings_window.cpp:661
+#: src/app/settings_window.cpp:1381
 msgid "Save…"
 msgstr ""
 
-#: src/app/settings_window.cpp:663
+#: src/app/settings_window.cpp:1384
 msgid "Save current settings as a named custom profile."
 msgstr ""
 
-#: src/app/settings_window.cpp:666
+#: src/app/settings_window.cpp:1387
 msgid "Delete"
 msgstr ""
 
-#: src/app/settings_window.cpp:668
+#: src/app/settings_window.cpp:1390
 msgid "Delete the currently selected custom profile."
 msgstr ""
 
-#: src/app/settings_window.cpp:685
+#: src/app/settings_window.cpp:1397
+msgid "Saved:"
+msgstr ""
+
+#: src/app/settings_window.cpp:1402
 msgid "Appearance & Behavior"
 msgstr ""
 
-#: src/app/settings_window.cpp:701
+#: src/app/settings_window.cpp:1418
 msgid "Native semantic"
 msgstr ""
 
-#: src/app/settings_window.cpp:707
+#: src/app/settings_window.cpp:1424
 msgid "Minimal arrow"
 msgstr ""
 
-#: src/app/settings_window.cpp:728
+#: src/app/settings_window.cpp:1443
 msgid ""
 "Minimal only overrides a verified static arrow; I-beams, resize handles, "
 "hands, spinners, and Wayland surface cursors remain native."
 msgstr ""
 
-#: src/app/settings_window.cpp:785 src/app/settings_window.cpp:881
+#: src/app/settings_window.cpp:1518 src/app/settings_window.cpp:1719
 msgid " px"
 msgstr ""
 
-#: src/app/settings_window.cpp:833
-msgid "Spatial Decision Granularity"
+#: src/app/settings_window.cpp:1550 src/app/settings_window.cpp:2537
+msgid "%1 px"
 msgstr ""
 
-#: src/app/settings_window.cpp:856
-msgid "Auto"
+#: src/app/settings_window.cpp:1592
+msgid "KDE Cursor Theme & Size"
 msgstr ""
 
-#: src/app/settings_window.cpp:924
-msgid "Contrast & Inversion Solver"
+#: src/app/settings_window.cpp:1594
+msgid "Configure base cursor size and Plasma cursor theme"
 msgstr ""
 
-#: src/app/settings_window.cpp:1013
-msgid "Thresholds & Automatic Mode"
+#: src/app/settings_window.cpp:1600 src/app/settings_window.cpp:1848
+msgid "KDE Cursors…"
 msgstr ""
 
-#: src/app/settings_window.cpp:1063
-msgid "Auto complexity threshold:"
-msgstr ""
-
-#: src/app/settings_window.cpp:1090
-msgid "KWin Compositor & KDE Cursor Theme"
-msgstr ""
-
-#: src/app/settings_window.cpp:1110
-msgid "OpenGL support:"
-msgstr ""
-
-#: src/app/settings_window.cpp:1111
-msgid "Effect state:"
-msgstr ""
-
-#: src/app/settings_window.cpp:1112
-msgid "Config file:"
-msgstr ""
-
-#: src/app/settings_window.cpp:1117
-msgid "Enable Effect in KWin"
-msgstr ""
-
-#: src/app/settings_window.cpp:1122
-msgid "Reconfigure KWin"
-msgstr ""
-
-#: src/app/settings_window.cpp:1126
-msgid "Reload Config"
-msgstr ""
-
-#: src/app/settings_window.cpp:1141
-msgid "KDE Cursor Theme && Size…"
-msgstr ""
-
-#: src/app/settings_window.cpp:1143
+#: src/app/settings_window.cpp:1602 src/app/settings_window.cpp:1850
 msgid ""
 "Configure pointer theme (such as optional Bibata Original Ice) and base "
 "cursor size in KDE System Settings."
 msgstr ""
 
-#: src/app/settings_window.cpp:1146
-msgid "Native KDE pointer size & theme (e.g. 22 px, Bibata)"
+#: src/app/settings_window.cpp:1677
+msgid "Spatial Decision Granularity"
 msgstr ""
 
-#: src/app/settings_window.cpp:1159
+#: src/app/settings_window.cpp:1680
+msgid ""
+"Groups nearby background samples to prevent perimeter flicker while "
+"preserving split edges."
+msgstr ""
+
+#: src/app/settings_window.cpp:1700 src/app/settings_window.cpp:2904
+msgid "Auto"
+msgstr ""
+
+#: src/app/settings_window.cpp:1729
+msgid "Contrast & Inversion Solver"
+msgstr ""
+
+#: src/app/settings_window.cpp:1732
+msgid ""
+"Controls WCAG contrast targets and complement blend strength. Inactive "
+"controls dim automatically."
+msgstr ""
+
+#: src/app/settings_window.cpp:1754
+msgid "Thresholds & Automatic Mode"
+msgstr ""
+
+#: src/app/settings_window.cpp:1757
+msgid ""
+"Sets the linear-luminance B/W crossover (~0.18 balances contrast) and Auto "
+"switching sensitivity."
+msgstr ""
+
+#: src/app/settings_window.cpp:1771
+msgid "Auto complexity threshold:"
+msgstr ""
+
+#: src/app/settings_window.cpp:1797
+msgid "Compositor & Session"
+msgstr ""
+
+#: src/app/settings_window.cpp:1820
+msgid "OpenGL support:"
+msgstr ""
+
+#: src/app/settings_window.cpp:1821
+msgid "Effect state:"
+msgstr ""
+
+#: src/app/settings_window.cpp:1822
+msgid "Config file:"
+msgstr ""
+
+#: src/app/settings_window.cpp:1831
+msgid "Enable Effect in KWin"
+msgstr ""
+
+#: src/app/settings_window.cpp:1837
+msgid "Reconfigure KWin"
+msgstr ""
+
+#: src/app/settings_window.cpp:1841
+msgid "Reload Config"
+msgstr ""
+
+#: src/app/settings_window.cpp:1866
 msgid "Active GPU Shader Pipeline"
 msgstr ""
 
-#: src/app/settings_window.cpp:1171
+#: src/app/settings_window.cpp:1874
+msgid "1 · CAPTURE"
+msgstr ""
+
+#: src/app/settings_window.cpp:1875
+msgid "2 · ANALYZE"
+msgstr ""
+
+#: src/app/settings_window.cpp:1876
+msgid "3 · COLORIZE"
+msgstr ""
+
+#: src/app/settings_window.cpp:1877
+msgid "4 · COMPOSITE"
+msgstr ""
+
+#: src/app/settings_window.cpp:1930
 msgid "SDR/sRGB GPU compositing · Zero CPU readback · Fails closed cleanly."
 msgstr ""
 
-#: src/app/settings_window.cpp:1185
-msgid "Live kwinrc Snippet"
+#: src/app/settings_window.cpp:1935
+msgid "Config Snippet & CLI"
 msgstr ""
 
-#: src/app/settings_window.cpp:1187
+#: src/app/settings_window.cpp:1937
 msgid "Import…"
 msgstr ""
 
-#: src/app/settings_window.cpp:1189
+#: src/app/settings_window.cpp:1939
 msgid "Paste an [Effect-adaptivecursor] INI snippet to apply its settings."
 msgstr ""
 
-#: src/app/settings_window.cpp:1192 src/app/settings_window.cpp:1904
+#: src/app/settings_window.cpp:1941 src/app/settings_window.cpp:2870
 msgid "Copy Snippet"
 msgstr ""
 
-#: src/app/settings_window.cpp:1206
-msgid ""
-"CLI shortcut: bind \"adaptivecursor-settings --toggle\" to a KDE Global "
-"Shortcut to pause or resume instantly."
+#: src/app/settings_window.cpp:1960
+msgid "KDE Global Shortcut"
 msgstr ""
 
-#: src/app/settings_window.cpp:1417 src/app/settings_window.cpp:1929
+#: src/app/settings_window.cpp:1963 src/app/settings_window.cpp:1973
+msgid "Copy CLI"
+msgstr ""
+
+#: src/app/settings_window.cpp:1965
+msgid "Copy CLI toggle command to clipboard."
+msgstr ""
+
+#: src/app/settings_window.cpp:1970 src/app/settings_window.cpp:2868
+msgid "✓ Copied"
+msgstr ""
+
+#: src/app/settings_window.cpp:2279 src/app/settings_window.cpp:2978
 msgid "Syncing…"
 msgstr ""
 
-#: src/app/settings_window.cpp:1573
+#: src/app/settings_window.cpp:2469
 msgid "[0. Hardware/Cursor Plane Passthrough]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1574
+#: src/app/settings_window.cpp:2470
 msgid "[0 GPU shader passes active]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1576
+#: src/app/settings_window.cpp:2472 src/app/settings_window.cpp:2473
+#: src/app/settings_window.cpp:2474
+msgid "Bypassed"
+msgstr ""
+
+#: src/app/settings_window.cpp:2475
+msgid "HW Cursor"
+msgstr ""
+
+#: src/app/settings_window.cpp:2478
+msgid "Local background capture FBO is bypassed in Native pass-through."
+msgstr ""
+
+#: src/app/settings_window.cpp:2479
+msgid "Background luminance & statistics reduction is bypassed."
+msgstr ""
+
+#: src/app/settings_window.cpp:2480
+msgid "Cursor recoloring & perimeter synthesis are bypassed."
+msgstr ""
+
+#: src/app/settings_window.cpp:2481
+msgid "Desktop pointer renders directly via the hardware/cursor plane."
+msgstr ""
+
+#: src/app/settings_window.cpp:2485
+msgid "0 GPU passes · HW Plane"
+msgstr ""
+
+#: src/app/settings_window.cpp:2488
 msgid "[1. Local BG Capture FBO]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1579
+#: src/app/settings_window.cpp:2489
+msgid "Local BG FBO"
+msgstr ""
+
+#: src/app/settings_window.cpp:2492
 msgid "[2. Regional Stats (r=%1 px, H=%2)]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1584
+#: src/app/settings_window.cpp:2495
+msgid "Regional %1 px"
+msgstr ""
+
+#: src/app/settings_window.cpp:2498
 msgid "[2. Whole-Cursor Reduction]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1587
+#: src/app/settings_window.cpp:2502
 msgid "[2. Intelligent Auto (range ≥ %1)]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1591
+#: src/app/settings_window.cpp:2504
+msgid "Auto ≥%1"
+msgstr ""
+
+#: src/app/settings_window.cpp:2507
 msgid "[2. Per-Pixel Sampling]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1595
+#: src/app/settings_window.cpp:2512
 msgid "Minimal Arrow"
 msgstr ""
 
-#: src/app/settings_window.cpp:1596
+#: src/app/settings_window.cpp:2513
 msgid "Native Shape"
 msgstr ""
 
-#: src/app/settings_window.cpp:1598
+#: src/app/settings_window.cpp:2515
 msgid "No Edge"
 msgstr ""
 
-#: src/app/settings_window.cpp:1599
+#: src/app/settings_window.cpp:2516
 msgid "%1 (%2 px)"
 msgstr ""
 
-#: src/app/settings_window.cpp:1600
+#: src/app/settings_window.cpp:2517
 msgid "[3. %1 + %2]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1601
+#: src/app/settings_window.cpp:2518
 msgid "[4. Premult Composite (%1)]"
 msgstr ""
 
-#: src/app/settings_window.cpp:1617
+#: src/app/settings_window.cpp:2523 src/kcm/adaptivecursor_preview.cpp:658
+msgid "Invert"
+msgstr ""
+
+#: src/app/settings_window.cpp:2526
+msgid "B/W"
+msgstr ""
+
+#: src/app/settings_window.cpp:2529
+msgid "Contrast"
+msgstr ""
+
+#: src/app/settings_window.cpp:2532
+msgid "Hybrid"
+msgstr ""
+
+#: src/app/settings_window.cpp:2536 src/app/settings_window.cpp:2911
+msgid "No edge"
+msgstr ""
+
+#: src/app/settings_window.cpp:2542
+msgid "4 GPU passes · SDR/sRGB"
+msgstr ""
+
+#: src/app/settings_window.cpp:2575
 msgid "Saved profiles…"
 msgstr ""
 
-#: src/app/settings_window.cpp:1686
+#: src/app/settings_window.cpp:2644
 msgid "Save Custom Profile"
 msgstr ""
 
-#: src/app/settings_window.cpp:1687
+#: src/app/settings_window.cpp:2645
 msgid "Profile name (usable with --preset <name>):"
 msgstr ""
 
-#: src/app/settings_window.cpp:1699 src/app/settings_window.cpp:1722
+#: src/app/settings_window.cpp:2657 src/app/settings_window.cpp:2681
 msgid "Cannot Save Profile"
 msgstr ""
 
-#: src/app/settings_window.cpp:1708
+#: src/app/settings_window.cpp:2667
 msgid "Overwrite Profile?"
 msgstr ""
 
-#: src/app/settings_window.cpp:1709
+#: src/app/settings_window.cpp:2668
 msgid "A profile named '%1' already exists. Overwrite it?"
 msgstr ""
 
-#: src/app/settings_window.cpp:1759
+#: src/app/settings_window.cpp:2719
 msgid "Cannot Delete Profile"
 msgstr ""
 
-#: src/app/settings_window.cpp:1760
+#: src/app/settings_window.cpp:2720
 msgid "Could not delete profile '%1' from adaptivecursorrc."
 msgstr ""
 
-#: src/app/settings_window.cpp:1783
+#: src/app/settings_window.cpp:2743
 msgid "Import kwinrc Snippet"
 msgstr ""
 
-#: src/app/settings_window.cpp:1791
+#: src/app/settings_window.cpp:2751
 msgid ""
 "Paste an [Effect-adaptivecursor] INI snippet exported from Studio or kwinrc:"
 msgstr ""
 
-#: src/app/settings_window.cpp:1810 src/app/settings_window.cpp:1929
+#: src/app/settings_window.cpp:2771 src/app/settings_window.cpp:2978
 msgid "Apply"
 msgstr ""
 
-#: src/app/settings_window.cpp:1902
-msgid "✓ Copied"
-msgstr ""
-
-#: src/app/settings_window.cpp:1911
+#: src/app/settings_window.cpp:2877
 msgid "Native"
 msgstr ""
 
-#: src/app/settings_window.cpp:1931
+#: src/app/settings_window.cpp:2890
+msgid "Native pass-through"
+msgstr ""
+
+#: src/app/settings_window.cpp:2894
+msgid "Native shape"
+msgstr ""
+
+#: src/app/settings_window.cpp:2901 src/app/settings_window.cpp:2935
+msgid "Whole-cursor"
+msgstr ""
+
+#: src/app/settings_window.cpp:2907 src/app/settings_window.cpp:2942
+msgid "Per-pixel"
+msgstr ""
+
+#: src/app/settings_window.cpp:2912
+msgid "%1 px edge"
+msgstr ""
+
+#: src/app/settings_window.cpp:2927 src/app/settings_window.cpp:2949
+#: src/app/settings_window.cpp:2962
+msgid "Native passthrough"
+msgstr ""
+
+#: src/app/settings_window.cpp:2932
+msgid "Regional · r=%1 px"
+msgstr ""
+
+#: src/app/settings_window.cpp:2939
+msgid "Auto · ≥%1"
+msgstr ""
+
+#: src/app/settings_window.cpp:2951
+msgid "Binary B/W"
+msgstr ""
+
+#: src/app/settings_window.cpp:2954
+msgid "Min contrast %1:1"
+msgstr ""
+
+#: src/app/settings_window.cpp:2957
+msgid "Inversion %1%"
+msgstr ""
+
+#: src/app/settings_window.cpp:2964
+msgid "Inactive in current mode"
+msgstr ""
+
+#: src/app/settings_window.cpp:2967
+msgid "Crossover Y=%1"
+msgstr ""
+
+#: src/app/settings_window.cpp:2980
 msgid "Saved"
 msgstr ""
 
-#: src/app/settings_window.cpp:1981
+#: src/app/settings_window.cpp:3031
 msgid ""
 "Enabled in kwinrc, but KWin could not load the plugin dynamically (a logout/"
 "login may be required after installation)."
 msgstr ""
 
-#: src/app/settings_window.cpp:2021
+#: src/app/settings_window.cpp:3071 src/app/settings_window.cpp:3073
 msgid "Preview Mode"
 msgstr ""
 
-#: src/app/settings_window.cpp:2023
+#: src/app/settings_window.cpp:3076
 msgid "KWin D-Bus service unavailable in this session"
 msgstr ""
 
-#: src/app/settings_window.cpp:2024
+#: src/app/settings_window.cpp:3077
 msgid "Unavailable"
 msgstr ""
 
-#: src/app/settings_window.cpp:2028
+#: src/app/settings_window.cpp:3081
 msgid "Requires OpenGL"
 msgstr ""
 
-#: src/app/settings_window.cpp:2030
+#: src/app/settings_window.cpp:3083
+msgid "OpenGL Off"
+msgstr ""
+
+#: src/app/settings_window.cpp:3086
 msgid "Unsupported (enable OpenGL compositing in KWin)"
 msgstr ""
 
-#: src/app/settings_window.cpp:2031
+#: src/app/settings_window.cpp:3087
 msgid "Loaded (inactive)"
 msgstr ""
 
-#: src/app/settings_window.cpp:2031
+#: src/app/settings_window.cpp:3087
 msgid "Not loaded"
 msgstr ""
 
-#: src/app/settings_window.cpp:2035
+#: src/app/settings_window.cpp:3091
 msgid "● Active in KWin"
 msgstr ""
 
-#: src/app/settings_window.cpp:2037 src/app/settings_window.cpp:2044
+#: src/app/settings_window.cpp:3093
+msgid "Loaded & Active"
+msgstr ""
+
+#: src/app/settings_window.cpp:3096 src/app/settings_window.cpp:3106
 msgid "Supported (OpenGL / Wayland)"
 msgstr ""
 
-#: src/app/settings_window.cpp:2038
+#: src/app/settings_window.cpp:3097
 msgid "Loaded & active"
 msgstr ""
 
-#: src/app/settings_window.cpp:2042
+#: src/app/settings_window.cpp:3101
 msgid "● Disabled in KWin"
 msgstr ""
 
-#: src/app/settings_window.cpp:2045
+#: src/app/settings_window.cpp:3103
+msgid "Disabled in KWin"
+msgstr ""
+
+#: src/app/settings_window.cpp:3107
 msgid "Disabled — click Enable Effect to activate"
 msgstr ""
 
-#: src/app/settings_window.cpp:2068
+#: src/app/settings_window.cpp:3130
 msgid ""
 "Could not launch KDE Cursor Theme settings automatically. Open System "
 "Settings → Colors & Themes → Cursors."
@@ -919,163 +1109,232 @@ msgstr ""
 msgid "Magnified 6x pixel-grid view around the exact cursor hotspot apex."
 msgstr ""
 
-#: src/app/telemetry_widgets.cpp:161
+#: src/app/telemetry_widgets.cpp:160
 msgid ""
 "Live shader contrast curve across background luminance [0..1] (log ratio "
 "scale). Cyan = cursor interior, amber = perimeter edge."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:442
+#: src/app/telemetry_widgets.cpp:258
+msgid "Fill"
+msgstr ""
+
+#: src/app/telemetry_widgets.cpp:259
+msgid "Edge"
+msgstr ""
+
+#: src/kcm/adaptivecursor_config.cpp:456
 msgid ""
 "Active profile: Native cursor pass-through — click Apply to restore the "
 "standard desktop pointer."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:445
+#: src/kcm/adaptivecursor_config.cpp:459
 msgid ""
 "Active profile: Compact Recommended (Custom) — Minimal arrow, exact RGB "
 "inversion, 2.00 px split B/W edge."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:448
+#: src/kcm/adaptivecursor_config.cpp:462
 msgid ""
 "Active profile: Smart Contrast — Minimal arrow, exact RGB inversion, 1.00 px "
 "split B/W edge."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:451
+#: src/kcm/adaptivecursor_config.cpp:465
 msgid ""
 "Active profile: Exact Inversion — Windows-style RGB complement with no "
 "perimeter."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:454
+#: src/kcm/adaptivecursor_config.cpp:468
 msgid "Active profile: %1 • %2 px perimeter."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:487
+#: src/kcm/adaptivecursor_config.cpp:501
 msgid ""
 "Could not launch KDE Cursor Theme settings automatically. Open System "
 "Settings → Colors & Themes → Cursors, or run plasma-apply-cursortheme."
 msgstr ""
 
-#: src/kcm/adaptivecursor_config.cpp:510
+#: src/kcm/adaptivecursor_config.cpp:520
 msgid ""
 "<b>Effect is currently disabled:</b> KWin could not load Adaptive Cursor "
 "automatically. Enable it in Desktop Effects and click Apply."
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:445
+#: src/kcm/adaptivecursor_preview.cpp:555
 msgid "Interactive adaptive cursor preview"
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:446
+#: src/kcm/adaptivecursor_preview.cpp:556
 msgid ""
-"Drag the cursor across backgrounds (or use arrow keys) and pick samples "
-"below to inspect interior inversion and perimeter splitting."
+"Drag cursor or use arrow keys (Shift = fine step, Space = center, [ / ] = "
+"sample)."
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:467
+#: src/kcm/adaptivecursor_preview.cpp:580
+msgid "Preview background sample"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:581
+msgid "Choose preview background sample (PageUp/PageDown or [ / ])"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:593
 msgid "All"
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:468
-#: src/kcm/adaptivecursor_preview.cpp:1114
+#: src/kcm/adaptivecursor_preview.cpp:594
+#: src/kcm/adaptivecursor_preview.cpp:1529
 msgid "Dark"
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:469
-#: src/kcm/adaptivecursor_preview.cpp:1114
+#: src/kcm/adaptivecursor_preview.cpp:595
+#: src/kcm/adaptivecursor_preview.cpp:1529
 msgid "#808080"
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:470
-msgid "Grad"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:471
-#: src/kcm/adaptivecursor_preview.cpp:1114
-msgid "Split"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:472
-msgid "Check"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:473
-#: src/kcm/adaptivecursor_preview.cpp:1115
-msgid "Dots"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:474
-#: src/kcm/adaptivecursor_preview.cpp:1115
-msgid "Light"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:475
-msgid "Hex"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:501
-msgid "Pick custom background color"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:504
-msgid "Choose custom background hex color…"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:507
-msgid "Select Preview Background Color"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:517
-msgid "Center"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:519
-msgid "Re-center the preview cursor"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:726
-msgid "Custom background color (%1)"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:815
-msgid "Native cursor pass-through — desktop pointer stays unmodified"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:825
-msgid "Edge None"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:827
-msgid "Edge Dual B/W (%1 px)"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:830
-msgid "Edge %1 (%2:1, %3 px)"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:837
-msgid "%1:1, edge-protected"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:838
-msgid "%1:1"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:840
-msgid "Sample bg %1 → Fill %2 (%3) • %4"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:944
-msgid "Drag cursor or use arrow keys (Shift = fine step)"
-msgstr ""
-
-#: src/kcm/adaptivecursor_preview.cpp:1114
+#: src/kcm/adaptivecursor_preview.cpp:596
+#: src/kcm/adaptivecursor_preview.cpp:1529
 msgid "Gradient"
 msgstr ""
 
-#: src/kcm/adaptivecursor_preview.cpp:1115
+#: src/kcm/adaptivecursor_preview.cpp:597
+#: src/kcm/adaptivecursor_preview.cpp:1529
+msgid "Split"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:598
+#: src/kcm/adaptivecursor_preview.cpp:1530
+#: src/kcm/adaptivecursor_preview.cpp:1538
 msgid "Checker"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:599
+#: src/kcm/adaptivecursor_preview.cpp:1530
+#: src/kcm/adaptivecursor_preview.cpp:1534
+#: src/kcm/adaptivecursor_preview.cpp:1538
+msgid "Dots"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:600
+#: src/kcm/adaptivecursor_preview.cpp:1530
+msgid "Light"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:618
+msgid "Pick primary background color for active mode"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:629
+msgid "Select Primary Mode Color"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:638
+msgid "Pick secondary background color for active mode"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:649
+msgid "Select Secondary Mode Color"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:665
+msgid "Invert the current mode's background colors"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:678
+msgid "Restore this mode's default colors"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:686
+msgid "Center"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:692
+msgid "Re-center the preview cursor (Space / R)"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1057
+msgid "Primary color (%1) — click to pick"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1058
+msgid "Background color (%1) — click to pick"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1069
+msgid "Secondary color (%1) — click to pick"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1221
+msgid "Native cursor pass-through — desktop pointer stays unmodified"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1231
+msgid "Edge None"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1233
+msgid "Edge Dual B/W (%1 px)"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1236
+msgid "Edge %1 (%2:1, %3 px)"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1243
+msgid "%1:1, edge-protected"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1244
+msgid "%1:1"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1246
+msgid "Sample bg %1 → Fill %2 (%3) • %4"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1533
+msgid "Cobalt"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1533
+msgid "Crimson"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1533
+msgid "Spectrum"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1533
+msgid "Hue Split"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1534
+msgid "Chroma"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1534
+msgid "Emerald"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1537
+msgid "Color 1"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1537
+msgid "Blend"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1537
+msgid "Grad 1→2"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1537
+msgid "Split 1|2"
+msgstr ""
+
+#: src/kcm/adaptivecursor_preview.cpp:1538
+msgid "Color 2"
 msgstr ""
