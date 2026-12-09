@@ -29,6 +29,18 @@ include(KDEInstallDirs6)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(FeatureSummary)
+include(CheckCXXCompilerFlag)
+include(CheckLinkerFlag)
+include(CheckPIESupported)
+
+option(ADAPTIVECURSOR_ENABLE_HARDENING "Enable compiler and linker binary hardening flags" ON)
+if(ADAPTIVECURSOR_ENABLE_HARDENING)
+    check_pie_supported(OUTPUT_VARIABLE ADAPTIVECURSOR_PIE_OUTPUT LANGUAGES CXX)
+    check_cxx_compiler_flag("-fstack-protector-strong" ADAPTIVECURSOR_HAS_STACK_PROTECTOR)
+    check_linker_flag(CXX "LINKER:-z,relro" ADAPTIVECURSOR_HAS_RELRO)
+    check_linker_flag(CXX "LINKER:-z,now" ADAPTIVECURSOR_HAS_BIND_NOW)
+    check_linker_flag(CXX "LINKER:-z,noexecstack" ADAPTIVECURSOR_HAS_NOEXECSTACK)
+endif()
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets DBus)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
@@ -172,6 +184,29 @@ target_link_libraries(adaptivecursor-settings PRIVATE
     KF6::CoreAddons
     KF6::I18n
 )
+
+if(ADAPTIVECURSOR_ENABLE_HARDENING)
+    if(CMAKE_CXX_LINK_PIE_SUPPORTED)
+        set_target_properties(adaptivecursor-settings PROPERTIES
+            POSITION_INDEPENDENT_CODE TRUE
+        )
+    endif()
+    foreach(hardened_target IN ITEMS adaptivecursor kwin_adaptivecursor_config adaptivecursor-settings)
+        if(ADAPTIVECURSOR_HAS_STACK_PROTECTOR
+           AND NOT "${CMAKE_CXX_FLAGS}" MATCHES "-fstack-protector")
+            target_compile_options(${hardened_target} PRIVATE -fstack-protector-strong)
+        endif()
+        if(ADAPTIVECURSOR_HAS_RELRO)
+            target_link_options(${hardened_target} PRIVATE "LINKER:-z,relro")
+        endif()
+        if(ADAPTIVECURSOR_HAS_BIND_NOW)
+            target_link_options(${hardened_target} PRIVATE "LINKER:-z,now")
+        endif()
+        if(ADAPTIVECURSOR_HAS_NOEXECSTACK)
+            target_link_options(${hardened_target} PRIVATE "LINKER:-z,noexecstack")
+        endif()
+    endforeach()
+endif()
 
 install(TARGETS adaptivecursor
     DESTINATION "${KDE_INSTALL_PLUGINDIR}/kwin/effects/plugins"

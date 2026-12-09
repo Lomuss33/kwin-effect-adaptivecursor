@@ -31,3 +31,11 @@ socket names.
 - **Repository hygiene:** `adaptivecursor-repo-hygiene` (CTest) verifies
   across tracked sources that no BiDi/Tag/ESC characters, secret/token patterns,
   or local home-directory paths are present.
+- **ELF binary hardening:** `CMakeLists.txt` enables PIE (`-fPIE -pie` on
+  `adaptivecursor-settings`), full RELRO (`-z relro -z now`), NX stacks
+  (`-z noexecstack`), and `-fstack-protector-strong`, enforced by
+  `packaging/check-staged.sh` and CI.
+- **Release provenance attestations:** tagged multi-distro artifacts in
+  `.github/workflows/release.yml` receive GitHub SLSA v1 build provenance
+  attestations (`actions/attest-build-provenance`) verifiable with
+  `gh attestation verify <package> --owner Lomuss33`.

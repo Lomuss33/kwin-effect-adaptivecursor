@@ -52,11 +52,15 @@ command -v kwriteconfig6 >/dev/null
 if [[ -z $evidence ]]; then
     evidence="$HOME/adaptivecursor-physical-$(date +%Y%m%d-%H%M%S)"
 fi
-mkdir -p "$evidence"
+mkdir -m 700 -p "$evidence"
 chmod 700 "$evidence"
 config="$HOME/.config/kwinrc"
 backup="$evidence/kwinrc.before"
-cp -a "$config" "$backup"
+had_original_config=0
+if [[ -f "$config" ]]; then
+    had_original_config=1
+    cp -a "$config" "$backup"
+fi
 
 property() {
     busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects "$1"
@@ -74,7 +78,11 @@ restore_original() {
     local status=$?
     trap - EXIT INT TERM
     if [[ $restored -eq 0 ]]; then
-        cp -a "$backup" "$config"
+        if [[ $had_original_config -eq 1 ]]; then
+            cp -a "$backup" "$config"
+        else
+            rm -f "$config"
+        fi
         busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects \
             reconfigureEffect s adaptivecursor >/dev/null 2>&1 || true
         if [[ $original_loaded -eq 1 ]]; then

@@ -420,6 +420,9 @@ struct IntegralRgb {
 
     Rgba boxMean(int cx, int cy, int radius) const
     {
+        if (width <= 0 || height <= 0) {
+            return {0.5, 0.5, 0.5};
+        }
         const int x0 = std::max(0, cx - radius);
         const int y0 = std::max(0, cy - radius);
         const int x1 = std::min(width - 1, cx + radius);

@@ -36,6 +36,22 @@ for module in "$effect" "$kcm" "$appbin"; do
         echo "error: module contains RPATH/RUNPATH: $module" >&2
         exit 1
     fi
+    if ! readelf -h "$module" | grep -Eq 'Type:[[:space:]]+DYN'; then
+        echo "error: module is not PIE/shared ELF (Type: DYN): $module" >&2
+        exit 1
+    fi
+    if ! readelf -lW "$module" | grep -q 'GNU_RELRO'; then
+        echo "error: module missing GNU_RELRO: $module" >&2
+        exit 1
+    fi
+    if ! readelf -d "$module" | grep -Eq '(^|[^A-Za-z0-9_])(BIND_NOW|NOW)([^A-Za-z0-9_]|$)'; then
+        echo "error: module missing full RELRO (BIND_NOW): $module" >&2
+        exit 1
+    fi
+    if readelf -lW "$module" | grep -Eq 'GNU_STACK.*RWE'; then
+        echo "error: module has executable stack (RWE): $module" >&2
+        exit 1
+    fi
     file "$module"
 done
 

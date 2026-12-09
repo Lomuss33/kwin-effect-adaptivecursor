@@ -25,6 +25,12 @@
   `Qt::PlainText` on Studio labels/alerts and bounded file reads, added `..`
   path-traversal rejection in `private_fake_input.c`, and added the
   `adaptivecursor-repo-hygiene` CTest.
+- Enabled modern ELF binary hardening in `CMakeLists.txt` (PIE, full RELRO
+  `-z relro -z now`, NX stack, `-fstack-protector-strong`) and enforced it in
+  `packaging/check-staged.sh` and Fedora CI, added GitHub SLSA build provenance
+  attestations (`actions/attest-build-provenance`) to `release.yml`, added
+  CI PR concurrency cancellation, and hardened `IntegralRgb::boxMean()`,
+  `ensureKwinrcWatched()`, and `tools/physical_mode_sequence.sh`.
 
 ## [0.2.7] - 2026-12-08
 

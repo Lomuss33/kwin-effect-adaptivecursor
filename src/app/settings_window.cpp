@@ -1917,6 +1917,11 @@ void SettingsWindow::ensureKwinrcWatched()
     if (!m_configWatcher || m_watchedKwinrcPath.isEmpty()) {
         return;
     }
+    if (!m_watchedConfigDir.isEmpty()
+        && QFileInfo::exists(m_watchedConfigDir)
+        && !m_configWatcher->directories().contains(m_watchedConfigDir)) {
+        m_configWatcher->addPath(m_watchedConfigDir);
+    }
     if (QFileInfo::exists(m_watchedKwinrcPath)
         && !m_configWatcher->files().contains(m_watchedKwinrcPath)) {
         m_configWatcher->addPath(m_watchedKwinrcPath);

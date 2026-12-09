@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   fedora-kwin:
     runs-on: ubuntu-latest
@@ -21,7 +25,7 @@ jobs:
             libdrm-devel libepoxy-devel kf6-kconfig-devel kf6-kconfigwidgets-devel \
             kf6-kcoreaddons-devel kf6-ki18n-devel kf6-kcmutils-devel \
             python3 python3-pillow qt6-qtbase-devel kwin-devel \
-            make rpm-build
+            make rpm-build binutils file desktop-file-utils appstream
       - name: Check KWin ABI version
         id: kwin_abi
         run: |
@@ -40,6 +44,10 @@ jobs:
             -DADAPTIVECURSOR_ALLOW_UNVERIFIED_KWIN=${{ steps.kwin_abi.outputs.allow_unverified }}
           cmake --build build --parallel
           ctest --test-dir build --output-on-failure
+      - name: Verify staged install and ELF hardening
+        run: |
+          DESTDIR=/tmp/stage cmake --install build --prefix /usr
+          ./packaging/check-staged.sh /tmp/stage
       - name: Verify COPR SRPM generation
         run: |
           make -f .copr/Makefile srpm outdir=/tmp/copr-srpm
