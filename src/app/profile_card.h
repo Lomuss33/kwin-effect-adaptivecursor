@@ -6,6 +6,7 @@
 #pragma once
 
 #include <QAbstractButton>
+#include <QColor>
 #include <QString>
 
 namespace AdaptiveCursorApp
@@ -32,6 +33,10 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
+    // Selection accent for the checked frame, tint, and badge. Invalid colors
+    // fall back to the palette's Highlight / HighlightedText.
+    void setSelectionColors(const QColor &fill, const QColor &text);
+
 protected:
     void paintEvent(QPaintEvent *event) override;
     void enterEvent(QEnterEvent *event) override;
@@ -44,6 +49,8 @@ private:
     QString m_title;
     QString m_subtitle;
     QString m_badgeText;
+    QColor m_selectionFill;
+    QColor m_selectionText;
     bool m_hovered = false;
 };
 

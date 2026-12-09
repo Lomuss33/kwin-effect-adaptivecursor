@@ -49,6 +49,15 @@
 - Fixed Studio theme switching so Light/Studio/System repaint every surface:
   themes now apply through the application palette, explicit per-widget
   palettes are cleared, and derived band colors follow the new theme.
+- Gave the Studio a consistent color language on its neutral black/white
+  surfaces: action buttons are blue-tinted, primary actions and toggles that
+  are on (Live) are solid blue, and chosen options (cursor shape,
+  granularity, thickness chips, quick profile cards, combo lists) are purple.
+  Studio and Light now use a true blue accent (`#2f6fed` / `#2563eb`) with
+  white text, and tinted button text is kept at WCAG AA contrast under any
+  system palette.
+- Replaced the filled accent block beside **Live Interactive Stage** with a
+  quiet `Preset: …` / `Profile: …` note so it reads as status, not a button.
 - Re-clicking the active thickness chip, cursor shape, or granularity option
   no longer demotes a named preset to **Custom**, and re-picking the preview
   sample shown in the menu now leaves the custom color sample.

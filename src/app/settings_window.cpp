@@ -122,6 +122,31 @@ QColor blendColors(const QColor &from, const QColor &to, qreal amount)
                             float(from.blueF() * (1.0 - t) + to.blueF() * t));
 }
 
+double relativeLuminance(const QColor &color)
+{
+    const auto channel = [](float c) {
+        return c <= 0.03928f ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(color.redF()) + 0.7152 * channel(color.greenF()) + 0.0722 * channel(color.blueF());
+}
+
+double contrastRatio(const QColor &a, const QColor &b)
+{
+    const double la = relativeLuminance(a);
+    const double lb = relativeLuminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+// Pulls `fg` toward `towards` until it reaches WCAG AA contrast on `bg`, so
+// accent-tinted text stays readable under any system palette.
+QColor readableOn(QColor fg, const QColor &bg, const QColor &towards)
+{
+    for (int i = 0; i < 12 && contrastRatio(fg, bg) < 4.5; ++i) {
+        fg = blendColors(fg, towards, 0.2);
+    }
+    return fg;
+}
+
 QFrame *makeCardFrame(const QString &objectName, QWidget *parent = nullptr)
 {
     auto *card = new QFrame(parent);
@@ -322,9 +347,9 @@ QPalette makeStudioDarkPalette()
     pal.setColor(QPalette::Button, QColor("#1e2530"));
     pal.setColor(QPalette::ButtonText, QColor("#e5ecf4"));
     pal.setColor(QPalette::BrightText, Qt::white);
-    pal.setColor(QPalette::Link, QColor("#38bdf8"));
-    pal.setColor(QPalette::Highlight, QColor("#38bdf8"));
-    pal.setColor(QPalette::HighlightedText, QColor("#09111a"));
+    pal.setColor(QPalette::Link, QColor("#7aa2f7"));
+    pal.setColor(QPalette::Highlight, QColor("#2f6fed"));
+    pal.setColor(QPalette::HighlightedText, QColor("#ffffff"));
     pal.setColor(QPalette::Mid, QColor("#273140"));
     pal.setColor(QPalette::Dark, QColor("#0a0d12"));
     pal.setColor(QPalette::Light, QColor("#334155"));
@@ -344,8 +369,8 @@ QPalette makeDaylightPalette()
     pal.setColor(QPalette::Button, QColor("#e7ecf2"));
     pal.setColor(QPalette::ButtonText, QColor("#141920"));
     pal.setColor(QPalette::BrightText, Qt::black);
-    pal.setColor(QPalette::Link, QColor("#0284c7"));
-    pal.setColor(QPalette::Highlight, QColor("#0284c7"));
+    pal.setColor(QPalette::Link, QColor("#2563eb"));
+    pal.setColor(QPalette::Highlight, QColor("#2563eb"));
     pal.setColor(QPalette::HighlightedText, Qt::white);
     pal.setColor(QPalette::Mid, QColor("#d2dae4"));
     pal.setColor(QPalette::Dark, QColor("#94a3b8"));
@@ -1083,6 +1108,7 @@ QWidget *SettingsWindow::buildHeaderBar()
 
     m_liveApplyButton = makeTile(QStringLiteral("liveApplyButton"), i18n("Live: On"));
     m_liveApplyButton->setCheckable(true);
+    m_liveApplyButton->setProperty("toggleButton", true);
     m_liveApplyButton->setChecked(true);
     m_liveApplyButton->setToolTip(i18n("Automatically save changes and reconfigure the active KWin effect as you edit."));
     connect(m_liveApplyButton, &QPushButton::toggled, this, [this](bool enabled) {
@@ -1153,13 +1179,14 @@ QWidget *SettingsWindow::buildPreviewStageColumn()
     bandLayout->setContentsMargins(TextInset, 0, 0, 0);
     bandLayout->setSpacing(8);
     bandLayout->addWidget(makeSectionHeading(i18n("Live Interactive Stage"), m_stageBand));
-    bandLayout->addStretch(1);
+    // Quiet note naming the preset or saved profile that drives the stage.
     m_stageModeBadge = new ElidedLabel(Qt::ElideRight, m_stageBand);
     m_stageModeBadge->setObjectName(QStringLiteral("stageModeBadge"));
-    m_stageModeBadge->setAlignment(Qt::AlignCenter);
-    m_stageModeBadge->setContentsMargins(12, 0, 12, 0);
-    m_stageModeBadge->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-    bandLayout->addWidget(m_stageModeBadge);
+    m_stageModeBadge->setProperty("cardMetaPill", true);
+    m_stageModeBadge->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_stageModeBadge->setContentsMargins(0, 0, TextInset, 0);
+    m_stageModeBadge->setToolTip(i18n("Preset or saved profile currently shown on the stage"));
+    bandLayout->addWidget(m_stageModeBadge, 1);
     stageLayout->addWidget(m_stageBand);
 
     m_preview = new AdaptiveCursorPreview(stageCard);
@@ -1420,12 +1447,14 @@ QWidget *SettingsWindow::buildPresetsPage()
     m_shapeNativeButton->setCheckable(true);
     m_shapeNativeButton->setCursor(Qt::PointingHandCursor);
     markJoined(m_shapeNativeButton);
+    m_shapeNativeButton->setProperty("optionChoice", true);
 
     m_shapeMinimalButton = new QPushButton(i18n("Minimal arrow"), shapePillBox);
     m_shapeMinimalButton->setObjectName(QStringLiteral("shapeMinimalButton"));
     m_shapeMinimalButton->setCheckable(true);
     m_shapeMinimalButton->setCursor(Qt::PointingHandCursor);
     markJoined(m_shapeMinimalButton);
+    m_shapeMinimalButton->setProperty("optionChoice", true);
 
     m_shapeGroup->addButton(m_shapeNativeButton, 0);
     m_shapeGroup->addButton(m_shapeMinimalButton, 1);
@@ -1553,6 +1582,7 @@ QWidget *SettingsWindow::buildPresetsPage()
         chip->setCheckable(true);
         chip->setCursor(Qt::PointingHandCursor);
         chip->setProperty("quickChip", true);
+        chip->setProperty("optionChoice", true);
         chip->setProperty("thicknessValue", val);
         markJoined(chip);
         connect(chip, &QPushButton::clicked, this, [this, chip, val]() {
@@ -1699,6 +1729,7 @@ QWidget *SettingsWindow::buildTuningPage()
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
         markJoined(btn);
+        btn->setProperty("optionChoice", true);
         m_granularityGroup->addButton(btn, id);
         return btn;
     };
@@ -2017,9 +2048,30 @@ void SettingsWindow::applyPaletteStyling()
     const QString muted = blendColors(window, windowText, dark ? 0.74 : 0.68).name();
     const QString band = blendColors(window, windowText, dark ? 0.045 : 0.035).name();
     const QString hover = blendColors(pal.color(QPalette::Button), windowText, dark ? 0.09 : 0.07).name();
-    const QString pressed = blendColors(pal.color(QPalette::Button), windowText, dark ? 0.16 : 0.13).name();
     const QString accentHover = blendColors(pal.color(QPalette::Highlight), windowText, 0.12).name();
     const QString strongLine = blendColors(window, windowText, 0.38).name();
+
+    // Color roles on neutral black/white surfaces:
+    //  - blue (palette Highlight): action buttons (tinted), primary actions and
+    //    toggles that are on (solid), sliders, focus, navigation;
+    //  - purple: exclusive options (segments, chips, profile cards, combo lists).
+    const QColor button = pal.color(QPalette::Button);
+    const QColor accent = pal.color(QPalette::Highlight);
+    const QColor actionHoverColor = blendColors(button, accent, dark ? 0.36 : 0.20);
+    const QString action = blendColors(button, accent, dark ? 0.24 : 0.12).name();
+    const QString actionHover = actionHoverColor.name();
+    const QString actionPressed = blendColors(button, accent, dark ? 0.48 : 0.30).name();
+    const QString actionText =
+        readableOn(blendColors(windowText, accent, dark ? 0.18 : 0.72), actionHoverColor, windowText).name();
+    const QString actionLine = blendColors(pal.color(QPalette::Mid), accent, 0.5).name();
+    const QColor optionColor = dark ? QColor(0x7e, 0x4f, 0xf0) : QColor(0x7c, 0x3a, 0xed);
+    const QColor optionTextColor = Qt::white;
+    const QString option = optionColor.name();
+    const QString optionText = optionTextColor.name();
+    const QString optionHover = (dark ? QColor(0x8f, 0x66, 0xf5) : QColor(0x6d, 0x28, 0xd9)).name();
+    const QString optionSoft = blendColors(button, optionColor, dark ? 0.22 : 0.10).name();
+    const QString optionMuted = blendColors(window, optionColor, dark ? 0.30 : 0.20).name();
+    const QString optionLine = (dark ? QColor(0xa7, 0x8b, 0xfa) : optionColor).name();
     // Flat chevrons replace the base style's boxed arrow buttons.
     const QString buttonTone = pal.color(QPalette::Button).lightness() < 128 ? QStringLiteral("light") : QStringLiteral("dark");
     const QString baseTone = pal.color(QPalette::Base).lightness() < 128 ? QStringLiteral("light") : QStringLiteral("dark");
@@ -2061,8 +2113,6 @@ void SettingsWindow::applyPaletteStyling()
         "  border-left: 1px solid palette(mid); }"
         "QLabel#kwinStatusPill { background-color: palette(button); color: palette(button-text);"
         "  border: 1px solid palette(mid); border-radius: 0px; padding: 2px 8px; font-size: 8.4pt; }"
-        "QLabel#stageModeBadge { background-color: palette(highlight); color: palette(highlighted-text);"
-        "  border: none; border-radius: 0px; font-weight: 600; }"
         "QFrame[pipelineStage=\"true\"] { background-color: palette(base); border: none;"
         "  border-top: 2px solid palette(highlight); }"
         "QFrame[pipelineStage=\"true\"][stageActive=\"false\"] { border-top-color: palette(mid); }"
@@ -2070,56 +2120,62 @@ void SettingsWindow::applyPaletteStyling()
         "QFrame#cliShortcutBar { background-color: palette(base); border: none;"
         "  border-bottom: 1px solid palette(mid); }"
 
-        // Buttons: standalone, joined items, bar tiles, tabs, primary actions
-        "QPushButton { border: 1px solid palette(mid); border-radius: 0px;"
-        "  background-color: palette(button); color: palette(button-text);"
+        // Buttons. Actions: blue-tinted. Options: purple when chosen. Toggles and
+        // primary actions: solid blue. Rule order matters for equal specificity.
+        "QPushButton { border: 1px solid @ACTIONLINE@; border-radius: 0px;"
+        "  background-color: @ACTION@; color: @ACTIONTEXT@;"
         "  padding: 4px 12px; min-height: 18px; }"
-        "QPushButton:hover { background-color: @HOVER@; }"
-        "QPushButton:pressed { background-color: @PRESSED@; }"
+        "QPushButton:hover { background-color: @ACTIONHOVER@; }"
+        "QPushButton:pressed { background-color: @ACTIONPRESSED@; }"
         "QPushButton:checked { background-color: palette(highlight); color: palette(highlighted-text);"
         "  border-color: palette(highlight); }"
-        "QPushButton:disabled { color: @MUTED@; background-color: palette(window); }"
+        "QPushButton:disabled { color: @MUTED@; background-color: palette(window); border-color: palette(mid); }"
         "QPushButton[joinedItem=\"true\"] { border: none; padding: 4px 10px; }"
-        "QPushButton[joinedItem=\"true\"]:checked { font-weight: 600; }"
         "QPushButton[tile] { border: none; border-radius: 0px; padding: 0px 14px; min-height: 26px; }"
-        "QPushButton[tile=\"header\"] { background-color: palette(window);"
-        "  border-bottom: 2px solid transparent; }"
-        "QPushButton[tile=\"band\"] { background-color: @BAND@; }"
-        "QPushButton[tile=\"base\"] { background-color: palette(base); }"
-        "QPushButton[tile]:hover { background-color: @HOVER@; }"
-        "QPushButton[tile]:pressed { background-color: @PRESSED@; }"
-        "QPushButton[tile]:disabled { color: @MUTED@; }"
-        "QPushButton[tile=\"header\"]:checked { background-color: palette(window);"
-        "  color: palette(window-text); border-bottom: 2px solid palette(highlight); font-weight: 600; }"
-        "QPushButton[tile=\"header\"]:checked:hover { background-color: @HOVER@; }"
+        "QPushButton[tile]:disabled { background-color: palette(window); color: @MUTED@; }"
+
+        "QPushButton[optionChoice=\"true\"] { background-color: palette(button); color: palette(button-text); }"
+        "QPushButton[optionChoice=\"true\"]:hover { background-color: @OPTIONSOFT@; }"
+        "QPushButton[optionChoice=\"true\"]:checked { background-color: @OPTION@; color: @OPTIONTEXT@;"
+        "  font-weight: 600; }"
+        "QPushButton[optionChoice=\"true\"]:checked:hover { background-color: @OPTIONHOVER@; }"
+        "QPushButton[optionChoice=\"true\"]:disabled { background-color: palette(window); color: @MUTED@; }"
+        "QPushButton[optionChoice=\"true\"]:checked:disabled { background-color: @OPTIONMUTED@; color: @MUTED@; }"
+
+        "QPushButton[toggleButton=\"true\"] { background-color: palette(window); color: palette(window-text); }"
+        "QPushButton[toggleButton=\"true\"]:hover { background-color: @HOVER@; }"
+        "QPushButton[toggleButton=\"true\"]:checked { background-color: palette(highlight);"
+        "  color: palette(highlighted-text); font-weight: 600; }"
+        "QPushButton[toggleButton=\"true\"]:checked:hover { background-color: @ACCENTHOVER@; }"
+
         "QPushButton[segmentedTab=\"true\"] { border: none; border-bottom: 2px solid transparent;"
         "  border-radius: 0px; padding: 0px 10px; background: transparent; color: @MUTED@;"
         "  font-weight: 600; min-height: 26px; }"
         "QPushButton[segmentedTab=\"true\"]:hover { color: palette(window-text); background-color: @HOVER@; }"
         "QPushButton[segmentedTab=\"true\"]:checked { color: palette(window-text); background: transparent;"
         "  border-bottom: 2px solid palette(highlight); }"
+
         "QPushButton[primaryAction=\"true\"] { background-color: palette(highlight);"
         "  color: palette(highlighted-text); border-color: palette(highlight); font-weight: 600; }"
         "QPushButton[primaryAction=\"true\"]:hover { background-color: @ACCENTHOVER@; }"
         "QPushButton[primaryAction=\"true\"]:disabled { background-color: palette(window); color: @MUTED@;"
         "  border-color: palette(mid); }"
-        "QPushButton[tile=\"header\"][primaryAction=\"true\"] { border-bottom-color: transparent; }"
 
         // Inputs
         "QComboBox { border: 1px solid palette(mid); border-radius: 0px;"
         "  background-color: palette(button); color: palette(button-text);"
         "  padding: 3px 8px; min-height: 20px; }"
-        "QComboBox:hover, QComboBox:focus { border-color: palette(highlight); }"
+        "QComboBox:hover, QComboBox:focus { border-color: @OPTIONLINE@; }"
         "QComboBox:disabled { color: @MUTED@; background-color: palette(window); }"
         "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right;"
         "  width: 20px; border: none; background: transparent; }"
         "QComboBox::down-arrow { image: url(:/adaptivecursor/ui/chevron-down-@BTNTONE@.svg); width: 10px; height: 6px; }"
         "QComboBox::down-arrow:disabled { image: url(:/adaptivecursor/ui/chevron-down-muted.svg); }"
         "QComboBox[joinedItem=\"true\"] { border: none; }"
-        "QComboBox[joinedItem=\"true\"]:hover { background-color: @HOVER@; }"
+        "QComboBox[joinedItem=\"true\"]:hover { background-color: @OPTIONSOFT@; }"
         "QComboBox QAbstractItemView { border: 1px solid palette(mid); border-radius: 0px;"
         "  background-color: palette(base); color: palette(text); outline: none;"
-        "  selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
+        "  selection-background-color: @OPTION@; selection-color: @OPTIONTEXT@; }"
         "QAbstractSpinBox { border: 1px solid palette(mid); border-radius: 0px;"
         "  background-color: palette(base); color: palette(text); padding: 2px 4px; min-height: 20px; }"
         "QAbstractSpinBox:hover, QAbstractSpinBox:focus { border-color: palette(highlight); }"
@@ -2163,10 +2219,21 @@ void SettingsWindow::applyPaletteStyling()
         "QMenu::item:selected { background-color: palette(highlight); color: palette(highlighted-text); }"
         "QMenu::item:disabled { color: @MUTED@; }"
         "QMenu::separator { height: 1px; margin: 3px 0px; background: palette(mid); }");
-    sheet.replace(QLatin1String("@MUTED@"), muted)
+    // Longer tokens first so no token is a prefix-match of another.
+    sheet.replace(QLatin1String("@ACTIONPRESSED@"), actionPressed)
+        .replace(QLatin1String("@ACTIONHOVER@"), actionHover)
+        .replace(QLatin1String("@ACTIONTEXT@"), actionText)
+        .replace(QLatin1String("@ACTIONLINE@"), actionLine)
+        .replace(QLatin1String("@ACTION@"), action)
+        .replace(QLatin1String("@OPTIONHOVER@"), optionHover)
+        .replace(QLatin1String("@OPTIONSOFT@"), optionSoft)
+        .replace(QLatin1String("@OPTIONMUTED@"), optionMuted)
+        .replace(QLatin1String("@OPTIONLINE@"), optionLine)
+        .replace(QLatin1String("@OPTIONTEXT@"), optionText)
+        .replace(QLatin1String("@OPTION@"), option)
+        .replace(QLatin1String("@MUTED@"), muted)
         .replace(QLatin1String("@BAND@"), band)
         .replace(QLatin1String("@HOVER@"), hover)
-        .replace(QLatin1String("@PRESSED@"), pressed)
         .replace(QLatin1String("@ACCENTHOVER@"), accentHover)
         .replace(QLatin1String("@STRONGLINE@"), strongLine)
         .replace(QLatin1String("@BTNTONE@"), buttonTone)
@@ -2192,6 +2259,12 @@ void SettingsWindow::applyPaletteStyling()
         if (w->style()) {
             w->style()->unpolish(w);
             w->style()->polish(w);
+        }
+    }
+    // Quick profile cards are custom-painted options: same purple selection.
+    for (ProfileCard *card : {m_smartCard, m_compactCard, m_exactCard, m_nativeCard}) {
+        if (card) {
+            card->setSelectionColors(optionColor, optionTextColor);
         }
     }
     harmonizeFieldMetrics();
@@ -2882,15 +2955,15 @@ void SettingsWindow::copyIniSnippet()
 void SettingsWindow::updateStageBadge()
 {
     if (isNativePassthrough(m_state)) {
-        m_stageModeBadge->setText(i18n("Native"));
+        m_stageModeBadge->setText(i18n("Preset: %1", i18n("Native Pointer")));
     } else if (isCompactRecommended(m_state)) {
-        m_stageModeBadge->setText(i18n("Compact Bold"));
+        m_stageModeBadge->setText(i18n("Preset: %1", i18n("Compact Bold")));
     } else if (m_state.preset == SmartContrastPresetIndex) {
-        m_stageModeBadge->setText(i18n("Smart Contrast"));
+        m_stageModeBadge->setText(i18n("Preset: %1", i18n("Smart Contrast")));
     } else if (m_userProfileCombo && m_userProfileCombo->currentIndex() > 0) {
-        m_stageModeBadge->setText(m_userProfileCombo->currentText());
+        m_stageModeBadge->setText(i18n("Profile: %1", m_userProfileCombo->currentText()));
     } else {
-        m_stageModeBadge->setText(m_presetCombo->currentText());
+        m_stageModeBadge->setText(i18n("Preset: %1", m_presetCombo->currentText()));
     }
 
     if (m_styleSummaryPill) {

@@ -50,9 +50,14 @@ workstation capture can be added later with a trusted capture path.
 
 ### Adaptive Cursor Studio app & System Settings control center
 
-![Adaptive Cursor Studio standalone desktop app on KDE Plasma 6 Wayland showing the Live Interactive Stage, 6x Tip Loupe, real-time WCAG Contrast Scope, custom-painted ProfileCards, and live appearance controls](assets/studio-app.png)
+The current Studio interface offers a responsive layout, quick profiles and an interactive stage. The following captures show its dark and light appearances:
 
-*Real KDE Plasma 6 Wayland window capture of the standalone `adaptivecursor-settings` v0.2.6 Studio Dark interface with Live Apply, 6× hotspot pixel loupe, and WCAG contrast transfer scope.*
+![Adaptive Cursor Studio in dark mode](assets/studio-dark-current.png)
+
+![Adaptive Cursor Studio in light mode](assets/studio-light-current.png)
+
+Try the [interactive browser demonstration](https://lomuss33.github.io/kwin-effect-adaptivecursor/). It illustrates the effect within its own stage; it does not change your system cursor or sample your desktop. The static source is in [site/](site/).
+
 
 ![Adaptive Cursor configuration module inside KDE System Settings Desktop Effects showing quick presets, the interactive draggable preview, five primary controls, the separate KDE cursor theme button, and collapsed Advanced settings](assets/kcm-control-center.png)
 

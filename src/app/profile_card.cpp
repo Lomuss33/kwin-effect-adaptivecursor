@@ -55,6 +55,16 @@ ProfileCard::ProfileCard(VisualStyle style,
     setAccessibleDescription(subtitle);
 }
 
+void ProfileCard::setSelectionColors(const QColor &fill, const QColor &text)
+{
+    if (m_selectionFill == fill && m_selectionText == text) {
+        return;
+    }
+    m_selectionFill = fill;
+    m_selectionText = text;
+    update();
+}
+
 QSize ProfileCard::minimumSizeHint() const
 {
     return QSize(150, 58);
@@ -150,13 +160,12 @@ void ProfileCard::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     const QPalette &pal = palette();
-    const QColor highlight = pal.color(QPalette::Highlight);
+    const QColor highlight = m_selectionFill.isValid() ? m_selectionFill : pal.color(QPalette::Highlight);
+    const QColor highlightText = m_selectionText.isValid() ? m_selectionText : pal.color(QPalette::HighlightedText);
     const bool checked = isChecked();
 
     QColor cardBg = pal.color(QPalette::AlternateBase);
     if (checked) {
-        QColor tint = highlight;
-        tint.setAlpha(42);
         cardBg = QColor::fromRgbF(
             cardBg.redF() * 0.84f + highlight.redF() * 0.16f,
             cardBg.greenF() * 0.84f + highlight.greenF() * 0.16f,
@@ -210,7 +219,7 @@ void ProfileCard::paintEvent(QPaintEvent *event)
         const QRectF badgeRect(textRight - badgeWidth, cardRect.top() + 6.5, badgeWidth, 16.5);
 
         QColor badgeBg = checked ? highlight : pal.color(QPalette::Button);
-        QColor badgeFg = checked ? pal.color(QPalette::HighlightedText) : pal.color(QPalette::WindowText);
+        QColor badgeFg = checked ? highlightText : pal.color(QPalette::WindowText);
         if (!checked) {
             badgeFg.setAlphaF(0.85f);
         }

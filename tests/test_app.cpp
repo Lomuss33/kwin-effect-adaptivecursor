@@ -695,6 +695,56 @@ private Q_SLOTS:
         }
     }
 
+    void colorRolesSeparateActionsTogglesAndOptions()
+    {
+        AdaptiveCursorApp::SettingsWindow window;
+        window.setThemeMode(AdaptiveCursorApp::SettingsWindow::StudioDarkTheme);
+        window.show();
+        QCoreApplication::processEvents();
+
+        // Interior pixel away from text: the button's own background.
+        const auto fillOf = [](QWidget *w) {
+            return w->grab().toImage().pixelColor(3, 3);
+        };
+        const auto isPurple = [](const QColor &c) {
+            return c.red() > c.green() + 40 && c.blue() > c.green() + 60;
+        };
+        const auto isBlue = [](const QColor &c) {
+            return c.blue() > c.red() + 40 && c.blue() > c.green() + 20 && !(c.red() > c.green() + 40);
+        };
+
+        auto *liveToggle = window.findChild<QPushButton *>(QStringLiteral("liveApplyButton"));
+        auto *themeAction = window.findChild<QPushButton *>(QStringLiteral("themeModeButton"));
+        auto *resetAction = window.findChild<QPushButton *>(QStringLiteral("defaultsButton"));
+        auto *nativeShape = window.findChild<QPushButton *>(QStringLiteral("shapeNativeButton"));
+        auto *minimalShape = window.findChild<QPushButton *>(QStringLiteral("shapeMinimalButton"));
+        auto *stageLabel = window.findChild<QLabel *>(QStringLiteral("stageModeBadge"));
+        auto *stageBand = window.findChild<QFrame *>(QStringLiteral("stageBand"));
+        QVERIFY(liveToggle && themeAction && resetAction && nativeShape && minimalShape && stageLabel && stageBand);
+
+        // Toggle on = solid blue accent; actions = blue tint; chosen option = purple.
+        QVERIFY(liveToggle->isChecked());
+        QCOMPARE(fillOf(liveToggle), window.palette().color(QPalette::Highlight));
+        QVERIFY2(isBlue(fillOf(themeAction)), qPrintable(fillOf(themeAction).name()));
+        QVERIFY2(isBlue(fillOf(resetAction)), qPrintable(fillOf(resetAction).name()));
+        QPushButton *chosenShape = nativeShape->isChecked() ? nativeShape : minimalShape;
+        QPushButton *otherShape = chosenShape == nativeShape ? minimalShape : nativeShape;
+        QVERIFY2(isPurple(fillOf(chosenShape)), qPrintable(fillOf(chosenShape).name()));
+        QVERIFY2(!isPurple(fillOf(otherShape)) && !isBlue(fillOf(otherShape)),
+                 qPrintable(fillOf(otherShape).name()));
+
+        // The stage's preset note is quiet text on the band, not a filled accent block.
+        QVERIFY(stageLabel->text().startsWith(QStringLiteral("Preset: ")));
+        const QImage band = stageBand->grab().toImage();
+        const QPoint labelProbe = stageLabel->mapTo(stageBand, QPoint(stageLabel->width() - 2, 2));
+        QCOMPARE(band.pixelColor(labelProbe), band.pixelColor(2, 2));
+        liveToggle->click();
+        QVERIFY(!liveToggle->isChecked());
+        QVERIFY2(!isBlue(fillOf(liveToggle)), qPrintable(fillOf(liveToggle).name()));
+
+        window.setThemeMode(AdaptiveCursorApp::SettingsWindow::SystemTheme);
+    }
+
     void themeSwitchFromSavedStudioRepaintsEverything()
     {
         QFile::remove(m_configDir.filePath(QStringLiteral("adaptivecursorrc")));
