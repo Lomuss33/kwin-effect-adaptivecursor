@@ -191,6 +191,7 @@ private:
     ProfileCard *m_exactCard = nullptr;
     ProfileCard *m_nativeCard = nullptr;
     QGridLayout *m_profileGrid = nullptr;
+    QGridLayout *m_shapeGrid = nullptr;
     QComboBox *m_presetCombo = nullptr;
     QComboBox *m_userProfileCombo = nullptr;
     QPushButton *m_saveProfileButton = nullptr;

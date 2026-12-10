@@ -216,7 +216,9 @@ bool reflowGrid(QGridLayout *grid, const QVector<QWidget *> &items, int columns)
 
 QLabel *makeSectionHeading(const QString &text, QWidget *parent = nullptr)
 {
-    auto *label = new QLabel(text, parent);
+    auto *label = new ElidedLabel(Qt::ElideRight, parent);
+    label->setText(text);
+    label->setToolTip(text);
     label->setProperty("sectionHeading", true);
     QFont f = label->font();
     f.setBold(true);
@@ -746,7 +748,9 @@ void SettingsWindow::applyInitialWindowSize()
     }
 
     const int headerH = m_headerBar ? m_headerBar->sizeHint().height() : 46;
-    const int chromeH = headerH + BandHeight + 6;
+    // Allow one additional control row when style-dependent minimum widths
+    // force a grid to wrap after the scroll area receives its final geometry.
+    const int chromeH = headerH + BandHeight + 46;
     int targetH = std::max(580, chromeH + maxPageH);
     if (m_bodyStacked) {
         // The stage sits above the panel instead of beside it.
@@ -910,6 +914,12 @@ bool SettingsWindow::updatePanelLayout(int panelWidth)
     changed |= reflowGrid(m_profileGrid,
                           {m_smartCard, m_compactCard, m_exactCard, m_nativeCard},
                           panelWidth >= 440 ? 2 : 1);
+    if (m_shapeNativeButton && m_shapeMinimalButton) {
+        const int shapeNeed = m_shapeNativeButton->minimumSizeHint().width()
+            + m_shapeMinimalButton->minimumSizeHint().width() + 3;
+        changed |= reflowGrid(m_shapeGrid, {m_shapeNativeButton, m_shapeMinimalButton},
+                              panelWidth >= shapeNeed ? 2 : 1);
+    }
     changed |= reflowGrid(m_granularityGrid,
                           {m_granularityPerPixelBtn, m_granularityRegionalBtn,
                            m_granularityWholeBtn, m_granularityAutoBtn},
@@ -927,7 +937,11 @@ bool SettingsWindow::updatePanelLayout(int panelWidth)
         chips.append(chip);
     }
     const int thicknessFieldW = stackForms ? panelWidth : panelWidth - 170;
-    changed |= reflowGrid(m_thicknessChipGrid, chips, thicknessFieldW >= 300 ? 6 : 3);
+    int chipsNeed = 7; // Grid margins and separators.
+    for (QPushButton *chip : std::as_const(m_thicknessChips)) {
+        chipsNeed += chip->minimumSizeHint().width();
+    }
+    changed |= reflowGrid(m_thicknessChipGrid, chips, thicknessFieldW >= chipsNeed ? 6 : 3);
 
     const auto stripDirection = panelWidth >= 460 ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
     if (m_sysButtonStrip && m_sysButtonStrip->direction() != stripDirection) {
@@ -1039,7 +1053,10 @@ void SettingsWindow::updateResponsiveLayout()
         m_telemetryDock->setVisible(!stackBody || stageH >= 380);
     }
 
-    const bool panelChanged = updatePanelLayout(panelW);
+    // Reserve room for a possible vertical scrollbar before deciding how many
+    // controls fit; otherwise a page can make itself too wide for its viewport.
+    const int scrollbarW = m_presetsScroll ? m_presetsScroll->verticalScrollBar()->sizeHint().width() : 0;
+    const bool panelChanged = updatePanelLayout(std::max(1, panelW - scrollbarW));
     relayoutScrollPages(panelChanged || orientationChanged);
 }
 
@@ -1357,6 +1374,7 @@ QWidget *SettingsWindow::buildPresetsPage()
     });
 
     auto *quickForm = makeFlushForm(QStringLiteral("quickProfilesFormLayout"));
+    m_adaptiveForms.append(quickForm);
 
     m_presetCombo = new QComboBox(profiles.card);
     m_presetCombo->setObjectName(QStringLiteral("presetCombo"));
@@ -1439,6 +1457,7 @@ QWidget *SettingsWindow::buildPresetsPage()
 
     auto *shapePillBox = makeJoinedGroup(QStringLiteral("shapeSegmentedBox"), shapeField);
     auto *shapePillLayout = makeJoinedGrid(shapePillBox, false);
+    m_shapeGrid = shapePillLayout;
     m_shapeGroup = new QButtonGroup(this);
     m_shapeGroup->setExclusive(true);
 
@@ -1995,6 +2014,8 @@ QWidget *SettingsWindow::buildSystemPage()
     auto *cliCmdLabel = new QLabel(QStringLiteral("adaptivecursor-settings --toggle"), cliBar);
     cliCmdLabel->setFont(monoFont);
     cliCmdLabel->setTextFormat(Qt::PlainText);
+    cliCmdLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    cliCmdLabel->setToolTip(cliCmdLabel->text());
     cliCmdLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_cliHintLabel = makeMutedHint(i18n("KDE Global Shortcut"), cliBar);
     m_cliHintLabel->setWordWrap(false);
