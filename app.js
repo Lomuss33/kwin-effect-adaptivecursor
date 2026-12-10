@@ -136,7 +136,10 @@ function updateControls(presetName) {
     const selected = presets[button.dataset.preset]?.name === presetName;
     button.classList.toggle('selected', selected); button.setAttribute('aria-pressed', String(selected));
   });
-  document.querySelectorAll('[data-width]').forEach(button => button.classList.toggle('active', Number(button.dataset.width) === Number($('thickness').value)));
+  document.querySelectorAll('[data-width]').forEach(button => {
+    const selected = Number(button.dataset.width) === Number($('thickness').value);
+    button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected));
+  });
   requestDraw();
 }
 function applyPreset(key) {
@@ -144,14 +147,32 @@ function applyPreset(key) {
   for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).value = preset[id];
   updateControls(preset.name);
 }
+// The arrow extends down from its hotspot, so leave a gap below its entire
+// silhouette on touch devices. Mouse and pen retain direct positioning.
+const touchOffset = cursorHeight + 28;
+let activePointer = null;
 function position(event) {
-  const rect = stage.getBoundingClientRect();
-  x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  const point = stagePointerPosition(stage.getBoundingClientRect(), event, touchOffset);
+  if (!point) return;
+  x = point.x;
+  y = point.y;
   requestDraw();
 }
-stage.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || event.buttons) position(event); });
-stage.addEventListener('pointerdown', event => { stage.setPointerCapture(event.pointerId); position(event); });
+stage.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse' || event.pointerId === activePointer) position(event);
+});
+stage.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || (activePointer !== null && activePointer !== event.pointerId)) return;
+  activePointer = event.pointerId;
+  stage.setPointerCapture(event.pointerId);
+  position(event);
+});
+function endPointer(event) {
+  if (event.pointerId === activePointer) activePointer = null;
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('lostpointercapture', endPointer);
 stage.addEventListener('keydown', event => {
   const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   if (!direction) return;
@@ -162,10 +183,10 @@ stage.addEventListener('keydown', event => {
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
 for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
-$('background').addEventListener('change', () => { $('surfaceLabel').textContent = $('background').selectedOptions[0].textContent; requestDraw(true); });
-$('customColor').addEventListener('input', () => { $('background').value = 'solid'; $('surfaceLabel').textContent = 'Custom color'; requestDraw(true); });
+$('background').addEventListener('change', () => requestDraw(true));
+$('customColor').addEventListener('input', () => { $('background').value = 'solid'; requestDraw(true); });
 $('center').addEventListener('click', () => { x = .5; y = .48; requestDraw(); });
-$('reset').addEventListener('click', () => { $('background').value = 'all'; $('surfaceLabel').textContent = 'All surfaces'; x = .5; y = .48; applyPreset('smart'); requestDraw(true); });
+$('reset').addEventListener('click', () => { $('background').value = 'all'; x = .5; y = .48; applyPreset('smart'); requestDraw(true); });
 $('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark theme' : 'Light theme'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
 new ResizeObserver(() => requestDraw()).observe(stage);
 applyPreset('smart');

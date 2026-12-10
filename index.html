@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#10141b">
   <title>Adaptive Cursor Studio — Try the effect</title>
   <link rel="stylesheet" href="style.css">
+  <script src="pointer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -15,11 +16,12 @@
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 3v23l6-6 4 9 4-2-4-9h9z" fill="white"/></svg></div><div><h1>Adaptive Cursor <span>Studio</span></h1><p>Live per-pixel contrast, explored</p></div></div>
     <div class="top-actions"><span class="demo-tag"><span></span> Interactive demo</span><button id="theme" class="quiet" type="button" aria-label="Switch to light theme">Light theme</button><a class="github" href="https://github.com/Lomuss33/kwin-effect-adaptivecursor">GitHub <span aria-hidden="true">↗</span></a></div>
   </header>
+  <nav class="mobile-nav" aria-label="Jump to section"><a href="#stage-title">Stage</a><a href="#controls-title">Controls</a></nav>
   <div class="workspace">
     <section class="stage-column" aria-labelledby="stage-title">
       <div class="section-bar"><div><span class="kicker">THE INTERACTIVE STAGE</span><h2 id="stage-title">See contrast in motion</h2></div><span class="stage-state" id="stageState">Smart Contrast</span></div>
-      <p class="lead">Move your pointer across the stage. On a touch screen, drag to explore.</p>
-      <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Move your pointer, drag, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas><div class="stage-overlay"><span>LIVE STAGE</span><span id="surfaceLabel">All surfaces</span></div><div class="stage-help">Move, drag, or use arrow keys</div></div>
+      <p class="lead">Drag with your finger below the cursor. Move a mouse directly, or use arrow keys.</p>
+      <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag with your finger below the cursor, move your mouse, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas></div>
       <div class="stage-toolbar"><label for="background">Surface</label><select id="background"><option value="all">All surfaces</option><option value="split">Light / dark split</option><option value="gradient">Grayscale gradient</option><option value="checker">Checkerboard</option><option value="spectrum">Color spectrum</option><option value="dots">Fine dots</option><option value="solid">Custom color</option></select><label class="color-label" for="customColor"><span>Color</span><input id="customColor" type="color" value="#7c66e8" aria-label="Custom background color"></label><button id="center" type="button">Center</button></div>
       <div class="readout"><div><span class="readout-label">UNDER HOTSPOT</span><strong id="sampleHex">#808080</strong><span class="sample-dot" id="sampleDot"></span></div><div><span class="readout-label">RGB COMPLEMENT</span><strong id="complementHex">#7F7F7F</strong><span class="sample-dot" id="complementDot"></span></div><p>Sampled from the stage, at the cursor tip.</p></div>
     </section>
@@ -32,13 +34,13 @@
         <button class="preset" data-preset="invert" aria-pressed="false"><span class="preset-icon">◐</span><span><strong>Exact Inversion</strong><small>RGB complement · no edge</small></span><span class="preset-check">✓</span></button>
         <button class="preset" data-preset="native" aria-pressed="false"><span class="preset-icon">◁</span><span><strong>Native Cursor</strong><small>Illustrative pass-through</small></span><span class="preset-check">✓</span></button>
       </div>
-      <div class="control-section"><div class="control-title"><h3>Appearance</h3><span>Independent controls</span></div>
+      <div class="control-section" id="appearance"><div class="control-title"><h3>Appearance</h3><span>Independent controls</span></div>
         <label for="shape">Cursor shape</label><select id="shape"><option value="minimal">Minimal arrow</option><option value="classic">Native-style arrow</option></select>
         <label for="interior">Interior rendering</label><select id="interior"><option value="invert">Exact RGB inversion</option><option value="adaptive">Adaptive black / white</option><option value="native">Native-style white</option></select>
         <label for="perimeter">Perimeter style</label><select id="perimeter"><option value="adaptive">Local adaptive black / white</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select>
-        <div class="range-heading"><label for="thickness">Perimeter thickness</label><output id="thicknessValue" for="thickness">1 px</output></div><input id="thickness" type="range" min="0" max="8" step="0.25" value="1"><div class="range-labels"><span>0 px</span><span>8 px</span></div><div class="chips" aria-label="Quick thickness"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
+        <div class="range-heading"><label for="thickness">Perimeter thickness</label><output id="thicknessValue" for="thickness">1 px</output></div><input id="thickness" type="range" min="0" max="8" step="0.25" value="1"><div class="range-labels"><span>0 px</span><span>8 px</span></div><div class="chips" role="group" aria-label="Quick thickness"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
       </div>
-      <div class="explanation"><span class="info-icon">i</span><p><strong>A cursor that reacts to its surroundings.</strong> The fill inverts the surface underneath; the edge can choose black or white locally, even across a split background.</p></div>
+      <div class="explanation"><p><strong>A cursor that reacts to its surroundings.</strong> The fill inverts the surface underneath; the edge can choose black or white locally, even across a split background.</p></div>
     </aside>
   </div>
   <footer><p><strong>Browser illustration</strong> · Samples only this stage. It doesn’t change your system cursor or capture your desktop. Geometry and adaptation are approximations of the native effect.</p><div><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma</a><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility</a></div></footer>
