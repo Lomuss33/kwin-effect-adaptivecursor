@@ -1,14 +1,171 @@
 'use strict';
-const $ = id => document.getElementById(id), canvas = $('canvas'), ctx = canvas.getContext('2d'), stage = $('stage');
-let x = .5, y = .5;
-function background(w,h) {
- const mode=$('background').value;
- if(mode==='gradient'){const g=ctx.createLinearGradient(0,0,w,0);g.addColorStop(0,'#10151d');g.addColorStop(.5,'#8a8e97');g.addColorStop(1,'#fafafa');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
- if(mode==='split'){ctx.fillStyle='#161b23';ctx.fillRect(0,0,w/2,h);ctx.fillStyle='#f3f4f6';ctx.fillRect(w/2,0,w/2,h)}
- if(mode==='checker'){const s=32;for(let j=0;j<h;j+=s)for(let i=0;i<w;i+=s){ctx.fillStyle=((i/s+j/s)%2)?'#242b37':'#e9edf4';ctx.fillRect(i,j,s,s)}}
- if(mode==='colors'){const g=ctx.createLinearGradient(0,0,w,0);['#ec5d74','#f9d15b','#6cceab','#5b9df5','#a875e8'].forEach((c,i)=>g.addColorStop(i/4,c));ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
- if(mode==='dots'){ctx.fillStyle='#e7e9ef';ctx.fillRect(0,0,w,h);ctx.fillStyle='#414b5b';for(let j=12;j<h;j+=24)for(let i=12;i<w;i+=24){ctx.beginPath();ctx.arc(i,j,3,0,Math.PI*2);ctx.fill()}}
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+const backgroundCanvas = document.createElement('canvas');
+const bg = backgroundCanvas.getContext('2d', { willReadFrequently: true });
+const maskCanvas = document.createElement('canvas');
+const mask = maskCanvas.getContext('2d', { willReadFrequently: true });
+const presets = {
+  smart: { name: 'Smart Contrast', shape: 'minimal', interior: 'invert', perimeter: 'adaptive', thickness: 1 },
+  compact: { name: 'Compact Recommended', shape: 'minimal', interior: 'invert', perimeter: 'adaptive', thickness: 2 },
+  invert: { name: 'Exact Inversion', shape: 'classic', interior: 'invert', perimeter: 'none', thickness: 0 },
+  native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', thickness: 1 },
+};
+let x = .5, y = .48, frame = 0, surfaceDirty = true;
+let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
+const cursorWidth = 58, cursorHeight = 76, pad = 10;
+
+function path(context, shape) {
+  context.beginPath();
+  context.moveTo(0, 0);
+  if (shape === 'minimal') {
+    context.lineTo(2, 58); context.lineTo(16, 43); context.lineTo(26, 65);
+    context.lineTo(34, 61); context.lineTo(24, 39); context.lineTo(45, 39);
+  } else {
+    context.lineTo(2, 63); context.lineTo(17, 48); context.lineTo(27, 69);
+    context.lineTo(37, 64); context.lineTo(27, 43); context.lineTo(49, 43);
+  }
+  context.closePath();
 }
-function path(px,py){ctx.beginPath();ctx.moveTo(px,py);if($('shape').value==='minimal'){ctx.lineTo(px+2,py+58);ctx.lineTo(px+16,py+43);ctx.lineTo(px+26,py+65);ctx.lineTo(px+34,py+61);ctx.lineTo(px+24,py+39);ctx.lineTo(px+45,py+39)}else{ctx.lineTo(px+2,py+63);ctx.lineTo(px+17,py+48);ctx.lineTo(px+27,py+69);ctx.lineTo(px+37,py+64);ctx.lineTo(px+27,py+43);ctx.lineTo(px+49,py+43)}ctx.closePath()}
-function draw(){const dpr=window.devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);background(w,h);let px=x*w,py=y*h;const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);function sample(a,b){let ix=Math.max(0,Math.min(canvas.width-1,Math.floor(a*dpr))),iy=Math.max(0,Math.min(canvas.height-1,Math.floor(b*dpr))),k=(iy*canvas.width+ix)*4;return [pixels.data[k],pixels.data[k+1],pixels.data[k+2]]}ctx.save();path(px,py);ctx.clip();if($('interior').value==='invert'){ctx.globalCompositeOperation='difference';ctx.fillStyle='#fff';ctx.fillRect(px,py,55,75)}else if($('interior').value==='adaptive'){for(let j=0;j<75;j+=2)for(let i=0;i<55;i+=2){const c=sample(px+i,py+j);ctx.fillStyle=(.2126*c[0]+.7152*c[1]+.0722*c[2])>128?'#000':'#fff';ctx.fillRect(px+i,py+j,2,2)}}else{ctx.fillStyle='#fff';ctx.fillRect(px,py,55,75)}ctx.restore();let t=Number($('thickness').value),edge=$('perimeter').value;if(t&&edge!=='none'){path(px,py);ctx.lineWidth=t*2;ctx.lineJoin='round';if(edge==='adaptive'){const gradient=ctx.createLinearGradient(px,py,px+45,py+65);for(let n=0;n<=10;n++){let c=sample(px+45*n/10,py+65*n/10);gradient.addColorStop(n/10,(.2126*c[0]+.7152*c[1]+.0722*c[2])>128?'#000':'#fff')}ctx.strokeStyle=gradient}else ctx.strokeStyle=edge;ctx.stroke();} }
-function position(e){const r=stage.getBoundingClientRect();x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));draw()}stage.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)position(e)});stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);position(e)});stage.addEventListener('keydown',e=>{let dx=0,dy=0;if(e.key==='ArrowLeft')dx=-.02;else if(e.key==='ArrowRight')dx=.02;else if(e.key==='ArrowUp')dy=-.02;else if(e.key==='ArrowDown')dy=.02;else return;e.preventDefault();x=Math.max(0,Math.min(1,x+dx));y=Math.max(0,Math.min(1,y+dy));draw()});$('center').onclick=()=>{x=.5;y=.5;draw()};for(const id of ['background','shape','interior','perimeter','thickness'])$(id).addEventListener('input',()=>{$('thicknessValue').textContent=$('thickness').value+' px';draw()});$('preset').addEventListener('change',()=>{const p=$('preset').value;$('shape').value='minimal';$('interior').value=p==='native'?'native':'invert';$('perimeter').value=p==='native'?'black':p==='invert'?'none':'adaptive';$('thickness').value=p==='compact'?2:1;$('thicknessValue').textContent=$('thickness').value+' px';draw()});new ResizeObserver(draw).observe(stage);draw();
+function checker(context, left, top, width, height, size, a, b) {
+  context.fillStyle = a; context.fillRect(left, top, width, height);
+  context.fillStyle = b;
+  for (let row = 0; row * size < height; row++) for (let col = 0; col * size < width; col++) {
+    if ((row + col) % 2) context.fillRect(left + col * size, top + row * size, Math.min(size, width - col * size), Math.min(size, height - row * size));
+  }
+}
+function gradient(context, left, top, width, height, colors) {
+  const g = context.createLinearGradient(left, top, left + width, top);
+  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+  context.fillStyle = g; context.fillRect(left, top, width, height);
+}
+function drawSurface() {
+  const w = stageWidth, h = stageHeight, mode = $('background').value;
+  bg.setTransform(scale, 0, 0, scale, 0, 0);
+  if (mode === 'all') {
+    const col = w / 4, row = h / 2;
+    bg.fillStyle = '#171d26'; bg.fillRect(0, 0, col, row);
+    bg.fillStyle = '#808080'; bg.fillRect(col, 0, col, row);
+    gradient(bg, col * 2, 0, col, row, ['#141923', '#fff']);
+    checker(bg, col * 3, 0, col, row, 12, '#f1f3f5', '#252b33');
+    bg.fillStyle = '#f3f4f6'; bg.fillRect(0, row, col / 2, row);
+    bg.fillStyle = '#11151d'; bg.fillRect(col / 2, row, col / 2, row);
+    gradient(bg, col, row, col, row, ['#e75b74', '#f4c754', '#68cfa9', '#5a9df0', '#9d78e4']);
+    checker(bg, col * 2, row, col, row, 6, '#28d9cd', '#d728b7');
+    bg.fillStyle = '#2563eb'; bg.fillRect(col * 3, row, col, row);
+    bg.fillStyle = '#f7cd37'; bg.fillRect(col * 3.5, row, col / 2, row);
+  } else if (mode === 'gradient') gradient(bg, 0, 0, w, h, ['#10151d', '#808080', '#fff']);
+  else if (mode === 'split') { bg.fillStyle = '#141922'; bg.fillRect(0, 0, w / 2, h); bg.fillStyle = '#f7f8fa'; bg.fillRect(w / 2, 0, w / 2, h); }
+  else if (mode === 'checker') checker(bg, 0, 0, w, h, 24, '#f2f4f7', '#242b35');
+  else if (mode === 'spectrum') gradient(bg, 0, 0, w, h, ['#e75b74', '#f4c754', '#68cfa9', '#5a9df0', '#9d78e4']);
+  else if (mode === 'dots') {
+    bg.fillStyle = '#e8ebf0'; bg.fillRect(0, 0, w, h); bg.fillStyle = '#374151';
+    for (let row = 10; row < h; row += 20) for (let col = 10; col < w; col += 20) { bg.beginPath(); bg.arc(col, row, 3, 0, Math.PI * 2); bg.fill(); }
+  } else { bg.fillStyle = $('customColor').value; bg.fillRect(0, 0, w, h); }
+  backgroundPixels = bg.getImageData(0, 0, backgroundCanvas.width, backgroundCanvas.height);
+  surfaceDirty = false;
+}
+function sample(pixelX, pixelY) {
+  const ix = Math.max(0, Math.min(backgroundCanvas.width - 1, pixelX));
+  const iy = Math.max(0, Math.min(backgroundCanvas.height - 1, pixelY));
+  const i = (iy * backgroundCanvas.width + ix) * 4;
+  return [backgroundPixels.data[i], backgroundPixels.data[i + 1], backgroundPixels.data[i + 2]];
+}
+function hex(color) { return '#' + color.map(c => c.toString(16).padStart(2, '0')).join('').toUpperCase(); }
+function isLight(color) {
+  const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  return .2126 * linear(color[0]) + .7152 * linear(color[1]) + .0722 * linear(color[2]) > .18;
+}
+function paintCursor(px, py) {
+  const thickness = Number($('thickness').value);
+  const mw = Math.ceil((cursorWidth + pad * 2) * scale), mh = Math.ceil((cursorHeight + pad * 2) * scale);
+  maskCanvas.width = mw; maskCanvas.height = mh;
+  mask.setTransform(scale, 0, 0, scale, pad * scale, pad * scale);
+  path(mask, $('shape').value);
+  mask.lineWidth = thickness * 2; mask.lineJoin = 'round'; mask.strokeStyle = '#f00';
+  if (thickness > 0 && $('perimeter').value !== 'none') mask.stroke();
+  mask.fillStyle = '#0f0'; mask.fill();
+  const image = mask.getImageData(0, 0, mw, mh), data = image.data;
+  const originX = Math.round((px - pad) * scale), originY = Math.round((py - pad) * scale);
+  const interior = $('interior').value, perimeter = $('perimeter').value;
+  for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+    const k = (j * mw + i) * 4, alpha = data[k + 3];
+    if (!alpha) continue;
+    const base = sample(originX + i, originY + j);
+    const light = isLight(base);
+    const edgeColor = perimeter === 'black' ? 0 : perimeter === 'white' ? 255 : light ? 0 : 255;
+    const fill = interior === 'invert' ? base.map(c => 255 - c) : interior === 'adaptive' ? [light ? 0 : 255, light ? 0 : 255, light ? 0 : 255] : [255, 255, 255];
+    // The mask's red and green channels identify the outline and fill. Their
+    // coverage also preserves antialiasing at both boundaries.
+    const total = data[k] + data[k + 1];
+    const mix = total ? data[k + 1] / total : 1;
+    data[k] = Math.round(edgeColor * (1 - mix) + fill[0] * mix);
+    data[k + 1] = Math.round(edgeColor * (1 - mix) + fill[1] * mix);
+    data[k + 2] = Math.round(edgeColor * (1 - mix) + fill[2] * mix);
+  }
+  mask.setTransform(1, 0, 0, 1, 0, 0); mask.putImageData(image, 0, 0);
+  ctx.drawImage(maskCanvas, originX, originY);
+}
+function draw() {
+  frame = 0;
+  const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (!w || !h) return;
+  if (w !== stageWidth || h !== stageHeight || scale !== dpr) {
+    stageWidth = w; stageHeight = h; scale = dpr;
+    canvas.width = backgroundCanvas.width = Math.round(w * scale);
+    canvas.height = backgroundCanvas.height = Math.round(h * scale);
+    surfaceDirty = true;
+  }
+  if (surfaceDirty) drawSurface();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(backgroundCanvas, 0, 0);
+  const px = x * w, py = y * h;
+  paintCursor(px, py);
+  const color = sample(Math.round(px * scale), Math.round(py * scale));
+  const inverted = color.map(c => 255 - c);
+  $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
+  $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
+}
+function requestDraw(dirty = false) { surfaceDirty ||= dirty; if (!frame) frame = requestAnimationFrame(draw); }
+function updateControls(presetName) {
+  $('stageState').textContent = presetName || 'Custom';
+  $('thicknessValue').textContent = `${Number($('thickness').value)} px`;
+  document.querySelectorAll('.preset').forEach(button => {
+    const selected = presets[button.dataset.preset]?.name === presetName;
+    button.classList.toggle('selected', selected); button.setAttribute('aria-pressed', String(selected));
+  });
+  document.querySelectorAll('[data-width]').forEach(button => button.classList.toggle('active', Number(button.dataset.width) === Number($('thickness').value)));
+  requestDraw();
+}
+function applyPreset(key) {
+  const preset = presets[key];
+  for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).value = preset[id];
+  updateControls(preset.name);
+}
+function position(event) {
+  const rect = stage.getBoundingClientRect();
+  x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  requestDraw();
+}
+stage.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || event.buttons) position(event); });
+stage.addEventListener('pointerdown', event => { stage.setPointerCapture(event.pointerId); position(event); });
+stage.addEventListener('keydown', event => {
+  const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (!direction) return;
+  event.preventDefault(); const step = event.shiftKey ? 10 : 2;
+  x = Math.max(0, Math.min(1, x + direction[0] * step / stage.clientWidth));
+  y = Math.max(0, Math.min(1, y + direction[1] * step / stage.clientHeight)); requestDraw();
+});
+document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
+document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
+for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
+$('background').addEventListener('change', () => { $('surfaceLabel').textContent = $('background').selectedOptions[0].textContent; requestDraw(true); });
+$('customColor').addEventListener('input', () => { $('background').value = 'solid'; $('surfaceLabel').textContent = 'Custom color'; requestDraw(true); });
+$('center').addEventListener('click', () => { x = .5; y = .48; requestDraw(); });
+$('reset').addEventListener('click', () => { $('background').value = 'all'; $('surfaceLabel').textContent = 'All surfaces'; x = .5; y = .48; applyPreset('smart'); requestDraw(true); });
+$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark theme' : 'Light theme'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
+new ResizeObserver(() => requestDraw()).observe(stage);
+applyPreset('smart');
