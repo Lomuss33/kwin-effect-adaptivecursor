@@ -579,6 +579,15 @@ private Q_SLOTS:
         auto *tabTuning = window.findChild<QPushButton *>(QStringLiteral("tabTuningButton"));
         QVERIFY(splitter && stageCard && preview && dock && stack && profileGrid && granStrip);
         QVERIFY(smartCard && compactCard && applyBtn && headerTitle && tabTuning);
+        // Missing KI18n arguments expand into long diagnostic markers on some
+        // versions and can force the entire scroll page wider than its viewport.
+        for (int i = 0; i < 6; ++i) {
+            auto *chip = window.findChild<QPushButton *>(QStringLiteral("thicknessChip_%1").arg(i));
+            QVERIFY(chip);
+            QVERIFY2(!chip->text().contains(QStringLiteral("I18N_ARGUMENT_MISSING")), qPrintable(chip->text()));
+            QVERIFY(chip->text().endsWith(QStringLiteral(" px")));
+        }
+
 
         const auto topLeftIn = [](QWidget *w, QWidget *ancestor) { return w->mapTo(ancestor, QPoint(0, 0)); };
 

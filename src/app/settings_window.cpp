@@ -1577,7 +1577,7 @@ QWidget *SettingsWindow::buildPresetsPage()
         const QString numStr = (std::abs(val - std::round(val)) < 0.01)
             ? QString::number(int(std::round(val)))
             : QString::number(val, 'f', 1);
-        auto *chip = new QPushButton(i18n("%1 px").arg(numStr), chipBox);
+        auto *chip = new QPushButton(i18n("%1 px", numStr), chipBox);
         chip->setObjectName(QStringLiteral("thicknessChip_%1").arg(int(i)));
         chip->setCheckable(true);
         chip->setCursor(Qt::PointingHandCursor);
@@ -2570,19 +2570,19 @@ void SettingsWindow::updatePipelineAndIniExport()
         stageValues[0] = i18n("Local BG FBO");
         switch (m_state.decisionGranularity) {
         case 1:
-            passes << i18n("[2. Regional Stats (r=%1 px, H=%2)]")
-                          .arg(m_state.regionalRadius, 0, 'f', 1)
-                          .arg(m_state.decisionHysteresis, 0, 'f', 3);
-            stageValues[1] = i18n("Regional %1 px").arg(m_state.regionalRadius, 0, 'f', 1);
+            passes << i18n("[2. Regional Stats (r=%1 px, H=%2)]",
+                          QString::number(m_state.regionalRadius, 'f', 1),
+                          QString::number(m_state.decisionHysteresis, 'f', 3));
+            stageValues[1] = i18n("Regional %1 px", QString::number(m_state.regionalRadius, 'f', 1));
             break;
         case 2:
             passes << i18n("[2. Whole-Cursor Reduction]");
             stageValues[1] = i18n("Whole Cursor");
             break;
         case 3:
-            passes << i18n("[2. Intelligent Auto (range ≥ %1)]")
-                          .arg(m_state.automaticComplexityThreshold, 0, 'f', 2);
-            stageValues[1] = i18n("Auto ≥%1").arg(m_state.automaticComplexityThreshold, 0, 'f', 2);
+            passes << i18n("[2. Intelligent Auto (range ≥ %1)]",
+                          QString::number(m_state.automaticComplexityThreshold, 'f', 2));
+            stageValues[1] = i18n("Auto ≥%1", QString::number(m_state.automaticComplexityThreshold, 'f', 2));
             break;
         default:
             passes << i18n("[2. Per-Pixel Sampling]");
@@ -2594,9 +2594,9 @@ void SettingsWindow::updatePipelineAndIniExport()
             : i18n("Native Shape");
         const QString edge = (m_state.outlineStyle == 4 || m_state.outlineWidth <= 0.0)
             ? i18n("No Edge")
-            : i18n("%1 (%2 px)").arg(m_outlineStyleCombo->currentText()).arg(m_state.outlineWidth, 0, 'f', 2);
-        passes << i18n("[3. %1 + %2]").arg(m_renderModeCombo->currentText(), edge);
-        passes << i18n("[4. Premult Composite (%1)]").arg(geom);
+            : i18n("%1 (%2 px)", m_outlineStyleCombo->currentText(), QString::number(m_state.outlineWidth, 'f', 2));
+        passes << i18n("[3. %1 + %2]", m_renderModeCombo->currentText(), edge);
+        passes << i18n("[4. Premult Composite (%1)]", geom);
 
         QString shortMode;
         switch (m_state.renderMode) {
@@ -2615,7 +2615,7 @@ void SettingsWindow::updatePipelineAndIniExport()
         }
         const QString shortEdge = (m_state.outlineStyle == 4 || m_state.outlineWidth <= 0.0)
             ? i18n("No edge")
-            : i18n("%1 px").arg(m_state.outlineWidth, 0, 'f', 2);
+            : i18n("%1 px", QString::number(m_state.outlineWidth, 'f', 2));
         stageValues[2] = QStringLiteral("%1 · %2").arg(shortMode, shortEdge);
         stageValues[3] = geom;
         stageTooltips = {{passes.at(0), passes.at(1), passes.at(2), passes.at(3)}};
@@ -2746,7 +2746,7 @@ void SettingsWindow::saveCurrentAsUserProfile()
             this,
             QMessageBox::Question,
             i18n("Overwrite Profile?"),
-            i18n("A profile named '%1' already exists. Overwrite it?").arg(existing->name),
+            i18n("A profile named '%1' already exists. Overwrite it?", existing->name),
             QMessageBox::Yes | QMessageBox::Cancel,
             QMessageBox::Cancel);
         if (answer != QMessageBox::Yes) {
@@ -2798,7 +2798,7 @@ void SettingsWindow::deleteSelectedUserProfile()
             this,
             QMessageBox::Warning,
             i18n("Cannot Delete Profile"),
-            i18n("Could not delete profile '%1' from adaptivecursorrc.").arg(name));
+            i18n("Could not delete profile '%1' from adaptivecursorrc.", name));
         return;
     }
     refreshUserProfilesCombo();
@@ -2990,7 +2990,7 @@ void SettingsWindow::updateStageBadge()
             }
             const QString edgePart = (m_state.outlineStyle == 4 || m_state.outlineWidth <= 0.0)
                 ? i18n("No edge")
-                : i18n("%1 px edge").arg(m_state.outlineWidth, 0, 'f', 2);
+                : i18n("%1 px edge", QString::number(m_state.outlineWidth, 'f', 2));
             m_styleSummaryPill->setText(
                 QStringLiteral("%1 · %2 · %3").arg(shapeShort, edgePart, granShort));
         }
@@ -3010,14 +3010,14 @@ void SettingsWindow::updateStageBadge()
             switch (m_state.decisionGranularity) {
             case 1:
                 m_spatialStatusPill->setText(
-                    i18n("Regional · r=%1 px").arg(m_state.regionalRadius, 0, 'f', 1));
+                    i18n("Regional · r=%1 px", QString::number(m_state.regionalRadius, 'f', 1)));
                 break;
             case 2:
                 m_spatialStatusPill->setText(i18n("Whole-cursor"));
                 break;
             case 3:
                 m_spatialStatusPill->setText(
-                    i18n("Auto · ≥%1").arg(m_state.automaticComplexityThreshold, 0, 'f', 2));
+                    i18n("Auto · ≥%1", QString::number(m_state.automaticComplexityThreshold, 'f', 2)));
                 break;
             default:
                 m_spatialStatusPill->setText(i18n("Per-pixel"));
@@ -3032,10 +3032,10 @@ void SettingsWindow::updateStageBadge()
             m_solverStatusPill->setText(i18n("Binary B/W"));
         } else if (m_state.renderMode == 3 || m_state.renderMode == 4) {
             m_solverStatusPill->setText(
-                i18n("Min contrast %1:1").arg(m_state.minimumContrast, 0, 'f', 1));
+                i18n("Min contrast %1:1", QString::number(m_state.minimumContrast, 'f', 1)));
         } else {
             m_solverStatusPill->setText(
-                i18n("Inversion %1%").arg(qRound(m_state.inversionStrength * 100.0)));
+                i18n("Inversion %1%", qRound(m_state.inversionStrength * 100.0)));
         }
     }
     if (m_threshStatusPill) {
@@ -3045,7 +3045,7 @@ void SettingsWindow::updateStageBadge()
             m_threshStatusPill->setText(i18n("Inactive in current mode"));
         } else {
             m_threshStatusPill->setText(
-                i18n("Crossover Y=%1").arg(m_state.adaptiveThreshold, 0, 'f', 3));
+                i18n("Crossover Y=%1", QString::number(m_state.adaptiveThreshold, 'f', 3)));
         }
     }
 }
