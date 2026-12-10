@@ -15,6 +15,8 @@
 #include <array>
 #include <memory>
 
+class QComboBox;
+class QResizeEvent;
 class QToolButton;
 
 class AdaptiveCursorPreview final : public QWidget
@@ -96,8 +98,19 @@ public:
     void setCustomBackgroundColor(const QColor &color);
     QColor customBackgroundColor() const;
 
+    // Modify or invert colors for the currently selected background mode without switching modes.
+    void setModePrimaryColor(const QColor &color);
+    QColor modePrimaryColor() const;
+    void setModeSecondaryColor(const QColor &color);
+    QColor modeSecondaryColor() const;
+    bool currentModeSupportsSecondaryColor() const;
+    void invertModeColors();
+    void resetModeColors();
+
     void setCursorNormalizedPosition(const QPointF &position);
     QPointF cursorNormalizedPosition() const;
+    void setShowInspectorBar(bool show);
+    bool showInspectorBar() const;
     QRectF canvasRect() const;
     QString inspectorSummary() const;
     Telemetry latestTelemetry() const;
@@ -114,13 +127,26 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void changeEvent(QEvent *event) override;
 
 private:
     struct CachedIntegral;
+    struct ModePalette {
+        QColor primary;
+        QColor secondary;
+        bool twoColor = false;
+        bool customized = false;
+        bool inverted = false;
+    };
+    static ModePalette defaultModePalette(BackgroundSample sample);
 
-    void updateSampleButtons();
-    void updateCustomColorButtonIcon();
+    QIcon makeColorSwatchIcon(const QColor &color) const;
+    QIcon makeSamplePreviewIcon(BackgroundSample sample) const;
+    void refreshSampleComboIcons();
+    void updateSampleControls();
+    void updateColorControlButtons();
+    void applyControlsBarStyle();
     void updateCursorFromWidgetPos(const QPointF &widgetPos);
     void ensureCachedScene(const QSize &size);
     void refreshInspectorForScene(const QRect &box,
@@ -146,12 +172,16 @@ private:
 
     BackgroundSample m_backgroundSample = Panorama;
     QColor m_customBackgroundColor = QColor(0x2d, 0x37, 0x48);
+    std::array<ModePalette, 9> m_modePalettes{};
     QPointF m_cursorNormalizedPos = QPointF(0.5, 0.5);
     bool m_dragging = false;
 
     QImage m_cachedBackground;
     BackgroundSample m_cachedSample = Panorama;
-    QColor m_cachedCustomColor;
+    QColor m_cachedPrimaryColor;
+    QColor m_cachedSecondaryColor;
+    bool m_cachedCustomized = false;
+    bool m_cachedInverted = false;
     QSize m_cachedSize;
     std::unique_ptr<CachedIntegral> m_cachedIntegral;
 
@@ -162,8 +192,13 @@ private:
     QString m_inspectorSummary;
     Telemetry m_latestTelemetry;
 
-    std::array<QToolButton *, 9> m_sampleButtons{};
+    QComboBox *m_sampleCombo = nullptr;
     QToolButton *m_pickColorButton = nullptr;
+    QToolButton *m_pickSecondaryColorButton = nullptr;
+    QToolButton *m_invertColorsButton = nullptr;
+    QToolButton *m_resetColorsButton = nullptr;
     QToolButton *m_centerButton = nullptr;
     QWidget *m_controlsBar = nullptr;
+    bool m_compactColorButtons = false;
+    bool m_showInspectorBar = true;
 };

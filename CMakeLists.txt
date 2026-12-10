@@ -159,6 +159,7 @@ set(adaptivecursor_app_sources
     src/app/telemetry_widgets.h
     src/app/user_profiles.cpp
     src/app/user_profiles.h
+    src/app/app.qrc
     src/app/cursor_presets.h
     src/kcm/adaptivecursor_preview.cpp
     src/kcm/adaptivecursor_preview.h
@@ -316,6 +317,7 @@ if(BUILD_TESTING)
         src/app/user_profiles.cpp
         src/app/user_profiles.h
         src/app/cursor_presets.h
+        src/app/app.qrc
         src/kcm/adaptivecursor_preview.cpp
         src/kcm/adaptivecursor_preview.h
         src/kcm/kcm.qrc

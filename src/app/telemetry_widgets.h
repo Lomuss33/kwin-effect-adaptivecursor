@@ -21,6 +21,7 @@ public:
     explicit PixelLoupeWidget(QWidget *parent = nullptr);
 
     void setTelemetry(const AdaptiveCursorPreview::Telemetry &telemetry);
+    void setCompactMode(bool compact);
 
     [[nodiscard]] QSize minimumSizeHint() const override;
     [[nodiscard]] QSize sizeHint() const override;
@@ -30,6 +31,7 @@ protected:
 
 private:
     AdaptiveCursorPreview::Telemetry m_telemetry;
+    bool m_compactMode = false;
 };
 
 class ContrastScopeWidget final : public QWidget
@@ -41,6 +43,7 @@ public:
 
     void setState(const CursorSettingsState &state);
     void setTelemetry(const AdaptiveCursorPreview::Telemetry &telemetry);
+    void setCompactMode(bool compact);
 
     [[nodiscard]] QSize minimumSizeHint() const override;
     [[nodiscard]] QSize sizeHint() const override;
@@ -51,6 +54,7 @@ protected:
 private:
     CursorSettingsState m_state;
     AdaptiveCursorPreview::Telemetry m_telemetry;
+    bool m_compactMode = false;
 };
 
 } // namespace AdaptiveCursorApp

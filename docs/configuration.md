@@ -110,5 +110,13 @@ from the Studio **Saved:** bar or selected with `--preset <name>`. Studio
 also watches `~/.config/kwinrc` (`QFileSystemWatcher`) to stay synchronized with
 external CLI/KCM changes when there are no unsaved edits, includes an **Import…**
 dialog on the **System & Pipeline** page to apply pasted `[Effect-adaptivecursor]`
-INI snippets, and provides a custom **Hex / …** background color swatch in the
-interactive preview.
+INI snippets. The interactive preview toolbar picks a background sample from a
+menu, and its color swatches recolor the active sample (primary and, for
+two-color samples, secondary), with **Invert** and **Reset** for the current
+sample.
+
+The Studio window adapts down to 360 × 480 logical pixels. Below 720 px wide
+(or in a tall portrait window) the stage stacks above the controls, header
+actions move to a full-width second row, form labels move above their fields,
+and preset cards, segmented choices, and pipeline stages reflow into fewer
+columns.
