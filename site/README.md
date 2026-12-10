@@ -12,11 +12,12 @@ the contact point. The stage captures the drag so it can continue beyond its
 edges, making the bottom of the surface reachable. A mouse or pen stays aligned
 with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
 
-Run the pointer mapping checks with `node --test site/tests/pointer.test.js`.
+Run the demo checks with `node --test site/tests/*.test.js`.
 
 The stage is generated locally in the browser; it does not read the desktop,
-change cursor settings, or contact a service. Its geometry and local black/white
-decision are simplified illustrations, not the KWin shader implementation.
+change cursor settings, or contact a service. Its arrow geometry, preview scaling and regional black/white decision follow
+the native Studio preview. Cursor themes, KWin GPU processing and temporal
+hysteresis are not reproduced in the browser.
 The real effect is verified for the configuration described in
 [COMPATIBILITY.md](../COMPATIBILITY.md).
 
