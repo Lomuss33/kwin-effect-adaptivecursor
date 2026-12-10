@@ -9,25 +9,20 @@ const bg = backgroundCanvas.getContext('2d', { willReadFrequently: true });
 const maskCanvas = document.createElement('canvas');
 const mask = maskCanvas.getContext('2d', { willReadFrequently: true });
 const presets = {
-  smart: { name: 'Smart Contrast', shape: 'minimal', interior: 'invert', perimeter: 'adaptive', thickness: 1 },
-  compact: { name: 'Compact Recommended', shape: 'minimal', interior: 'invert', perimeter: 'adaptive', thickness: 2 },
-  invert: { name: 'Exact Inversion', shape: 'classic', interior: 'invert', perimeter: 'none', thickness: 0 },
-  native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', thickness: 1 },
+  smart: { name: 'Smart Contrast', shape: 'minimal', interior: 'invert', perimeter: 'adaptive', granularity: 'regional', thickness: 1 },
+  compact: { name: 'Compact Recommended', shape: 'minimal', interior: 'invert', perimeter: 'adaptive', granularity: 'regional', thickness: 2 },
+  invert: { name: 'Exact Inversion', shape: 'classic', interior: 'invert', perimeter: 'none', granularity: 'pixel', thickness: 0 },
+  native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', granularity: 'pixel', thickness: 1 },
 };
 let x = .5, y = .48, frame = 0, surfaceDirty = true;
 let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
-const cursorWidth = 58, cursorHeight = 76, pad = 10;
+const maxCursorHeight = 96;
 
-function path(context, shape) {
+function path(context, shape, unit) {
+  const points = cursorPaths[shape];
   context.beginPath();
-  context.moveTo(0, 0);
-  if (shape === 'minimal') {
-    context.lineTo(2, 58); context.lineTo(16, 43); context.lineTo(26, 65);
-    context.lineTo(34, 61); context.lineTo(24, 39); context.lineTo(45, 39);
-  } else {
-    context.lineTo(2, 63); context.lineTo(17, 48); context.lineTo(27, 69);
-    context.lineTo(37, 64); context.lineTo(27, 43); context.lineTo(49, 43);
-  }
+  context.moveTo(points[0][0] * unit, points[0][1] * unit);
+  for (const [px, py] of points.slice(1)) context.lineTo(px * unit, py * unit);
   context.closePath();
 }
 function checker(context, left, top, width, height, size, a, b) {
@@ -75,31 +70,56 @@ function sample(pixelX, pixelY) {
   return [backgroundPixels.data[i], backgroundPixels.data[i + 1], backgroundPixels.data[i + 2]];
 }
 function hex(color) { return '#' + color.map(c => c.toString(16).padStart(2, '0')).join('').toUpperCase(); }
-function isLight(color) {
-  const linear = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
-  return .2126 * linear(color[0]) + .7152 * linear(color[1]) + .0722 * linear(color[2]) > .18;
+// The native preview averages encoded RGB over a box before its binary
+// threshold. Limit the integral table to the cursor's local drawing area.
+function regionalTable(left, top, width, height) {
+  const stride = width + 1;
+  const tables = Array.from({ length: 3 }, () => new Float64Array(stride * (height + 1)));
+  for (let row = 1; row <= height; row++) {
+    const running = [0, 0, 0];
+    for (let col = 1; col <= width; col++) {
+      const color = sample(left + col - 1, top + row - 1);
+      for (let c = 0; c < 3; c++) {
+        running[c] += color[c];
+        tables[c][row * stride + col] = tables[c][(row - 1) * stride + col] + running[c];
+      }
+    }
+  }
+  return (x, y, radius) => {
+    const x0 = Math.max(0, -left, x - radius - left), x1 = Math.min(width, backgroundCanvas.width - left, x + radius - left + 1);
+    const y0 = Math.max(0, -top, y - radius - top), y1 = Math.min(height, backgroundCanvas.height - top, y + radius - top + 1);
+    const area = (x1 - x0) * (y1 - y0);
+    return tables.map(t => (t[y1 * stride + x1] - t[y0 * stride + x1] - t[y1 * stride + x0] + t[y0 * stride + x0]) / area);
+  };
 }
 function paintCursor(px, py) {
   const thickness = Number($('thickness').value);
-  const mw = Math.ceil((cursorWidth + pad * 2) * scale), mh = Math.ceil((cursorHeight + pad * 2) * scale);
+  const metrics = previewMetrics(stageWidth, stageHeight, thickness);
+  const pad = metrics.padding;
+  const mw = Math.ceil((metrics.unit * .74 + pad * 2) * scale);
+  const mh = Math.ceil((metrics.unit * .96 + pad * 2) * scale);
   maskCanvas.width = mw; maskCanvas.height = mh;
   mask.setTransform(scale, 0, 0, scale, pad * scale, pad * scale);
-  path(mask, $('shape').value);
-  mask.lineWidth = thickness * 2; mask.lineJoin = 'round'; mask.strokeStyle = '#f00';
+  path(mask, $('shape').value, metrics.unit);
+  mask.lineWidth = metrics.stroke * 2; mask.lineJoin = 'miter'; mask.strokeStyle = '#f00';
   if (thickness > 0 && $('perimeter').value !== 'none') mask.stroke();
   mask.fillStyle = '#0f0'; mask.fill();
   const image = mask.getImageData(0, 0, mw, mh), data = image.data;
   const originX = Math.round((px - pad) * scale), originY = Math.round((py - pad) * scale);
   const interior = $('interior').value, perimeter = $('perimeter').value;
+  const regional = $('granularity').value === 'regional';
+  const radius = Math.max(1, Math.round(3 * metrics.previewScale * .5 * scale));
+  const mean = regional ? regionalTable(originX - radius, originY - radius, mw + radius * 2, mh + radius * 2) : null;
   for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
-    const k = (j * mw + i) * 4, alpha = data[k + 3];
-    if (!alpha) continue;
-    const base = sample(originX + i, originY + j);
-    const light = isLight(base);
-    const edgeColor = perimeter === 'black' ? 0 : perimeter === 'white' ? 255 : light ? 0 : 255;
-    const fill = interior === 'invert' ? base.map(c => 255 - c) : interior === 'adaptive' ? [light ? 0 : 255, light ? 0 : 255, light ? 0 : 255] : [255, 255, 255];
-    // The mask's red and green channels identify the outline and fill. Their
-    // coverage also preserves antialiasing at both boundaries.
+    const k = (j * mw + i) * 4;
+    if (!data[k + 3]) continue;
+    const sampleX = originX + i, sampleY = originY + j;
+    if (sampleX < 0 || sampleY < 0 || sampleX >= backgroundCanvas.width || sampleY >= backgroundCanvas.height) continue;
+    const base = sample(sampleX, sampleY);
+    const needsChoice = interior === 'adaptive' || (perimeter === 'adaptive' && data[k] > 0);
+    const choice = needsChoice ? endpoint(mean ? mean(sampleX, sampleY, radius) : base) : 0;
+    const edgeColor = perimeter === 'black' ? 0 : perimeter === 'white' ? 255 : choice;
+    const fill = interior === 'invert' ? complement(base) : interior === 'adaptive' ? [choice, choice, choice] : [238, 245, 255];
     const total = data[k] + data[k + 1];
     const mix = total ? data[k + 1] / total : 1;
     data[k] = Math.round(edgeColor * (1 - mix) + fill[0] * mix);
@@ -124,7 +144,7 @@ function draw() {
   const px = x * w, py = y * h;
   paintCursor(px, py);
   const color = sample(Math.round(px * scale), Math.round(py * scale));
-  const inverted = color.map(c => 255 - c);
+  const inverted = complement(color);
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
 }
@@ -144,12 +164,12 @@ function updateControls(presetName) {
 }
 function applyPreset(key) {
   const preset = presets[key];
-  for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).value = preset[id];
+  for (const id of ['shape', 'interior', 'perimeter', 'granularity', 'thickness']) $(id).value = preset[id];
   updateControls(preset.name);
 }
 // The arrow extends down from its hotspot, so leave a gap below its entire
 // silhouette on touch devices. Mouse and pen retain direct positioning.
-const touchOffset = cursorHeight + 28;
+const touchOffset = maxCursorHeight + 28;
 let activePointer = null;
 function position(event) {
   const point = stagePointerPosition(stage.getBoundingClientRect(), event, touchOffset);
@@ -182,7 +202,7 @@ stage.addEventListener('keydown', event => {
 });
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
-for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
+for (const id of ['shape', 'interior', 'perimeter', 'granularity', 'thickness']) $(id).addEventListener('input', () => updateControls());
 $('background').addEventListener('change', () => requestDraw(true));
 $('customColor').addEventListener('input', () => { $('background').value = 'solid'; requestDraw(true); });
 $('center').addEventListener('click', () => { x = .5; y = .48; requestDraw(); });

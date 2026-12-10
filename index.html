@@ -8,6 +8,7 @@
   <title>Adaptive Cursor Studio — Try the effect</title>
   <link rel="stylesheet" href="style.css">
   <script src="pointer.js" defer></script>
+  <script src="render-model.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -38,11 +39,13 @@
         <label for="shape">Cursor shape</label><select id="shape"><option value="minimal">Minimal arrow</option><option value="classic">Native-style arrow</option></select>
         <label for="interior">Interior rendering</label><select id="interior"><option value="invert">Exact RGB inversion</option><option value="adaptive">Adaptive black / white</option><option value="native">Native-style white</option></select>
         <label for="perimeter">Perimeter style</label><select id="perimeter"><option value="adaptive">Local adaptive black / white</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select>
+        <label for="granularity">Adaptive decision</label><select id="granularity"><option value="regional">Regional (3 px)</option><option value="pixel">Per pixel</option></select>
+        <p class="control-hint">Regional groups nearby background colors; per-pixel responds to fine detail.</p>
         <div class="range-heading"><label for="thickness">Perimeter thickness</label><output id="thicknessValue" for="thickness">1 px</output></div><input id="thickness" type="range" min="0" max="8" step="0.25" value="1"><div class="range-labels"><span>0 px</span><span>8 px</span></div><div class="chips" role="group" aria-label="Quick thickness"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
       </div>
       <div class="explanation"><p><strong>A cursor that reacts to its surroundings.</strong> The fill inverts the surface underneath; the edge can choose black or white locally, even across a split background.</p></div>
     </aside>
   </div>
-  <footer><p><strong>Browser illustration</strong> · Samples only this stage. It doesn’t change your system cursor or capture your desktop. Geometry and adaptation are approximations of the native effect.</p><div><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma</a><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility</a></div></footer>
+  <footer><p><strong>Browser illustration</strong> · Samples only this stage. It doesn’t change your system cursor or capture your desktop. Native cursor themes and time-based GPU hysteresis cannot be reproduced by this browser preview.</p><div><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma</a><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility</a></div></footer>
 </main>
 </body></html>
