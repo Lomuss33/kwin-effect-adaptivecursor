@@ -50,18 +50,19 @@ workstation capture can be added later with a trusted capture path.
 
 ### Adaptive Cursor Studio app & System Settings control center
 
-The current Studio interface offers a responsive layout, quick profiles and an interactive stage. The following captures show its dark and light appearances:
+Adaptive Cursor Studio provides a responsive interface with an interactive stage,
+quick profiles, fine-tuning controls, and system diagnostics. These captures show
+all three tabs in the Studio and Light appearances:
 
-![Adaptive Cursor Studio in dark mode](assets/studio-dark-current.png)
+| Presets & Style | Fine Tuning | System & Pipeline |
+|:--|:--|:--|
+| ![Studio theme: presets and style](assets/studio-dark-presets.png) | ![Studio theme: fine tuning](assets/studio-dark-fine-tuning.png) | ![Studio theme: system and pipeline](assets/studio-dark-system.png) |
+| ![Light theme: presets and style](assets/studio-light-presets.png) | ![Light theme: fine tuning](assets/studio-light-fine-tuning.png) | ![Light theme: system and pipeline](assets/studio-light-system.png) |
 
-![Adaptive Cursor Studio in light mode](assets/studio-light-current.png)
-
-Try the [interactive browser demonstration](https://lomuss33.github.io/kwin-effect-adaptivecursor/). It illustrates the effect within its own stage; it does not change your system cursor or sample your desktop. The static source is in [site/](site/).
-
-
-![Adaptive Cursor configuration module inside KDE System Settings Desktop Effects showing quick presets, the interactive draggable preview, five primary controls, the separate KDE cursor theme button, and collapsed Advanced settings](assets/kcm-control-center.png)
-
-*Real KDE Plasma 6 System Settings screenshot of the integrated KCM module (`kwin_adaptivecursor_config`) on Fedora 45.*
+The effect also has a configuration module in KDE System Settings. Try the
+[interactive browser demonstration](https://lomuss33.github.io/kwin-effect-adaptivecursor/)
+to explore the cursor within a simulated stage; it does not change your system
+cursor or sample your desktop. The static source is in [site/](site/).
 
 ## Features
 
