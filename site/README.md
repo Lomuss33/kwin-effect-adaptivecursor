@@ -7,6 +7,13 @@ This directory is a dependency-free illustration of Adaptive Cursor. Open
 python3 -m http.server 8765 --directory site
 ```
 
+On a touchscreen, drag below the preview cursor; the cursor is offset above
+the contact point. The stage captures the drag so it can continue beyond its
+edges, making the bottom of the surface reachable. A mouse or pen stays aligned
+with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
+
+Run the pointer mapping checks with `node --test site/tests/pointer.test.js`.
+
 The stage is generated locally in the browser; it does not read the desktop,
 change cursor settings, or contact a service. Its geometry and local black/white
 decision are simplified illustrations, not the KWin shader implementation.
