@@ -11,6 +11,20 @@ It is different from a static XCursor theme: the cursor samples the already
 composited pixels below it, so the interior can invert arbitrary application
 content while the perimeter remains independently configurable.
 
+## Try it in your browser
+
+**[Open the interactive Adaptive Cursor demo](https://lomuss33.github.io/kwin-effect-adaptivecursor/)**
+
+Move the pointer across light, dark, patterned, and colorful surfaces; try
+Smart Contrast, Compact, Exact Inversion, and Native Cursor; then adjust the
+shape, interior, perimeter, and thickness. Touch and keyboard controls are
+supported, and the hotspot readout shows the sampled color and its RGB complement.
+
+The demo is an illustration confined to its own page. It does not sample the
+desktop, change the system cursor, or reproduce every KWin rendering detail.
+The real effect is available for KDE Plasma Wayland; check the exact KWin ABI
+before installing it.
+
 > **Verified release:** v0.2.7 is verified on Fedora 45 x86_64 with KWin
 > 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
@@ -59,10 +73,9 @@ all three tabs in the Studio and Light appearances:
 | ![Studio theme: presets and style](assets/studio-dark-presets.png) | ![Studio theme: fine tuning](assets/studio-dark-fine-tuning.png) | ![Studio theme: system and pipeline](assets/studio-dark-system.png) |
 | ![Light theme: presets and style](assets/studio-light-presets.png) | ![Light theme: fine tuning](assets/studio-light-fine-tuning.png) | ![Light theme: system and pipeline](assets/studio-light-system.png) |
 
-The effect also has a configuration module in KDE System Settings. Try the
-[interactive browser demonstration](https://lomuss33.github.io/kwin-effect-adaptivecursor/)
-to explore the cursor within a simulated stage; it does not change your system
-cursor or sample your desktop. The static source is in [site/](site/).
+The effect also has a configuration module in KDE System Settings. The
+[browser demo](https://lomuss33.github.io/kwin-effect-adaptivecursor/) is
+maintained as static source in [site/](site/).
 
 ## Features
 
