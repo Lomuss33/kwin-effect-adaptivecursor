@@ -6,10 +6,10 @@
   <meta name="description" content="Play with Adaptive Cursor, a KWin effect for KDE Plasma Wayland.">
   <meta name="theme-color" content="#10141b">
   <title>Adaptive Cursor Studio — Try the effect</title>
-  <link rel="stylesheet" href="style.css?v=focus3">
+  <link rel="stylesheet" href="style.css?v=mobile1">
   <script src="pointer.js" defer></script>
   <script src="render-model.js" defer></script>
-  <script src="app.js?v=focus3" defer></script>
+  <script src="app.js?v=mobile2" defer></script>
 </head>
 <body>
 <main class="window">
@@ -29,13 +29,13 @@
     </header>
     <div class="stage-toolbar">
       <label class="sr-only" for="background">Surface</label>
-      <select id="background" title="Choose a surface for the preview"><option value="all">All surfaces</option><option value="split">Light / dark split</option><option value="gradient">Grayscale gradient</option><option value="checker">Checkerboard</option><option value="spectrum">Color spectrum</option><option value="dots">Fine dots</option><option value="solid">Custom color</option></select>
+      <select id="background" title="Choose a surface for the preview"><option value="all">All surfaces</option><option value="split">Light / dark</option><option value="gradient">Grayscale</option><option value="checker">Checkerboard</option><option value="spectrum">Spectrum</option><option value="dots">Dots</option><option value="solid">Custom</option></select>
       <label class="color-label" for="customColor" title="Pick a custom surface color"><span class="sr-only">Custom surface color</span><input id="customColor" type="color" value="#7c66e8" aria-label="Custom surface color"></label>
       <button id="center" type="button" title="Move the cursor back to the center">Center</button>
       <button id="shuffle" type="button" title="Try a random preset and surface">Shuffle ✦</button>
     </div>
     <div class="readout" aria-label="Color under the cursor and its inverse"><div><span class="sample-dot" id="sampleDot"></span><span class="readout-label">Under</span><strong id="sampleHex">#808080</strong></div><span class="readout-arrow" aria-hidden="true">→</span><div><span class="sample-dot" id="complementDot"></span><span class="readout-label">Inverted</span><strong id="complementHex">#7F7F7F</strong></div>
-      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Move the mouse or use arrow keys in the stage. On touchscreens, drag below the cursor. Drag the stage-edge handle to hide or show the controls.</p><p>Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
+      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Move the mouse or use arrow keys in the stage. On touchscreens, drag below the cursor. Drag the stage-edge handle to hide or show the controls.</p><p>Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions. Changing a setting centers the cursor.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
     </div>
   </div>
 
@@ -48,8 +48,8 @@
       <button type="button" class="preset" data-preset="native" aria-pressed="false" title="Illustrative native-style cursor"><span aria-hidden="true">◁</span><strong>Native</strong></button>
     </div>
     <div class="settings-grid">
-      <div class="setting-row"><label for="shape">Shape</label><select id="shape" title="Choose the cursor shape"><option value="minimal">Minimal arrow</option><option value="classic">Native-style arrow</option></select></div>
-      <div class="setting-row"><label for="interior">Fill</label><select id="interior" title="Choose the cursor interior"><option value="invert">RGB inversion</option><option value="adaptive">Adaptive black / white</option><option value="native">Native-style white</option></select></div>
+      <div class="setting-row"><label for="shape">Shape</label><select id="shape" title="Choose the cursor shape"><option value="minimal">Minimal arrow</option><option value="classic">Native arrow</option></select></div>
+      <div class="setting-row"><label for="interior">Fill</label><select id="interior" title="Choose the cursor interior"><option value="invert">RGB invert</option><option value="adaptive">Adaptive B/W</option><option value="native">Native white</option></select></div>
       <div class="setting-row"><label for="perimeter">Edge</label><select id="perimeter" title="Choose the perimeter style"><option value="adaptive">Adaptive B/W</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select></div>
       <div class="setting-row"><span class="setting-label" id="sampling-label">Sampling</span><button id="granularity" type="button" value="regional" aria-label="Use per-pixel sampling" aria-pressed="false" title="Toggle between regional and per-pixel decisions"><span id="sampling-value">Regional</span><span class="switch-icon" aria-hidden="true"></span></button></div>
     </div>
