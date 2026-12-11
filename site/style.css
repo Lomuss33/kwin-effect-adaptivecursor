@@ -36,9 +36,9 @@ h1, h2, p { margin: 0; }
 .panel-toggle:active { cursor: grabbing; }
 .stage-only .window { grid-template-areas: "stage"; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .stage-only .scroll-zone, .stage-only .controls { display: none; }
-.stage-only .stage-hud { visibility: hidden; }
-.stage-only .panel-toggle { bottom: env(safe-area-inset-bottom, 0px); }
-.stage-only .panel-toggle span { margin-top: 5px; transform: rotate(225deg); }
+.stage-only .stage-hud, .panel-opening .stage-hud { visibility: hidden; }
+.stage-only .panel-toggle, .panel-opening .panel-toggle { bottom: env(safe-area-inset-bottom, 0px); }
+.stage-only .panel-toggle span, .panel-opening .panel-toggle span { margin-top: 5px; transform: rotate(225deg); }
 .scroll-zone, .controls { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .scroll-zone { grid-area: info; background: var(--bar); }
 .controls { grid-area: settings; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--page); border-top: 2px solid var(--accent); }
@@ -110,9 +110,9 @@ input[type=range] { display: block; width: calc(100% - 20px); min-height: 36px; 
   .window { grid-template-areas: "stage info" "stage settings"; grid-template-columns: minmax(0, 1fr) clamp(320px, 37vw, 460px); grid-template-rows: minmax(0, 136px) minmax(0, 1fr); }
   .stage-dock { border-right: 2px solid var(--accent); border-bottom: 0; }
   .panel-toggle { inset: 50% 0 auto auto; width: 44px; height: 56px; transform: translateY(-50%); border-top: 0; border-left: 2px solid var(--accent); }
-  .stage-only .panel-toggle { bottom: auto; right: env(safe-area-inset-right, 0px); }
+  .stage-only .panel-toggle, .panel-opening .panel-toggle { bottom: auto; right: env(safe-area-inset-right, 0px); }
   .panel-toggle span { margin: 0 0 0 13px; transform: rotate(-45deg); }
-  .stage-only .panel-toggle span { margin: 0 0 0 18px; transform: rotate(135deg); }
+  .stage-only .panel-toggle span, .panel-opening .panel-toggle span { margin: 0 0 0 18px; transform: rotate(135deg); }
 }
 @media (max-width: 380px) {
   h1 span { display: none; }
