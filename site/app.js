@@ -14,7 +14,7 @@ const presets = {
   invert: { name: 'Exact Inversion', shape: 'classic', interior: 'invert', perimeter: 'none', granularity: 'pixel', thickness: 0 },
   native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', granularity: 'pixel', thickness: 1 },
 };
-let x = .5, y = .48, frame = 0, surfaceDirty = true;
+let x = .5, y = .5, frame = 0, surfaceDirty = true;
 let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
 const maxCursorHeight = 96;
 
@@ -174,15 +174,41 @@ function applyPreset(key) {
 // silhouette on touch devices. Mouse and pen retain direct positioning.
 const touchOffset = maxCursorHeight + 28;
 let activePointer = null;
+let centerFrame = 0;
+function cancelCentering() {
+  if (centerFrame) cancelAnimationFrame(centerFrame);
+  centerFrame = 0;
+}
+function centerCursor(animate = false) {
+  cancelCentering();
+  if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    x = .5; y = .5; requestDraw();
+    return;
+  }
+  const startX = x, startY = y, startTime = performance.now();
+  function slide(now) {
+    const progress = Math.min(1, (now - startTime) / 360);
+    const eased = 1 - (1 - progress) ** 3;
+    x = startX + (.5 - startX) * eased;
+    y = startY + (.5 - startY) * eased;
+    requestDraw();
+    centerFrame = progress < 1 ? requestAnimationFrame(slide) : 0;
+  }
+  centerFrame = requestAnimationFrame(slide);
+}
 function position(event) {
   const point = stagePointerPosition(stage.getBoundingClientRect(), event, touchOffset);
   if (!point) return;
+  cancelCentering();
   x = point.x;
   y = point.y;
   requestDraw();
 }
 stage.addEventListener('pointermove', event => {
   if (event.pointerType === 'mouse' || event.pointerId === activePointer) position(event);
+});
+stage.addEventListener('pointerenter', event => {
+  if (event.pointerType === 'mouse' && activePointer === null) position(event);
 });
 stage.addEventListener('pointerdown', event => {
   if (!event.isPrimary || (activePointer !== null && activePointer !== event.pointerId)) return;
@@ -199,10 +225,16 @@ stage.addEventListener('lostpointercapture', endPointer);
 stage.addEventListener('keydown', event => {
   const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   if (!direction) return;
+  cancelCentering();
   event.preventDefault(); const step = event.shiftKey ? 10 : 2;
   x = Math.max(0, Math.min(1, x + direction[0] * step / stage.clientWidth));
   y = Math.max(0, Math.min(1, y + direction[1] * step / stage.clientHeight)); requestDraw();
 });
+for (const panel of document.querySelectorAll('.controls, .scroll-zone')) {
+  panel.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && activePointer === null && event.buttons === 0) centerCursor(true);
+  });
+}
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
 for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
@@ -216,8 +248,8 @@ $('shuffle').addEventListener('click', () => {
 });
 $('background').addEventListener('change', () => requestDraw(true));
 $('customColor').addEventListener('input', () => { $('background').value = 'solid'; requestDraw(true); });
-$('center').addEventListener('click', () => { x = .5; y = .48; requestDraw(); });
-$('reset').addEventListener('click', () => { $('background').value = 'all'; x = .5; y = .48; applyPreset('smart'); requestDraw(true); });
+$('center').addEventListener('click', () => centerCursor(true));
+$('reset').addEventListener('click', () => { $('background').value = 'all'; centerCursor(); applyPreset('smart'); requestDraw(true); });
 $('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark' : 'Light'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
 const help = document.querySelector('.help');
 const infoPanel = document.querySelector('.scroll-zone');
