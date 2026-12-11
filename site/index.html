@@ -6,19 +6,20 @@
   <meta name="description" content="Play with Adaptive Cursor, a KWin effect for KDE Plasma Wayland.">
   <meta name="theme-color" content="#10141b">
   <title>Adaptive Cursor Studio — Try the effect</title>
-  <link rel="stylesheet" href="style.css?v=lab2">
+  <link rel="stylesheet" href="style.css?v=focus1">
   <script src="pointer.js" defer></script>
   <script src="render-model.js" defer></script>
-  <script src="app.js?v=lab3" defer></script>
+  <script src="app.js?v=focus1" defer></script>
 </head>
 <body>
 <main class="window">
   <section class="stage-dock" aria-label="Live cursor preview">
     <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag with your finger below the cursor, move your mouse, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas></div>
     <div class="stage-hud" aria-hidden="true"><span class="live-indicator">LIVE</span><span class="stage-state" id="stageState">Smart Contrast</span></div>
+    <button id="panelToggle" class="panel-toggle" type="button" aria-label="Hide controls" aria-expanded="true" aria-controls="surfacePanel settingsPanel" title="Hide controls"><span aria-hidden="true"></span></button>
   </section>
 
-  <div class="scroll-zone" tabindex="0" aria-label="Surface controls and help">
+  <div id="surfacePanel" class="scroll-zone" tabindex="0" aria-label="Surface controls and help">
     <header class="topbar">
       <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 3v23l6-6 4 9 4-2-4-9h9z" fill="white"/></svg></div><h1>Adaptive Cursor <span>Studio</span></h1></div>
       <div class="top-actions">
@@ -34,11 +35,11 @@
       <button id="shuffle" type="button" title="Try a random preset and surface">Shuffle ✦</button>
     </div>
     <div class="readout" aria-label="Color under the cursor and its inverse"><div><span class="sample-dot" id="sampleDot"></span><span class="readout-label">Under</span><strong id="sampleHex">#808080</strong></div><span class="readout-arrow" aria-hidden="true">→</span><div><span class="sample-dot" id="complementDot"></span><span class="readout-label">Inverted</span><strong id="complementHex">#7F7F7F</strong></div>
-      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Move the mouse or use arrow keys in the stage. On touchscreens, drag below the cursor.</p><p>Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
+      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Move the mouse or use arrow keys in the stage. On touchscreens, drag below the cursor. Drag the stage-edge handle to hide or show the controls.</p><p>Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
     </div>
   </div>
 
-  <aside class="controls" aria-labelledby="controls-title" tabindex="0">
+  <aside id="settingsPanel" class="controls" aria-labelledby="controls-title" tabindex="0">
     <div class="section-bar"><h2 id="controls-title">Cursor lab <span>✦</span></h2><button id="reset" type="button" title="Reset the preview to Smart Contrast">Reset</button></div>
     <div class="preset-grid" role="group" aria-label="Quick presets">
       <button type="button" class="preset selected" data-preset="smart" aria-pressed="true" title="Exact inversion with an adaptive edge"><span aria-hidden="true">◩</span><strong>Smart</strong></button>

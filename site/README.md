@@ -11,6 +11,9 @@ On a touchscreen, drag below the preview cursor; the cursor is offset above
 the contact point. The stage captures the drag so it can continue beyond its
 edges, making the bottom of the surface reachable. A mouse or pen stays aligned
 with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
+Use the stage-edge handle to hide or restore the panels. Click or press Enter,
+or drag down/up in portrait and right/left in a wide window. The handle remains
+visible on touchscreens and is keyboard accessible.
 
 Run the demo checks with `node --test site/tests/*.test.js`.
 

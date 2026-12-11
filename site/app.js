@@ -235,6 +235,81 @@ for (const panel of document.querySelectorAll('.controls, .scroll-zone')) {
     if (event.pointerType === 'mouse' && activePointer === null && event.buttons === 0) centerCursor(true);
   });
 }
+// The handle belongs to the stage, so it remains reachable when both panels
+// are hidden. The stage grows as a closing drag moves the panel boundary.
+const layout = document.querySelector('.window');
+const stageDock = document.querySelector('.stage-dock');
+const panelToggle = $('panelToggle');
+const sideBySide = window.matchMedia('(min-width: 600px) and (min-aspect-ratio: 6/5)');
+let panelDrag = null, suppressPanelClick = false;
+function updatePanelToggle() {
+  const hidden = document.body.classList.contains('stage-only');
+  const action = hidden ? 'Show controls' : 'Hide controls';
+  const direction = sideBySide.matches ? (hidden ? 'left' : 'right') : (hidden ? 'up' : 'down');
+  panelToggle.setAttribute('aria-expanded', String(!hidden));
+  panelToggle.setAttribute('aria-label', action);
+  panelToggle.title = `${action} · click or drag ${direction}`;
+}
+function showStageOnly(hidden) {
+  document.body.classList.toggle('stage-only', hidden);
+  updatePanelToggle();
+}
+function clearPanelDrag() {
+  layout.style.removeProperty('grid-template-columns');
+  layout.style.removeProperty('grid-template-rows');
+  panelToggle.style.removeProperty('translate');
+  panelDrag = null;
+}
+panelToggle.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  cancelCentering();
+  suppressPanelClick = false;
+  const rect = stageDock.getBoundingClientRect();
+  const horizontal = sideBySide.matches;
+  panelDrag = {
+    id: event.pointerId, horizontal, hidden: document.body.classList.contains('stage-only'),
+    start: horizontal ? event.clientX : event.clientY, distance: 0, moved: false,
+    stageSize: horizontal ? rect.width : rect.height,
+    infoHeight: $('surfacePanel').getBoundingClientRect().height,
+    settingsHeight: $('settingsPanel').getBoundingClientRect().height,
+    available: horizontal ? layout.clientWidth - rect.width : layout.clientHeight - rect.height,
+  };
+  panelToggle.setPointerCapture(event.pointerId);
+});
+panelToggle.addEventListener('pointermove', event => {
+  if (!panelDrag || event.pointerId !== panelDrag.id) return;
+  const delta = (panelDrag.horizontal ? event.clientX : event.clientY) - panelDrag.start;
+  panelDrag.distance = delta;
+  if (Math.abs(delta) > 8) panelDrag.moved = true;
+  if (!panelDrag.moved) return;
+  if (panelDrag.hidden) {
+    const feedback = Math.max(-60, Math.min(0, delta));
+    panelToggle.style.translate = panelDrag.horizontal ? `${feedback}px 0` : `0 ${feedback}px`;
+  } else {
+    const distance = Math.min(panelDrag.available, Math.max(0, delta));
+    if (panelDrag.horizontal) {
+      layout.style.gridTemplateColumns = `${panelDrag.stageSize + distance}px minmax(0, 1fr)`;
+    } else if (panelDrag.available > 0) {
+      const remaining = 1 - distance / panelDrag.available;
+      layout.style.gridTemplateRows = `${panelDrag.stageSize + distance}px ${panelDrag.infoHeight * remaining}px ${panelDrag.settingsHeight * remaining}px`;
+    }
+  }
+});
+panelToggle.addEventListener('pointerup', event => {
+  if (!panelDrag || event.pointerId !== panelDrag.id) return;
+  const { moved, distance, hidden } = panelDrag;
+  suppressPanelClick = moved;
+  if (moved && (hidden ? distance <= -50 : distance >= 50)) showStageOnly(!hidden);
+  clearPanelDrag();
+});
+panelToggle.addEventListener('pointercancel', clearPanelDrag);
+panelToggle.addEventListener('lostpointercapture', () => { if (panelDrag) clearPanelDrag(); });
+panelToggle.addEventListener('click', event => {
+  if (suppressPanelClick && event.detail !== 0) { suppressPanelClick = false; return; }
+  showStageOnly(!document.body.classList.contains('stage-only'));
+});
+sideBySide.addEventListener('change', () => { clearPanelDrag(); updatePanelToggle(); });
+updatePanelToggle();
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
 for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
