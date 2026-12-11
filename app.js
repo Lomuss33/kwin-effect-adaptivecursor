@@ -236,7 +236,7 @@ for (const panel of document.querySelectorAll('.controls, .scroll-zone')) {
   });
 }
 // The handle belongs to the stage, so it remains reachable when both panels
-// are hidden. The stage grows as a closing drag moves the panel boundary.
+// are hidden. Both panels follow the boundary while it is dragged.
 const layout = document.querySelector('.window');
 const stageDock = document.querySelector('.stage-dock');
 const panelToggle = $('panelToggle');
@@ -255,10 +255,27 @@ function showStageOnly(hidden) {
   updatePanelToggle();
 }
 function clearPanelDrag() {
+  if (panelDrag?.opening) {
+    document.body.classList.remove('panel-opening');
+    $('surfacePanel').inert = false;
+    $('settingsPanel').inert = false;
+    if (!panelDrag.committed) showStageOnly(true);
+  }
   layout.style.removeProperty('grid-template-columns');
   layout.style.removeProperty('grid-template-rows');
-  panelToggle.style.removeProperty('translate');
   panelDrag = null;
+}
+function beginOpeningDrag() {
+  const info = $('surfacePanel'), settings = $('settingsPanel');
+  info.inert = true;
+  settings.inert = true;
+  document.body.classList.add('panel-opening');
+  document.body.classList.remove('stage-only');
+  const expandedStage = stageDock.getBoundingClientRect();
+  panelDrag.available = panelDrag.stageSize - (panelDrag.horizontal ? expandedStage.width : expandedStage.height);
+  panelDrag.infoHeight = info.getBoundingClientRect().height;
+  panelDrag.settingsHeight = settings.getBoundingClientRect().height;
+  panelDrag.opening = true;
 }
 panelToggle.addEventListener('pointerdown', event => {
   if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
@@ -283,8 +300,15 @@ panelToggle.addEventListener('pointermove', event => {
   if (Math.abs(delta) > 8) panelDrag.moved = true;
   if (!panelDrag.moved) return;
   if (panelDrag.hidden) {
-    const feedback = Math.max(-60, Math.min(0, delta));
-    panelToggle.style.translate = panelDrag.horizontal ? `${feedback}px 0` : `0 ${feedback}px`;
+    if (!panelDrag.opening && delta < 0) beginOpeningDrag();
+    if (!panelDrag.opening) return;
+    const distance = Math.min(panelDrag.available, Math.max(0, -delta));
+    if (panelDrag.horizontal) {
+      layout.style.gridTemplateColumns = `${panelDrag.stageSize - distance}px minmax(0, 1fr)`;
+    } else if (panelDrag.available > 0) {
+      const revealed = distance / panelDrag.available;
+      layout.style.gridTemplateRows = `${panelDrag.stageSize - distance}px ${panelDrag.infoHeight * revealed}px ${panelDrag.settingsHeight * revealed}px`;
+    }
   } else {
     const distance = Math.min(panelDrag.available, Math.max(0, delta));
     if (panelDrag.horizontal) {
@@ -297,9 +321,14 @@ panelToggle.addEventListener('pointermove', event => {
 });
 panelToggle.addEventListener('pointerup', event => {
   if (!panelDrag || event.pointerId !== panelDrag.id) return;
-  const { moved, distance, hidden } = panelDrag;
+  const { moved, distance, hidden, opening } = panelDrag;
   suppressPanelClick = moved;
-  if (moved && (hidden ? distance <= -50 : distance >= 50)) showStageOnly(!hidden);
+  if (opening) {
+    panelDrag.committed = true;
+    showStageOnly(!(moved && distance <= -50));
+  } else if (moved && (hidden ? distance <= -50 : distance >= 50)) {
+    showStageOnly(!hidden);
+  }
   clearPanelDrag();
 });
 panelToggle.addEventListener('pointercancel', clearPanelDrag);
