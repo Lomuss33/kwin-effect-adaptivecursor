@@ -13,19 +13,20 @@
 </head>
 <body>
 <main class="window">
+  <div class="stage-dock" aria-label="Pinned live cursor stage"><div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag with your finger below the cursor, move your mouse, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas></div><div class="stage-hud"><span>LIVE STAGE</span><span class="stage-state" id="stageState">Smart Contrast</span></div></div>
+  <div class="scroll-zone">
   <header class="topbar">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 3v23l6-6 4 9 4-2-4-9h9z" fill="white"/></svg></div><div><h1>Adaptive Cursor <span>Studio</span></h1><p>Live per-pixel contrast, explored</p></div></div>
     <div class="top-actions"><span class="demo-tag"><span></span> Interactive demo</span><button id="theme" class="quiet" type="button" aria-label="Switch to light theme">Light</button><a class="github" href="https://github.com/Lomuss33/kwin-effect-adaptivecursor">GitHub <span aria-hidden="true">↗</span></a></div>
   </header>
   <div class="workspace">
     <section class="stage-column" aria-labelledby="stage-title">
-      <div class="section-bar stage-header"><div><h2 id="stage-title">Live stage</h2><p class="stage-tip">Drag below cursor · mouse / arrow keys</p></div><span class="stage-state" id="stageState">Smart Contrast</span></div>
-      <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag with your finger below the cursor, move your mouse, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas></div>
+      <div class="section-bar stage-header"><div><span class="kicker">01 / EXPLORE</span><h2 id="stage-title">Live stage</h2><p class="stage-tip">Drag below cursor · mouse / arrow keys</p></div></div>
       <div class="stage-toolbar"><label for="background">Surface</label><select id="background"><option value="all">All surfaces</option><option value="split">Light / dark split</option><option value="gradient">Grayscale gradient</option><option value="checker">Checkerboard</option><option value="spectrum">Color spectrum</option><option value="dots">Fine dots</option><option value="solid">Custom color</option></select><label class="color-label" for="customColor"><span>Color</span><input id="customColor" type="color" value="#7c66e8" aria-label="Custom background color"></label><button id="center" type="button">Center</button></div>
       <div class="readout"><div><span class="readout-label">BACKGROUND</span><strong id="sampleHex">#808080</strong><span class="sample-dot" id="sampleDot"></span></div><div><span class="readout-label">INVERTED</span><strong id="complementHex">#7F7F7F</strong><span class="sample-dot" id="complementDot"></span></div></div>
     </section>
     <aside class="controls" aria-labelledby="controls-title">
-      <div class="section-bar"><h2 id="controls-title">Presets &amp; style</h2><button id="reset" class="text-button" type="button">Reset</button></div>
+      <div class="section-bar"><div><span class="kicker">02 / PERSONALIZE</span><h2 id="controls-title">Presets &amp; style</h2></div><button id="reset" class="text-button" type="button">Reset</button></div>
       <div class="preset-grid" role="group" aria-label="Quick presets">
         <button class="preset selected" data-preset="smart" aria-pressed="true"><span class="preset-icon smart-icon">◩</span><span><strong>Smart Contrast</strong><small>Inverted · adaptive edge</small></span><span class="preset-check">✓</span></button>
         <button class="preset" data-preset="compact" aria-pressed="false"><span class="preset-icon compact-icon">◪</span><span><strong>Compact</strong><small>Adaptive · 2 px edge</small></span><span class="preset-check">✓</span></button>
@@ -44,5 +45,6 @@
     </aside>
   </div>
   <footer><p><strong>Browser preview</strong> · This stage cannot change your cursor or capture your desktop. Native themes and GPU hysteresis are not reproduced.</p><div><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma</a><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility</a></div></footer>
+  </div>
 </main>
 </body></html>
