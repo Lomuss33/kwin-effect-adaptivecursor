@@ -152,6 +152,9 @@ function requestDraw(dirty = false) { surfaceDirty ||= dirty; if (!frame) frame 
 function updateControls(presetName) {
   $('stageState').textContent = presetName || 'Custom';
   $('thicknessValue').textContent = `${Number($('thickness').value)} px`;
+  const perPixel = $('granularity').value === 'pixel';
+  $('granularity').setAttribute('aria-pressed', String(perPixel));
+  $('sampling-value').textContent = perPixel ? 'Per pixel' : 'Regional';
   document.querySelectorAll('.preset').forEach(button => {
     const selected = presets[button.dataset.preset]?.name === presetName;
     button.classList.toggle('selected', selected); button.setAttribute('aria-pressed', String(selected));
@@ -202,11 +205,28 @@ stage.addEventListener('keydown', event => {
 });
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
-for (const id of ['shape', 'interior', 'perimeter', 'granularity', 'thickness']) $(id).addEventListener('input', () => updateControls());
+for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
+$('granularity').addEventListener('click', () => { $('granularity').value = $('granularity').value === 'regional' ? 'pixel' : 'regional'; updateControls(); });
+$('shuffle').addEventListener('click', () => {
+  const options = ['smart', 'compact', 'invert', 'native'];
+  const surfaces = ['split', 'gradient', 'checker', 'spectrum', 'dots'];
+  applyPreset(options[Math.floor(Math.random() * options.length)]);
+  $('background').value = surfaces[Math.floor(Math.random() * surfaces.length)];
+  requestDraw(true);
+});
 $('background').addEventListener('change', () => requestDraw(true));
 $('customColor').addEventListener('input', () => { $('background').value = 'solid'; requestDraw(true); });
 $('center').addEventListener('click', () => { x = .5; y = .48; requestDraw(); });
 $('reset').addEventListener('click', () => { $('background').value = 'all'; x = .5; y = .48; applyPreset('smart'); requestDraw(true); });
 $('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark' : 'Light'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
+const help = document.querySelector('.help');
+const infoPanel = document.querySelector('.scroll-zone');
+help.addEventListener('toggle', () => {
+  if (help.open) {
+    infoPanel.scrollTop += help.getBoundingClientRect().top - infoPanel.getBoundingClientRect().top;
+  } else {
+    infoPanel.scrollTop = 0;
+  }
+});
 new ResizeObserver(() => requestDraw()).observe(stage);
 applyPreset('smart');
