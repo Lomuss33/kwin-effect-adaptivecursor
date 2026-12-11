@@ -175,6 +175,7 @@ function applyPreset(key) {
 const touchOffset = maxCursorHeight + 28;
 let activePointer = null;
 let centerFrame = 0;
+let centerAfterPointer = false;
 function cancelCentering() {
   if (centerFrame) cancelAnimationFrame(centerFrame);
   centerFrame = 0;
@@ -195,6 +196,13 @@ function centerCursor(animate = false) {
     centerFrame = progress < 1 ? requestAnimationFrame(slide) : 0;
   }
   centerFrame = requestAnimationFrame(slide);
+}
+function centerAfterSettingChange() {
+  if (activePointer !== null) {
+    centerAfterPointer = true;
+  } else if (!centerFrame) {
+    centerCursor(true);
+  }
 }
 function position(event) {
   const point = stagePointerPosition(stage.getBoundingClientRect(), event, touchOffset);
@@ -217,7 +225,12 @@ stage.addEventListener('pointerdown', event => {
   position(event);
 });
 function endPointer(event) {
-  if (event.pointerId === activePointer) activePointer = null;
+  if (event.pointerId !== activePointer) return;
+  activePointer = null;
+  if (centerAfterPointer) {
+    centerAfterPointer = false;
+    centerAfterSettingChange();
+  }
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
@@ -337,24 +350,35 @@ panelToggle.addEventListener('click', event => {
   if (suppressPanelClick && event.detail !== 0) { suppressPanelClick = false; return; }
   showStageOnly(!document.body.classList.contains('stage-only'));
 });
-sideBySide.addEventListener('change', () => { clearPanelDrag(); updatePanelToggle(); });
+function cancelPanelGesture() {
+  if (!panelDrag) return;
+  const pointerId = panelDrag.id;
+  suppressPanelClick = true;
+  clearPanelDrag();
+  if (panelToggle.hasPointerCapture(pointerId)) panelToggle.releasePointerCapture(pointerId);
+}
+window.addEventListener('resize', cancelPanelGesture);
+sideBySide.addEventListener('change', () => { cancelPanelGesture(); updatePanelToggle(); });
 updatePanelToggle();
-document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
-document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); }));
-for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => updateControls());
-$('granularity').addEventListener('click', () => { $('granularity').value = $('granularity').value === 'regional' ? 'pixel' : 'regional'; updateControls(); });
+document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => { applyPreset(button.dataset.preset); centerAfterSettingChange(); }));
+document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); centerAfterSettingChange(); }));
+for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => { updateControls(); centerAfterSettingChange(); });
+$('granularity').addEventListener('click', () => { $('granularity').value = $('granularity').value === 'regional' ? 'pixel' : 'regional'; updateControls(); centerAfterSettingChange(); });
 $('shuffle').addEventListener('click', () => {
   const options = ['smart', 'compact', 'invert', 'native'];
   const surfaces = ['split', 'gradient', 'checker', 'spectrum', 'dots'];
   applyPreset(options[Math.floor(Math.random() * options.length)]);
   $('background').value = surfaces[Math.floor(Math.random() * surfaces.length)];
   requestDraw(true);
+  centerAfterSettingChange();
 });
-$('background').addEventListener('change', () => requestDraw(true));
-$('customColor').addEventListener('input', () => { $('background').value = 'solid'; requestDraw(true); });
+$('background').addEventListener('change', () => { requestDraw(true); centerAfterSettingChange(); });
+function updateCustomColor() { $('background').value = 'solid'; requestDraw(true); centerAfterSettingChange(); }
+$('customColor').addEventListener('input', updateCustomColor);
+$('customColor').addEventListener('change', updateCustomColor);
 $('center').addEventListener('click', () => centerCursor(true));
-$('reset').addEventListener('click', () => { $('background').value = 'all'; centerCursor(); applyPreset('smart'); requestDraw(true); });
-$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark' : 'Light'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
+$('reset').addEventListener('click', () => { $('background').value = 'all'; applyPreset('smart'); requestDraw(true); centerAfterSettingChange(); });
+$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark' : 'Light'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); centerAfterSettingChange(); });
 const help = document.querySelector('.help');
 const infoPanel = document.querySelector('.scroll-zone');
 help.addEventListener('toggle', () => {
