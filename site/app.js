@@ -148,7 +148,12 @@ function draw() {
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
 }
-function requestDraw(dirty = false) { surfaceDirty ||= dirty; if (!frame) frame = requestAnimationFrame(draw); }
+function updateSurfaceSwatch() {
+  const swatch = $('surfaceSwatch');
+  swatch.dataset.surface = $('background').value;
+  swatch.style.setProperty('--swatch-color', $('customColor').value);
+}
+function requestDraw(dirty = false) { if (dirty) updateSurfaceSwatch(); surfaceDirty ||= dirty; if (!frame) frame = requestAnimationFrame(draw); }
 function updateControls(presetName) {
   $('stageState').textContent = presetName || 'Custom';
   $('thicknessValue').textContent = `${Number($('thickness').value)} px`;
@@ -378,7 +383,7 @@ $('customColor').addEventListener('input', updateCustomColor);
 $('customColor').addEventListener('change', updateCustomColor);
 $('center').addEventListener('click', () => centerCursor(true));
 $('reset').addEventListener('click', () => { $('background').value = 'all'; applyPreset('smart'); requestDraw(true); centerAfterSettingChange(); });
-$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark' : 'Light'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); centerAfterSettingChange(); });
+$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('themeLabel').textContent = light ? 'Dark' : 'Light'; $('themeIcon').textContent = light ? '☾' : '☀'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); centerAfterSettingChange(); });
 const help = document.querySelector('.help');
 const infoPanel = document.querySelector('.scroll-zone');
 help.addEventListener('toggle', () => {
