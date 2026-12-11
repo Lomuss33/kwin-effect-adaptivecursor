@@ -15,7 +15,8 @@ Changing a setting centers the preview cursor; if a stage drag is still active,
 it centers after the drag ends.
 Use the stage-edge handle to hide or restore the panels. Click or press Enter,
 or drag down/up in portrait and right/left in a wide window. The handle remains
-visible on touchscreens and is keyboard accessible.
+visible on touchscreens and is keyboard accessible. A short intentional flick
+also opens or closes the panels; a canceled gesture returns to its prior state.
 
 Run the demo checks with `node --test site/tests/*.test.js`.
 

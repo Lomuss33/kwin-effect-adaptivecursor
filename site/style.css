@@ -22,6 +22,7 @@ h1, h2, p { margin: 0; }
   grid-template-areas: "stage" "info" "settings";
   grid-template-rows: minmax(100px, 1fr) minmax(0, 136px) minmax(160px, 1.15fr);
 }
+.window.panel-settling { transition: grid-template-columns 180ms ease-out, grid-template-rows 180ms ease-out; }
 .stage-dock { grid-area: stage; position: relative; min-width: 0; min-height: 0; background: #555; border-bottom: 2px solid var(--accent); }
 .stage { position: absolute; inset: 0; overflow: hidden; cursor: none; touch-action: none; user-select: none; }
 .stage:focus-visible { position: absolute; z-index: 1; }
@@ -29,8 +30,10 @@ h1, h2, p { margin: 0; }
 .stage-hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: start; padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px)); pointer-events: none; color: white; font-size: 12px; font-weight: 750; }
 .stage-hud span { padding: 5px 8px; background: #111d; }
 .live-indicator::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: #5aebc4; vertical-align: 1px; }
-.panel-toggle { position: absolute; z-index: 3; left: 50%; bottom: 0; width: 56px; height: 44px; padding: 0; transform: translateX(-50%); border: 0; border-top: 2px solid var(--accent); background: #192333e8; color: white; opacity: .65; cursor: grab; touch-action: none; }
-.panel-toggle span { display: block; width: 11px; height: 11px; margin: -5px auto 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.panel-toggle { position: absolute; z-index: 3; left: 50%; bottom: 0; width: 56px; height: 44px; padding: 0; transform: translateX(-50%); border: 0; background: transparent; color: white; opacity: .8; cursor: grab; touch-action: none; }
+.panel-toggle::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 36px; height: 28px; transform: translate(-50%, -50%); background: #172131e8; }
+.panel-toggle::before { content: ""; position: absolute; left: 50%; top: 13px; width: 24px; height: 3px; transform: translateX(-50%); background: #d3c5ff; }
+.panel-toggle span { position: absolute; top: 20px; left: 50%; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateX(-50%) rotate(45deg); }
 .stage-dock:hover .panel-toggle, .panel-toggle:hover, .panel-toggle:focus-visible { opacity: 1; }
 .panel-toggle:focus-visible { position: absolute; }
 .panel-toggle:active { cursor: grabbing; }
@@ -38,7 +41,7 @@ h1, h2, p { margin: 0; }
 .stage-only .scroll-zone, .stage-only .controls { display: none; }
 .stage-only .stage-hud, .panel-opening .stage-hud { visibility: hidden; }
 .stage-only .panel-toggle, .panel-opening .panel-toggle { bottom: env(safe-area-inset-bottom, 0px); }
-.stage-only .panel-toggle span, .panel-opening .panel-toggle span { margin-top: 5px; transform: rotate(225deg); }
+.stage-only .panel-toggle span, .panel-opening .panel-toggle span { top: 22px; transform: translateX(-50%) rotate(225deg); }
 .scroll-zone, .controls { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .scroll-zone { grid-area: info; background: var(--bar); }
 .controls { grid-area: settings; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--page); border-top: 2px solid var(--accent); }
@@ -134,10 +137,12 @@ h2 span { color: var(--accent); }
 @media (min-width: 600px) and (min-aspect-ratio: 6/5) {
   .window { grid-template-areas: "stage info" "stage settings"; grid-template-columns: minmax(0, 1fr) clamp(320px, 37vw, 460px); grid-template-rows: minmax(0, 136px) minmax(0, 1fr); }
   .stage-dock { border-right: 2px solid var(--accent); border-bottom: 0; }
-  .panel-toggle { inset: 50% 0 auto auto; width: 44px; height: 56px; transform: translateY(-50%); border-top: 0; border-left: 2px solid var(--accent); }
+  .panel-toggle { inset: 50% 0 auto auto; width: 44px; height: 56px; transform: translateY(-50%); }
+  .panel-toggle::after { width: 28px; height: 36px; }
+  .panel-toggle::before { top: 50%; left: 13px; width: 3px; height: 24px; transform: translateY(-50%); }
   .stage-only .panel-toggle, .panel-opening .panel-toggle { bottom: auto; right: env(safe-area-inset-right, 0px); }
-  .panel-toggle span { margin: 0 0 0 13px; transform: rotate(-45deg); }
-  .stage-only .panel-toggle span, .panel-opening .panel-toggle span { margin: 0 0 0 18px; transform: rotate(135deg); }
+  .panel-toggle span { top: 50%; left: 20px; transform: translateY(-50%) rotate(-45deg); }
+  .stage-only .panel-toggle span, .panel-opening .panel-toggle span { top: 50%; left: 22px; transform: translateY(-50%) rotate(135deg); }
 }
 @media (max-width: 380px) {
   h1 span { display: none; }
