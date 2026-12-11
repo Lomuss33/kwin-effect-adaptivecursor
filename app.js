@@ -15,6 +15,7 @@ const presets = {
   native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', granularity: 'pixel', thickness: 1 },
 };
 let x = .5, y = .5, frame = 0, surfaceDirty = true;
+let panelDrag = null, panelSettling = null, suppressPanelClick = false;
 let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
 const maxCursorHeight = 96;
 
@@ -131,7 +132,8 @@ function paintCursor(px, py) {
 }
 function draw() {
   frame = 0;
-  const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  // Keep resize work light during a drag; redraw at full detail when it ends.
+  const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, panelDrag ? 1.5 : 3);
   if (!w || !h) return;
   if (w !== stageWidth || h !== stageHeight || scale !== dpr) {
     stageWidth = w; stageHeight = h; scale = dpr;
@@ -259,7 +261,6 @@ const layout = document.querySelector('.window');
 const stageDock = document.querySelector('.stage-dock');
 const panelToggle = $('panelToggle');
 const sideBySide = window.matchMedia('(min-width: 600px) and (min-aspect-ratio: 6/5)');
-let panelDrag = null, suppressPanelClick = false;
 function updatePanelToggle() {
   const hidden = document.body.classList.contains('stage-only');
   const action = hidden ? 'Show controls' : 'Hide controls';
@@ -273,6 +274,7 @@ function showStageOnly(hidden) {
   updatePanelToggle();
 }
 function clearPanelDrag() {
+  const hadDrag = panelDrag !== null;
   if (panelDrag?.opening) {
     document.body.classList.remove('panel-opening');
     $('surfacePanel').inert = false;
@@ -282,6 +284,7 @@ function clearPanelDrag() {
   layout.style.removeProperty('grid-template-columns');
   layout.style.removeProperty('grid-template-rows');
   panelDrag = null;
+  if (hadDrag) requestDraw();
 }
 function beginOpeningDrag() {
   const info = $('surfacePanel'), settings = $('settingsPanel');
@@ -295,15 +298,53 @@ function beginOpeningDrag() {
   panelDrag.settingsHeight = settings.getBoundingClientRect().height;
   panelDrag.opening = true;
 }
+function renderPanelDrag(distance) {
+  const amount = Math.min(panelDrag.available, Math.max(0, distance));
+  const opening = panelDrag.hidden;
+  if (panelDrag.horizontal) {
+    layout.style.gridTemplateColumns = `${panelDrag.stageSize + (opening ? -amount : amount)}px minmax(0, 1fr)`;
+  } else if (panelDrag.available > 0) {
+    const fraction = opening ? amount / panelDrag.available : 1 - amount / panelDrag.available;
+    layout.style.gridTemplateRows = `${panelDrag.stageSize + (opening ? -amount : amount)}px ${panelDrag.infoHeight * fraction}px ${panelDrag.settingsHeight * fraction}px`;
+  }
+}
+function finishPanelSettle() {
+  if (!panelSettling) return;
+  clearTimeout(panelSettling.timer);
+  const hidden = panelSettling.hidden;
+  panelSettling = null;
+  layout.classList.remove('panel-settling');
+  if (panelDrag?.opening) panelDrag.committed = true;
+  showStageOnly(hidden);
+  clearPanelDrag();
+}
+function settlePanel(hidden) {
+  const amount = hidden === panelDrag.hidden ? 0 : panelDrag.available;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (panelDrag.opening) panelDrag.committed = true;
+    showStageOnly(hidden);
+    clearPanelDrag();
+    return;
+  }
+  // Flush the current drag position before transitioning to its endpoint.
+  layout.getBoundingClientRect();
+  layout.classList.add('panel-settling');
+  panelSettling = { hidden, timer: setTimeout(finishPanelSettle, 220) };
+  renderPanelDrag(amount);
+}
 panelToggle.addEventListener('pointerdown', event => {
   if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  finishPanelSettle();
   cancelCentering();
   suppressPanelClick = false;
   const rect = stageDock.getBoundingClientRect();
   const horizontal = sideBySide.matches;
   panelDrag = {
     id: event.pointerId, horizontal, hidden: document.body.classList.contains('stage-only'),
-    start: horizontal ? event.clientX : event.clientY, distance: 0, moved: false,
+    start: horizontal ? event.clientX : event.clientY,
+    crossStart: horizontal ? event.clientY : event.clientX,
+    distance: 0, moved: false, axisLocked: false, blocked: false,
+    sampleTime: performance.now(), sampleDistance: 0, velocity: 0,
     stageSize: horizontal ? rect.width : rect.height,
     infoHeight: $('surfacePanel').getBoundingClientRect().height,
     settingsHeight: $('settingsPanel').getBoundingClientRect().height,
@@ -314,48 +355,51 @@ panelToggle.addEventListener('pointerdown', event => {
 panelToggle.addEventListener('pointermove', event => {
   if (!panelDrag || event.pointerId !== panelDrag.id) return;
   const delta = (panelDrag.horizontal ? event.clientX : event.clientY) - panelDrag.start;
+  const cross = (panelDrag.horizontal ? event.clientY : event.clientX) - panelDrag.crossStart;
   panelDrag.distance = delta;
-  if (Math.abs(delta) > 8) panelDrag.moved = true;
+  if (Math.max(Math.abs(delta), Math.abs(cross)) > 8) panelDrag.moved = true;
   if (!panelDrag.moved) return;
+  if (!panelDrag.axisLocked && Math.abs(cross) > 14 && Math.abs(cross) > Math.abs(delta) * 1.25) panelDrag.blocked = true;
+  if (panelDrag.blocked) return;
+  if (Math.abs(delta) > 8) panelDrag.axisLocked = true;
+  if (!panelDrag.axisLocked) return;
+  const now = performance.now(), elapsed = now - panelDrag.sampleTime;
+  if (elapsed >= 8) {
+    panelDrag.velocity = (delta - panelDrag.sampleDistance) / elapsed;
+    panelDrag.sampleDistance = delta;
+    panelDrag.sampleTime = now;
+  }
   if (panelDrag.hidden) {
     if (!panelDrag.opening && delta < 0) beginOpeningDrag();
     if (!panelDrag.opening) return;
-    const distance = Math.min(panelDrag.available, Math.max(0, -delta));
-    if (panelDrag.horizontal) {
-      layout.style.gridTemplateColumns = `${panelDrag.stageSize - distance}px minmax(0, 1fr)`;
-    } else if (panelDrag.available > 0) {
-      const revealed = distance / panelDrag.available;
-      layout.style.gridTemplateRows = `${panelDrag.stageSize - distance}px ${panelDrag.infoHeight * revealed}px ${panelDrag.settingsHeight * revealed}px`;
-    }
+    renderPanelDrag(-delta);
   } else {
-    const distance = Math.min(panelDrag.available, Math.max(0, delta));
-    if (panelDrag.horizontal) {
-      layout.style.gridTemplateColumns = `${panelDrag.stageSize + distance}px minmax(0, 1fr)`;
-    } else if (panelDrag.available > 0) {
-      const remaining = 1 - distance / panelDrag.available;
-      layout.style.gridTemplateRows = `${panelDrag.stageSize + distance}px ${panelDrag.infoHeight * remaining}px ${panelDrag.settingsHeight * remaining}px`;
-    }
+    renderPanelDrag(delta);
   }
 });
 panelToggle.addEventListener('pointerup', event => {
   if (!panelDrag || event.pointerId !== panelDrag.id) return;
-  const { moved, distance, hidden, opening } = panelDrag;
+  const { moved, distance, hidden, opening, blocked, velocity, sampleTime, available } = panelDrag;
   suppressPanelClick = moved;
-  if (opening) {
-    panelDrag.committed = true;
-    showStageOnly(!(moved && distance <= -50));
-  } else if (moved && (hidden ? distance <= -50 : distance >= 50)) {
-    showStageOnly(!hidden);
+  if (moved && !blocked && (!hidden || opening)) {
+    const toward = hidden ? -distance : distance;
+    const threshold = Math.min(48, Math.max(28, available * .1));
+    const speed = hidden ? -velocity : velocity;
+    const flick = toward > 16 && speed > .45 && performance.now() - sampleTime < 120;
+    settlePanel(toward >= threshold || flick ? !hidden : hidden);
+    return;
   }
   clearPanelDrag();
 });
-panelToggle.addEventListener('pointercancel', clearPanelDrag);
-panelToggle.addEventListener('lostpointercapture', () => { if (panelDrag) clearPanelDrag(); });
+panelToggle.addEventListener('pointercancel', () => { if (!panelSettling) clearPanelDrag(); });
+panelToggle.addEventListener('lostpointercapture', () => { if (panelDrag && !panelSettling) clearPanelDrag(); });
 panelToggle.addEventListener('click', event => {
   if (suppressPanelClick && event.detail !== 0) { suppressPanelClick = false; return; }
+  finishPanelSettle();
   showStageOnly(!document.body.classList.contains('stage-only'));
 });
 function cancelPanelGesture() {
+  if (panelSettling) { finishPanelSettle(); return; }
   if (!panelDrag) return;
   const pointerId = panelDrag.id;
   suppressPanelClick = true;
