@@ -19,26 +19,25 @@
   </header>
   <div class="workspace">
     <section class="stage-column" aria-labelledby="stage-title">
-      <div class="section-bar"><h2 id="stage-title">Live stage</h2><span class="stage-state" id="stageState">Smart Contrast</span></div>
-      <p class="lead">Drag below cursor, or use mouse / arrow keys.</p>
+      <div class="section-bar stage-header"><div><h2 id="stage-title">Live stage</h2><p class="stage-tip">Drag below cursor · mouse / arrow keys</p></div><span class="stage-state" id="stageState">Smart Contrast</span></div>
       <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag with your finger below the cursor, move your mouse, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas></div>
       <div class="stage-toolbar"><label for="background">Surface</label><select id="background"><option value="all">All surfaces</option><option value="split">Light / dark split</option><option value="gradient">Grayscale gradient</option><option value="checker">Checkerboard</option><option value="spectrum">Color spectrum</option><option value="dots">Fine dots</option><option value="solid">Custom color</option></select><label class="color-label" for="customColor"><span>Color</span><input id="customColor" type="color" value="#7c66e8" aria-label="Custom background color"></label><button id="center" type="button">Center</button></div>
-      <div class="readout"><div><span class="readout-label">UNDER HOTSPOT</span><strong id="sampleHex">#808080</strong><span class="sample-dot" id="sampleDot"></span></div><div><span class="readout-label">RGB COMPLEMENT</span><strong id="complementHex">#7F7F7F</strong><span class="sample-dot" id="complementDot"></span></div></div>
+      <div class="readout"><div><span class="readout-label">BACKGROUND</span><strong id="sampleHex">#808080</strong><span class="sample-dot" id="sampleDot"></span></div><div><span class="readout-label">INVERTED</span><strong id="complementHex">#7F7F7F</strong><span class="sample-dot" id="complementDot"></span></div></div>
     </section>
     <aside class="controls" aria-labelledby="controls-title">
       <div class="section-bar"><h2 id="controls-title">Presets &amp; style</h2><button id="reset" class="text-button" type="button">Reset</button></div>
       <div class="preset-grid" role="group" aria-label="Quick presets">
-        <button class="preset selected" data-preset="smart" aria-pressed="true"><span class="preset-icon smart-icon">◩</span><span><strong>Smart Contrast</strong><small>Inverted fill · adaptive edge</small></span><span class="preset-check">✓</span></button>
-        <button class="preset" data-preset="compact" aria-pressed="false"><span class="preset-icon compact-icon">◪</span><span><strong>Compact</strong><small>Smart Contrast · 2 px edge</small></span><span class="preset-check">✓</span></button>
-        <button class="preset" data-preset="invert" aria-pressed="false"><span class="preset-icon">◐</span><span><strong>Exact Inversion</strong><small>RGB complement · no edge</small></span><span class="preset-check">✓</span></button>
-        <button class="preset" data-preset="native" aria-pressed="false"><span class="preset-icon">◁</span><span><strong>Native Cursor</strong><small>Illustrative pass-through</small></span><span class="preset-check">✓</span></button>
+        <button class="preset selected" data-preset="smart" aria-pressed="true"><span class="preset-icon smart-icon">◩</span><span><strong>Smart Contrast</strong><small>Inverted · adaptive edge</small></span><span class="preset-check">✓</span></button>
+        <button class="preset" data-preset="compact" aria-pressed="false"><span class="preset-icon compact-icon">◪</span><span><strong>Compact</strong><small>Adaptive · 2 px edge</small></span><span class="preset-check">✓</span></button>
+        <button class="preset" data-preset="invert" aria-pressed="false"><span class="preset-icon">◐</span><span><strong>Exact Inversion</strong><small>RGB invert · no edge</small></span><span class="preset-check">✓</span></button>
+        <button class="preset" data-preset="native" aria-pressed="false"><span class="preset-icon">◁</span><span><strong>Native Cursor</strong><small>Illustrative native</small></span><span class="preset-check">✓</span></button>
       </div>
       <div class="control-section" id="appearance"><div class="control-title"><h3>Appearance</h3></div>
         <div class="settings-grid">
         <div class="setting-row"><label for="shape">Cursor shape</label><select id="shape"><option value="minimal">Minimal arrow</option><option value="classic">Native-style arrow</option></select></div>
-        <div class="setting-row"><label for="interior">Interior rendering</label><select id="interior"><option value="invert">Exact RGB inversion</option><option value="adaptive">Adaptive black / white</option><option value="native">Native-style white</option></select></div>
-        <div class="setting-row"><label for="perimeter">Perimeter style</label><select id="perimeter"><option value="adaptive">Local adaptive B/W</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select></div>
-        <div class="setting-row"><label for="granularity">Adaptive decision</label><select id="granularity"><option value="regional">Regional (3 px)</option><option value="pixel">Per pixel</option></select></div>
+        <div class="setting-row"><label for="interior">Interior</label><select id="interior"><option value="invert">Exact RGB inversion</option><option value="adaptive">Adaptive black / white</option><option value="native">Native-style white</option></select></div>
+        <div class="setting-row"><label for="perimeter">Perimeter</label><select id="perimeter"><option value="adaptive">Local adaptive B/W</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select></div>
+        <div class="setting-row"><label for="granularity">Decision</label><select id="granularity"><option value="regional">Regional (3 px)</option><option value="pixel">Per pixel</option></select></div>
         </div>
         <div class="range-heading"><label for="thickness">Perimeter thickness</label><output id="thicknessValue" for="thickness">1 px</output></div><input id="thickness" type="range" min="0" max="8" step="0.25" value="1"><div class="range-labels"><span>0 px</span><span>8 px</span></div><div class="chips" role="group" aria-label="Quick thickness"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
       </div>

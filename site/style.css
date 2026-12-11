@@ -42,9 +42,9 @@ h1 span { color: var(--muted); font-weight: 400; }
 .section-bar, .control-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 12px; background: var(--bar); border-bottom: 1px solid var(--line); }
 .kicker { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
 h2 { font-size: 18px; line-height: 1.25; }
-.lead { color: var(--muted); font-size: 14px; padding: 10px 14px; }
+.stage-tip { color: var(--muted); font-size: 12px; line-height: 1.25; margin-top: 2px; }
 .stage-state { color: var(--muted); text-align: right; font-size: 12px; }
-.stage { position: relative; overflow: hidden; width: 100%; height: clamp(350px, 42vw, 600px); background: #555; cursor: none; touch-action: none; user-select: none; }
+.stage { position: relative; overflow: hidden; width: 100%; height: clamp(300px, calc(100dvh - 250px), 540px); background: #555; cursor: none; touch-action: none; user-select: none; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .stage-toolbar { display: flex; align-items: stretch; min-height: 48px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bar); }
 .stage-toolbar > label:first-child { align-self: center; margin: 0; padding: 0 12px; }
@@ -55,7 +55,7 @@ h2 { font-size: 18px; line-height: 1.25; }
 .stage-toolbar button:hover, .chips button:hover { background: var(--selected); }
 .readout { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .readout div { display: grid; grid-template-columns: auto 14px; align-items: center; column-gap: 8px; }
-.readout-label { grid-column: span 2; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.readout-label { grid-column: span 2; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
 .readout strong { font: 600 14px ui-monospace, SFMono-Regular, monospace; }
 .sample-dot { width: 13px; height: 13px; border: 1px solid #8e98a5; }
 .text-button { min-height: 44px; align-self: stretch; margin: -6px -12px -6px 0; min-width: 72px; border: 0; border-left: 1px solid var(--line); background: var(--field); color: var(--text); font-weight: 650; }
@@ -113,7 +113,8 @@ footer a:hover { text-decoration: underline; }
   .section-bar, .control-title { min-height: 44px; padding: 4px 10px; }
   .section-bar .kicker { display: none; }
   .text-button { margin: -4px -10px -4px 0; }
-  .lead { padding: 7px 10px; font-size: 13px; }
+  .stage-header { min-height: 53px; }
+  .stage-tip { font-size: 12px; }
   .preset { min-height: 56px; padding: 6px 10px; }
   .preset small { font-size: 12px; line-height: 1.25; }
   .readout { padding: 7px 10px; }
@@ -123,7 +124,7 @@ footer a:hover { text-decoration: underline; }
   .setting-row:nth-child(odd) { border-right: 0; }
   .setting-row label { padding: 4px 10px; }
   .setting-row select { border-left: 1px solid var(--line); }
-  .stage { height: clamp(280px, 43vh, 400px); }
+  .stage { height: clamp(260px, 38dvh, 360px); }
   .stage-toolbar > label:first-child, .color-label span { display: none; }
   .stage-toolbar select { width: auto; }
   .preset-icon { display: none; }
