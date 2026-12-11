@@ -119,9 +119,8 @@ h2 span { color: var(--accent); }
 [aria-pressed="true"] .switch-icon { background: #7a5ae7; }
 [aria-pressed="true"] .switch-icon::after { margin-left: 11px; }
 .thickness { padding-top: 6px; }
-.range-heading { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; font-weight: 700; }
-.range-heading output { color: var(--accent); }
-input[type=range] { display: block; width: calc(100% - 20px); min-height: 36px; margin: 0 10px; accent-color: #9e82ff; }
+.width-heading { display: flex; justify-content: space-between; align-items: center; padding: 0 10px 6px; font-weight: 700; }
+.width-heading output { color: var(--accent); }
 .width-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
 .width-steps button { min-height: 44px; padding: 0; border: 0; background: var(--field); color: var(--text); font-weight: 700; }
 .width-steps button:hover { background: var(--selected); }
