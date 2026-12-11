@@ -207,6 +207,6 @@ $('background').addEventListener('change', () => requestDraw(true));
 $('customColor').addEventListener('input', () => { $('background').value = 'solid'; requestDraw(true); });
 $('center').addEventListener('click', () => { x = .5; y = .48; requestDraw(); });
 $('reset').addEventListener('click', () => { $('background').value = 'all'; x = .5; y = .48; applyPreset('smart'); requestDraw(true); });
-$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark theme' : 'Light theme'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
+$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('theme').textContent = light ? 'Dark' : 'Light'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); });
 new ResizeObserver(() => requestDraw()).observe(stage);
 applyPreset('smart');
