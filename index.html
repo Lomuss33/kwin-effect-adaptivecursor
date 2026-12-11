@@ -6,10 +6,10 @@
   <meta name="description" content="Play with Adaptive Cursor, a KWin effect for KDE Plasma Wayland.">
   <meta name="theme-color" content="#10141b">
   <title>Adaptive Cursor Studio — Try the effect</title>
-  <link rel="stylesheet" href="style.css?v=color1">
+  <link rel="stylesheet" href="style.css?v=width2">
   <script src="pointer.js" defer></script>
   <script src="render-model.js" defer></script>
-  <script src="app.js?v=color1" defer></script>
+  <script src="app.js?v=width2" defer></script>
 </head>
 <body>
 <main class="window">
@@ -54,8 +54,8 @@
       <div class="setting-row"><span class="setting-label" id="sampling-label"><span aria-hidden="true">▦</span> Sampling</span><button id="granularity" type="button" value="regional" aria-label="Use per-pixel sampling" aria-pressed="false" title="Toggle between regional and per-pixel decisions"><span id="sampling-value">Regional</span><span class="switch-icon" aria-hidden="true"></span></button></div>
     </div>
     <div class="thickness">
-      <div class="range-heading"><label for="thickness"><span aria-hidden="true">↔</span> Edge width</label><output id="thicknessValue" for="thickness">1 px</output></div>
-      <input id="thickness" type="range" min="0" max="8" step="0.25" value="1" title="Perimeter thickness in logical pixels">
+      <div class="width-heading"><span><span aria-hidden="true">↔</span> Edge width</span><output id="thicknessValue" aria-live="polite">1 px</output></div>
+      <input id="thickness" type="hidden" value="1">
       <div class="width-steps" role="group" aria-label="Quick edge widths"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
     </div>
     <footer class="creator"><a href="https://lovro.info/" aria-label="Visit lovro.info, the creator’s website" title="Visit Lovro’s website"><span aria-hidden="true">✦</span> Created by Lovro <strong>lovro.info ↗</strong></a></footer>

@@ -367,7 +367,7 @@ sideBySide.addEventListener('change', () => { cancelPanelGesture(); updatePanelT
 updatePanelToggle();
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => { applyPreset(button.dataset.preset); centerAfterSettingChange(); }));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); centerAfterSettingChange(); }));
-for (const id of ['shape', 'interior', 'perimeter', 'thickness']) $(id).addEventListener('input', () => { updateControls(); centerAfterSettingChange(); });
+for (const id of ['shape', 'interior', 'perimeter']) $(id).addEventListener('input', () => { updateControls(); centerAfterSettingChange(); });
 $('granularity').addEventListener('click', () => { $('granularity').value = $('granularity').value === 'regional' ? 'pixel' : 'regional'; updateControls(); centerAfterSettingChange(); });
 $('shuffle').addEventListener('click', () => {
   const options = ['smart', 'compact', 'invert', 'native'];
