@@ -136,6 +136,11 @@ h2 span { color: var(--accent); }
 
 @media (min-width: 600px) and (min-aspect-ratio: 6/5) {
   .window { grid-template-areas: "stage info" "stage settings"; grid-template-columns: minmax(0, 1fr) clamp(320px, 37vw, 460px); grid-template-rows: minmax(0, 136px) minmax(0, 1fr); }
+  /* Distribute spare height without shrinking controls below usable sizes. */
+  .controls { display: grid; align-content: stretch; grid-template-rows: auto minmax(58px, 1fr) minmax(130px, 2fr) minmax(80px, 1fr) auto; }
+  .settings-grid { grid-template-rows: repeat(2, minmax(65px, 1fr)); }
+  .setting-row { grid-template-rows: auto minmax(44px, 1fr); }
+  .thickness { display: grid; grid-template-rows: auto minmax(44px, 1fr); }
   .stage-dock { border-right: 2px solid var(--accent); border-bottom: 0; }
   .panel-toggle { inset: 50% 0 auto auto; width: 44px; height: 56px; transform: translateY(-50%); }
   .panel-toggle::after { width: 28px; height: 36px; }
@@ -143,6 +148,14 @@ h2 span { color: var(--accent); }
   .stage-only .panel-toggle, .panel-opening .panel-toggle { bottom: auto; right: env(safe-area-inset-right, 0px); }
   .panel-toggle span { top: 50%; left: 20px; transform: translateY(-50%) rotate(-45deg); }
   .stage-only .panel-toggle span, .panel-opening .panel-toggle span { top: 50%; left: 22px; transform: translateY(-50%) rotate(135deg); }
+}
+@media (max-aspect-ratio: 6/5) and (max-height: 740px), (max-width: 599px) and (max-height: 740px) {
+  .window { grid-template-rows: minmax(100px, 1fr) minmax(0, 90px) minmax(160px, 1.15fr); }
+  .preset { min-height: 48px; }
+  .preset span { font-size: 17px; }
+  .setting-row label, .setting-label { padding-top: 2px; }
+  .thickness { padding-top: 3px; }
+  .width-heading { padding-bottom: 3px; }
 }
 @media (max-width: 380px) {
   h1 span { display: none; }

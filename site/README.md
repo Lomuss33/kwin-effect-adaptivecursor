@@ -11,11 +11,13 @@ On a touchscreen, drag below the preview cursor; the cursor is offset above
 the contact point. The stage captures the drag so it can continue beyond its
 edges, making the bottom of the surface reachable. A mouse or pen stays aligned
 with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
-On the All surfaces stage, move over a small invisible area at the center of
+On the All surfaces stage, move over the invisible area at the center of
 each background tile to explore eight cursor roles, or press 1 through 8 while
 the stage is focused. The Minimal arrow uses the same polygon as KWin and the
 Studio preview. Other shapes are representative: KWin obtains their actual
 images and hotspots from the active native theme or cursor source.
+The target areas adapt to the tile size, and short screens can scroll the
+surface and settings panels to reach every control.
 Changing a setting centers the preview cursor; if a stage drag is still active,
 it centers after the drag ends.
 Use the stage-edge handle to hide or restore the panels. Click or press Enter,
