@@ -262,7 +262,7 @@ function draw() {
   const inverted = complement(color);
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
-  if ((target?.type === 'wait' || target?.press) && !motionPreference.matches) {
+  if ((target?.type === 'wait' || target?.press) && !motionPreference.matches && !document.hidden) {
     if (!animationTimer) animationTimer = setTimeout(() => { animationTimer = 0; requestDraw(); }, 80);
   } else if (animationTimer) {
     clearTimeout(animationTimer); animationTimer = 0;
@@ -404,6 +404,10 @@ stage.addEventListener('keydown', event => {
   y = Math.max(0, Math.min(1, y + direction[1] * step / stage.clientHeight)); requestDraw();
 });
 motionPreference.addEventListener('change', () => requestDraw());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && animationTimer) { clearTimeout(animationTimer); animationTimer = 0; }
+  if (!document.hidden) requestDraw();
+});
 for (const panel of document.querySelectorAll('.controls, .scroll-zone')) {
   panel.addEventListener('pointerenter', event => {
     if (!cursorLocked && event.pointerType === 'mouse' && activePointer === null && event.buttons === 0) centerCursor(true);
@@ -615,7 +619,18 @@ $('customColor').addEventListener('input', updateCustomColor);
 $('customColor').addEventListener('change', updateCustomColor);
 $('center').addEventListener('click', () => { setCursorLocked(false); centerCursor(true); });
 $('reset').addEventListener('click', () => { setCursorLocked(false); $('background').value = 'all'; applyPreset('smart'); requestDraw(true); centerAfterSettingChange(); });
-$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('themeLabel').textContent = light ? 'Dark' : 'Light'; $('themeIcon').textContent = light ? '☾' : '☀'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); document.querySelector('meta[name="theme-color"]').content = light ? '#ffffff' : '#000000'; centerAfterSettingChange(); });
+function setTheme(light, save = false) {
+  document.body.classList.toggle('light', light);
+  $('themeLabel').textContent = light ? 'Dark' : 'Light';
+  $('themeIcon').textContent = light ? '☾' : '☀';
+  $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+  document.querySelector('meta[name="theme-color"]').content = light ? '#ffffff' : '#000000';
+  if (save) {
+    try { localStorage.setItem('adaptivecursor-theme', light ? 'light' : 'dark'); } catch { /* Storage may be unavailable. */ }
+  }
+}
+try { setTheme(localStorage.getItem('adaptivecursor-theme') === 'light'); } catch { setTheme(false); }
+$('theme').addEventListener('click', () => { setTheme(!document.body.classList.contains('light'), true); centerAfterSettingChange(); });
 const help = document.querySelector('.help');
 const infoPanel = document.querySelector('.scroll-zone');
 help.addEventListener('toggle', () => {

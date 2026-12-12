@@ -208,6 +208,12 @@ body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch
   .window { grid-template-rows: minmax(0, 110px) minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+@media (forced-colors: active) {
+  .preset.selected, .choice-group button[aria-pressed="true"], .width-steps button.active { outline: 2px solid Highlight; outline-offset: -3px; }
+  .preset:focus-visible, .choice-group button:focus-visible, .width-steps button:focus-visible { outline: 3px dotted Highlight; outline-offset: -3px; }
+  .switch-icon { border: 1px solid CanvasText; }
+  .switch-icon::after { background: CanvasText; }
+}
 @media (pointer: coarse) {
   select { font-size: 16px; }
   .panel-toggle { opacity: 1; }
