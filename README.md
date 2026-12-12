@@ -1,5 +1,7 @@
 # Adaptive Cursor — Inverted Mouse Pointer for KDE Plasma and Wayland
 
+<img src="assets/adaptive-cursor-logo.svg" width="96" height="96" alt="Adaptive Cursor logo: an adaptive pointer over four colorful surfaces">
+
 [![build-and-test](https://github.com/Lomuss33/kwin-effect-adaptivecursor/actions/workflows/ci.yml/badge.svg)](https://github.com/Lomuss33/kwin-effect-adaptivecursor/actions/workflows/ci.yml)
 
 Adaptive Cursor is an open-source native KWin effect that dynamically inverts

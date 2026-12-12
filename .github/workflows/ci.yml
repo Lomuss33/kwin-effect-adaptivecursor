@@ -12,6 +12,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  browser-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check browser demo
+        run: |
+          node --check site/app.js
+          node --check site/render-model.js
+          node --test site/tests/*.test.js
+
   fedora-kwin:
     runs-on: ubuntu-latest
     container: fedora:45

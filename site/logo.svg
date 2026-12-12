@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Adaptive Cursor</title>
+  <desc id="desc">An inverted Minimal cursor crossing four surfaces: grayscale, rainbow, blue and yellow, and dots, with a locally contrasting edge.</desc>
+  <defs>
+    <linearGradient id="gray" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="128" y2="0"><stop stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="inverseGray" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="128" y2="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <linearGradient id="rainbow" gradientUnits="userSpaceOnUse" x1="128" y1="0" x2="248" y2="0"><stop stop-color="#f03a64"/><stop offset=".25" stop-color="#ffca34"/><stop offset=".5" stop-color="#4ad593"/><stop offset=".75" stop-color="#2fb0f2"/><stop offset="1" stop-color="#9760e2"/></linearGradient>
+    <linearGradient id="inverseRainbow" gradientUnits="userSpaceOnUse" x1="128" y1="0" x2="248" y2="0"><stop stop-color="#0fc59b"/><stop offset=".25" stop-color="#0035cb"/><stop offset=".5" stop-color="#b52a6c"/><stop offset=".75" stop-color="#d04f0d"/><stop offset="1" stop-color="#689f1d"/></linearGradient>
+    <pattern id="dots" patternUnits="userSpaceOnUse" x="128" y="128" width="20" height="20"><rect width="20" height="20" fill="#f2f4f7"/><circle cx="10" cy="10" r="4" fill="#263044"/></pattern>
+    <pattern id="inverseDots" patternUnits="userSpaceOnUse" x="128" y="128" width="20" height="20"><rect width="20" height="20" fill="#0d0b08"/><circle cx="10" cy="10" r="4" fill="#d9cfbb"/></pattern>
+    <!-- The polygon is the seven-point Minimal geometry from cursorgeometry.cpp. -->
+    <path id="cursor" d="M56.7 31.4 L61.3 197 L102.7 155.6 L139.5 224.6 L167.1 208.5 L130.3 141.8 L199.3 139.5 Z"/>
+    <clipPath id="cursorFill"><use xlink:href="#cursor"/></clipPath>
+    <!-- Black edge where linear sRGB luminance is at least 0.18. -->
+    <clipPath id="darkEdge"><rect x="63.4" y="8" width="64.6" height="120"/><rect x="128" y="8" width="120" height="120"/><rect x="68" y="128" width="60" height="120"/><rect x="128" y="128" width="120" height="120"/></clipPath>
+    <clipPath id="dotEdge">
+      <circle cx="138" cy="138" r="4"/>
+      <circle cx="158" cy="138" r="4"/>
+      <circle cx="178" cy="138" r="4"/>
+      <circle cx="198" cy="138" r="4"/>
+      <circle cx="218" cy="138" r="4"/>
+      <circle cx="238" cy="138" r="4"/>
+      <circle cx="138" cy="158" r="4"/>
+      <circle cx="158" cy="158" r="4"/>
+      <circle cx="178" cy="158" r="4"/>
+      <circle cx="198" cy="158" r="4"/>
+      <circle cx="218" cy="158" r="4"/>
+      <circle cx="238" cy="158" r="4"/>
+      <circle cx="138" cy="178" r="4"/>
+      <circle cx="158" cy="178" r="4"/>
+      <circle cx="178" cy="178" r="4"/>
+      <circle cx="198" cy="178" r="4"/>
+      <circle cx="218" cy="178" r="4"/>
+      <circle cx="238" cy="178" r="4"/>
+      <circle cx="138" cy="198" r="4"/>
+      <circle cx="158" cy="198" r="4"/>
+      <circle cx="178" cy="198" r="4"/>
+      <circle cx="198" cy="198" r="4"/>
+      <circle cx="218" cy="198" r="4"/>
+      <circle cx="238" cy="198" r="4"/>
+      <circle cx="138" cy="218" r="4"/>
+      <circle cx="158" cy="218" r="4"/>
+      <circle cx="178" cy="218" r="4"/>
+      <circle cx="198" cy="218" r="4"/>
+      <circle cx="218" cy="218" r="4"/>
+      <circle cx="238" cy="218" r="4"/>
+      <circle cx="138" cy="238" r="4"/>
+      <circle cx="158" cy="238" r="4"/>
+      <circle cx="178" cy="238" r="4"/>
+      <circle cx="198" cy="238" r="4"/>
+      <circle cx="218" cy="238" r="4"/>
+      <circle cx="238" cy="238" r="4"/>
+    </clipPath>
+  </defs>
+  <rect width="256" height="256" fill="#111722"/>
+  <rect x="8" y="8" width="120" height="120" fill="url(#gray)"/>
+  <rect x="128" y="8" width="120" height="120" fill="url(#rainbow)"/>
+  <rect x="8" y="128" width="60" height="120" fill="#2563eb"/><rect x="68" y="128" width="60" height="120" fill="#f7cd37"/>
+  <rect x="128" y="128" width="120" height="120" fill="url(#dots)"/>
+  <use xlink:href="#cursor" fill="none" stroke="#fff" stroke-width="14.375" stroke-linejoin="miter" stroke-miterlimit="4"/>
+  <use xlink:href="#cursor" fill="none" stroke="#000" stroke-width="14.375" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#darkEdge)"/>
+  <use xlink:href="#cursor" fill="none" stroke="#fff" stroke-width="14.375" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#dotEdge)"/>
+  <g clip-path="url(#cursorFill)">
+    <rect x="8" y="8" width="120" height="120" fill="url(#inverseGray)"/><rect x="128" y="8" width="120" height="120" fill="url(#inverseRainbow)"/>
+    <rect x="8" y="128" width="60" height="120" fill="#da9c14"/><rect x="68" y="128" width="60" height="120" fill="#0832c8"/>
+    <rect x="128" y="128" width="120" height="120" fill="url(#inverseDots)"/>
+  </g>
+</svg>

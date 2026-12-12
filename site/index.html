@@ -3,44 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore Adaptive Cursor, the KWin effect that brings an inverted pointer and adaptive outline to KDE Plasma Wayland.">
-  <meta name="theme-color" content="#10141b">
+  <meta name="description" content="Play with Adaptive Cursor, a KWin effect for KDE Plasma Wayland.">
+  <meta name="theme-color" content="#000000">
   <title>Adaptive Cursor Studio — Try the effect</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=surfaces2">
+  <link rel="stylesheet" href="style.css?v=royal-oled2">
+  <script src="pointer.js" defer></script>
+  <script src="render-model.js?v=click1" defer></script>
+  <script src="app.js?v=theme-persistence1" defer></script>
 </head>
 <body>
 <main class="window">
-  <header class="topbar">
-    <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 3v23l6-6 4 9 4-2-4-9h9z" fill="white"/></svg></div><div><h1>Adaptive Cursor <span>Studio</span></h1><p>Live per-pixel contrast, explored</p></div></div>
-    <div class="top-actions"><span class="demo-tag"><span></span> Interactive demo</span><button id="theme" class="quiet" type="button" aria-label="Switch to light theme">Light theme</button><a class="github" href="https://github.com/Lomuss33/kwin-effect-adaptivecursor">GitHub <span aria-hidden="true">↗</span></a></div>
-  </header>
-  <div class="workspace">
-    <section class="stage-column" aria-labelledby="stage-title">
-      <div class="section-bar"><div><span class="kicker">THE INTERACTIVE STAGE</span><h2 id="stage-title">See contrast in motion</h2></div><span class="stage-state" id="stageState">Smart Contrast</span></div>
-      <p class="lead">Move your pointer across the stage. On a touch screen, drag to explore.</p>
-      <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Move your pointer, drag, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas><div class="stage-overlay"><span>LIVE STAGE</span><span id="surfaceLabel">All surfaces</span></div><div class="stage-help">Move, drag, or use arrow keys</div></div>
-      <div class="stage-toolbar"><label for="background">Surface</label><select id="background"><option value="all">All surfaces</option><option value="split">Light / dark split</option><option value="gradient">Grayscale gradient</option><option value="checker">Checkerboard</option><option value="spectrum">Color spectrum</option><option value="dots">Fine dots</option><option value="solid">Custom color</option></select><label class="color-label" for="customColor"><span>Color</span><input id="customColor" type="color" value="#7c66e8" aria-label="Custom background color"></label><button id="center" type="button">Center</button></div>
-      <div class="readout"><div><span class="readout-label">UNDER HOTSPOT</span><strong id="sampleHex">#808080</strong><span class="sample-dot" id="sampleDot"></span></div><div><span class="readout-label">RGB COMPLEMENT</span><strong id="complementHex">#7F7F7F</strong><span class="sample-dot" id="complementDot"></span></div><p>Sampled from the stage, at the cursor tip.</p></div>
-    </section>
-    <aside class="controls" aria-labelledby="controls-title">
-      <div class="section-bar"><div><span class="kicker">YOUR CURSOR</span><h2 id="controls-title">Presets &amp; style</h2></div><button id="reset" class="text-button" type="button">Reset</button></div>
-      <p class="lead">Choose a starting point, then make it yours.</p>
-      <div class="preset-grid" role="group" aria-label="Quick presets">
-        <button class="preset selected" data-preset="smart" aria-pressed="true"><span class="preset-icon smart-icon">◩</span><span><strong>Smart Contrast</strong><small>Inverted fill · adaptive edge</small></span><span class="preset-check">✓</span></button>
-        <button class="preset" data-preset="compact" aria-pressed="false"><span class="preset-icon compact-icon">◪</span><span><strong>Compact</strong><small>Smart Contrast · 2 px edge</small></span><span class="preset-check">✓</span></button>
-        <button class="preset" data-preset="invert" aria-pressed="false"><span class="preset-icon">◐</span><span><strong>Exact Inversion</strong><small>RGB complement · no edge</small></span><span class="preset-check">✓</span></button>
-        <button class="preset" data-preset="native" aria-pressed="false"><span class="preset-icon">◁</span><span><strong>Native Cursor</strong><small>Illustrative pass-through</small></span><span class="preset-check">✓</span></button>
+  <section class="stage-dock" aria-label="Live cursor preview">
+    <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Click to lock or unlock the mouse position. Press Space or Enter to lock, Escape to unlock. Drag below the cursor on touchscreens, or use arrow keys. On All surfaces, use keys 1 through 8 to visit the cursor examples."><canvas id="canvas" aria-hidden="true"></canvas></div>
+    <span id="cursorStatus" class="sr-only" role="status" aria-live="polite"></span>
+    <div class="stage-hud" aria-hidden="true"><span class="live-indicator" id="liveIndicator">LIVE</span><span class="stage-state" id="stageState">Smart Contrast</span></div>
+    <button id="panelToggle" class="panel-toggle" type="button" aria-label="Hide controls" aria-expanded="true" aria-controls="surfacePanel settingsPanel" title="Hide controls"><span aria-hidden="true"></span></button>
+  </section>
+
+  <div id="surfacePanel" class="scroll-zone" tabindex="0" aria-label="Surface controls and help">
+    <header class="topbar">
+      <h1 class="brand-heading"><a class="brand" href="https://github.com/Lomuss33/kwin-effect-adaptivecursor" aria-label="Adaptive Cursor Studio on GitHub" title="View the project on GitHub"><img class="brand-mark" src="logo.svg?v=surfaces2" alt=""><span class="brand-title">Adaptive Cursor <span class="brand-subtitle">Studio</span></span><svg class="brand-github" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.68-3.75-1.32-3.75-1.32-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.11.08 1.7 1.15 1.7 1.15.99 1.7 2.6 1.21 3.24.93.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.5 0-1.21.43-2.2 1.14-2.98-.11-.28-.49-1.41.11-2.94 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.43 3.05-1.14 3.05-1.14.6 1.53.22 2.66.11 2.94.71.78 1.14 1.77 1.14 2.98 0 4.27-2.62 5.22-5.11 5.49.4.35.76 1.02.76 2.06v3.08c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></a></h1>
+      <div class="top-actions">
+        <button id="theme" class="quiet" type="button" aria-label="Switch to light theme" title="Switch color theme"><span id="themeIcon" aria-hidden="true">☀</span><span id="themeLabel">Light</span></button>
       </div>
-      <div class="control-section"><div class="control-title"><h3>Appearance</h3><span>Independent controls</span></div>
-        <label for="shape">Cursor shape</label><select id="shape"><option value="minimal">Minimal arrow</option><option value="classic">Native-style arrow</option></select>
-        <label for="interior">Interior rendering</label><select id="interior"><option value="invert">Exact RGB inversion</option><option value="adaptive">Adaptive black / white</option><option value="native">Native-style white</option></select>
-        <label for="perimeter">Perimeter style</label><select id="perimeter"><option value="adaptive">Local adaptive black / white</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select>
-        <div class="range-heading"><label for="thickness">Perimeter thickness</label><output id="thicknessValue" for="thickness">1 px</output></div><input id="thickness" type="range" min="0" max="8" step="0.25" value="1"><div class="range-labels"><span>0 px</span><span>8 px</span></div><div class="chips" aria-label="Quick thickness"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
-      </div>
-      <div class="explanation"><span class="info-icon">i</span><p><strong>A cursor that reacts to its surroundings.</strong> The fill inverts the surface underneath; the edge can choose black or white locally, even across a split background.</p></div>
-    </aside>
+    </header>
+    <div class="stage-toolbar">
+      <span id="surfaceSwatch" class="surface-swatch" data-surface="all" aria-hidden="true"></span><label class="sr-only" for="background">Surface</label>
+      <select id="background" title="Choose a surface for the preview"><option value="all">All surfaces</option><option value="split">Light / dark</option><option value="gradient">Grayscale</option><option value="checker">Checkerboard</option><option value="spectrum">Spectrum</option><option value="dots">Dots</option><option value="solid">Custom</option></select>
+      <label class="color-label" for="customColor" title="Pick a custom surface color"><span class="sr-only">Custom surface color</span><input id="customColor" type="color" value="#7c66e8" aria-label="Custom surface color"></label>
+      <button id="center" class="icon-button" type="button" aria-label="Center cursor" title="Move the cursor back to the center"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg></button>
+      <button id="shuffle" class="icon-button" type="button" aria-label="Shuffle preset and surface" title="Try a random preset and surface"><span aria-hidden="true">🎲</span></button>
+    </div>
+    <div class="readout" aria-label="Color under the cursor and its inverse"><div><span class="sample-dot" id="sampleDot"></span><span class="readout-label">Under</span><strong id="sampleHex">#808080</strong></div><span class="readout-arrow" aria-hidden="true">→</span><div><span class="sample-dot" id="complementDot"></span><span class="readout-label">Inverted</span><strong id="complementHex">#7F7F7F</strong></div>
+      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Click the stage to lock the mouse position; click again to release it. With the stage focused, use Space or Enter to lock and Escape to release. On touchscreens, drag below the cursor. Drag the stage-edge handle to hide or show the controls.</p><p>On All surfaces, move over a small invisible area at the center of each background tile to explore eight cursor examples; the first demonstrates a click. Keyboard users can press 1–8. The example shapes use the selected coloring; real cursor geometry depends on your theme. Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions. Settings leave a locked cursor in place.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
+    </div>
   </div>
-  <footer><p><strong>Browser illustration</strong> · Samples only this stage. It doesn’t change your system cursor or capture your desktop. Geometry and adaptation are approximations of the native effect.</p><div><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma</a><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility</a></div></footer>
+
+  <aside id="settingsPanel" class="controls" aria-labelledby="controls-title" tabindex="0">
+    <div class="section-bar"><h2 id="controls-title"><span aria-hidden="true">🧪</span> Cursor lab</h2><button id="reset" type="button" title="Reset the preview to Smart Contrast"><span aria-hidden="true">↺</span> Reset</button></div>
+    <div class="preset-section">
+      <div class="preset-label" aria-hidden="true">Quick presets</div>
+      <div class="preset-grid" role="group" aria-label="Quick presets">
+        <button type="button" class="preset selected" data-preset="smart" aria-pressed="true" title="Exact inversion with an adaptive edge"><span aria-hidden="true">✨</span><strong>Smart</strong></button>
+        <button type="button" class="preset" data-preset="compact" aria-pressed="false" title="Minimal arrow with a 2 px adaptive edge"><span aria-hidden="true">🎯</span><strong>Compact</strong></button>
+        <button type="button" class="preset" data-preset="invert" aria-pressed="false" title="Exact RGB inversion without an edge"><span aria-hidden="true">◐</span><strong>Invert</strong></button>
+        <button type="button" class="preset" data-preset="native" aria-pressed="false" title="Illustrative native-style cursor"><span aria-hidden="true">↖</span><strong>Native</strong></button>
+      </div>
+    </div>
+    <div class="settings-grid">
+      <div class="setting-row"><label for="shape"><span aria-hidden="true">↖</span> Shape</label><select id="shape" title="Choose the cursor shape"><option value="minimal">Minimal arrow</option><option value="classic">Native arrow</option></select></div>
+      <div class="setting-row"><label for="interior"><span aria-hidden="true">🎨</span> Fill</label><select id="interior" title="Choose the cursor interior"><option value="invert">RGB invert</option><option value="adaptive">Adaptive B/W</option><option value="native">Native white</option></select></div>
+      <div class="setting-row"><label for="perimeter"><span aria-hidden="true">◩</span> Edge</label><select id="perimeter" title="Choose the perimeter style"><option value="adaptive">Adaptive B/W</option><option value="black">Black</option><option value="white">White</option><option value="none">None</option></select></div>
+      <div class="setting-row"><span class="setting-label" id="sampling-label"><span aria-hidden="true">▦</span> Sampling</span><button id="granularity" type="button" value="regional" aria-label="Use per-pixel sampling" aria-pressed="false" title="Toggle between regional and per-pixel decisions"><span id="sampling-value">Regional</span><span class="switch-icon" aria-hidden="true"></span></button></div>
+    </div>
+    <div class="thickness">
+      <div class="width-heading"><span><span aria-hidden="true">↔</span> Edge width</span><output id="thicknessValue" aria-live="polite">1 px</output></div>
+      <input id="thickness" type="hidden" value="1">
+      <div class="width-steps" role="group" aria-label="Quick edge widths"><button type="button" data-width="0">0</button><button type="button" data-width="0.5">0.5</button><button type="button" data-width="1">1</button><button type="button" data-width="2">2</button><button type="button" data-width="4">4</button><button type="button" data-width="8">8</button></div>
+    </div>
+    <footer class="creator"><a href="https://lovro.info/" aria-label="Visit lovro.info, the creator’s website" title="Visit Lovro’s website"><span aria-hidden="true">✦</span> Created by Lovro <strong>lovro.info ↗</strong></a></footer>
+  </aside>
 </main>
 </body></html>
