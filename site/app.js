@@ -172,10 +172,14 @@ function paintCursor(px, py, type = 'arrow') {
   const pad = metrics.padding, semantic = type !== 'arrow', size = metrics.unit * .72;
   const anchorX = semantic ? pad + size * .55 : pad;
   const anchorY = semantic ? pad + size * .55 : pad;
-  const mw = Math.ceil((semantic ? size * 1.10 + pad * 2 : metrics.unit * .74 + pad * 2) * scale);
-  const mh = Math.ceil((semantic ? size * 1.60 + pad * 2 : metrics.unit * .96 + pad * 2) * scale);
+  // Allow for the fractional device-pixel offset introduced by flooring the origin.
+  const mw = Math.ceil((semantic ? size * 1.10 + pad * 2 : metrics.unit * .74 + pad * 2) * scale) + 1;
+  const mh = Math.ceil((semantic ? size * 1.60 + pad * 2 : metrics.unit * .96 + pad * 2) * scale) + 1;
+  // Keep the mask on integer device pixels while retaining the fractional
+  // hotspot inside it. Rounding the origin alone shifts the visible cursor.
+  const originX = Math.floor((px - anchorX) * scale), originY = Math.floor((py - anchorY) * scale);
   maskCanvas.width = mw; maskCanvas.height = mh;
-  mask.setTransform(scale, 0, 0, scale, anchorX * scale, anchorY * scale);
+  mask.setTransform(scale, 0, 0, scale, px * scale - originX, py * scale - originY);
   mask.lineJoin = 'round'; mask.lineCap = 'round';
   const perimeter = $('perimeter').value, hasEdge = thickness > 0 && perimeter !== 'none';
   if (semantic) {
@@ -199,7 +203,6 @@ function paintCursor(px, py, type = 'arrow') {
     mask.fillStyle = '#0f0'; mask.fill();
   }
   const image = mask.getImageData(0, 0, mw, mh), data = image.data;
-  const originX = Math.round((px - anchorX) * scale), originY = Math.round((py - anchorY) * scale);
   const interior = $('interior').value;
   const regional = $('granularity').value === 'regional';
   const radius = Math.max(1, Math.round(3 * metrics.previewScale * .5 * scale));
