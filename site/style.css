@@ -87,6 +87,8 @@ select:hover { box-shadow: inset 0 0 0 2px var(--accent); }
 .readout-arrow { color: var(--cyan); font-weight: 800; }
 .help { margin-left: auto; }
 .help summary { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text); font-weight: 800; cursor: pointer; list-style: none; }
+.help:not([open]) { align-self: stretch; display: flex; }
+.help:not([open]) summary { height: auto; min-height: 44px; flex: 1; }
 .help summary::-webkit-details-marker { display: none; }
 .help summary:hover { background: var(--field); }
 .help[open] { flex: 1 0 100%; margin: 0; border-top: 1px solid var(--line); }
@@ -99,7 +101,8 @@ select:hover { box-shadow: inset 0 0 0 2px var(--accent); }
 h2 { font-size: 15px; }
 h2 span { color: var(--accent); }
 .preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
-.preset { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; min-width: 0; min-height: 58px; padding: 4px 2px; border: 0; background: var(--bar); color: var(--text); }
+.preset-label { display: none; }
+.preset { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; min-width: 0; min-height: 44px; padding: 4px 2px; border: 0; background: var(--bar); color: var(--text); }
 .preset[data-preset="smart"] { --tone: #62e2d5; --tone-bg: #164741; --tone-light: #d3f3ec; }
 .preset[data-preset="compact"] { --tone: #ffcb71; --tone-bg: #594319; --tone-light: #fff0c8; }
 .preset[data-preset="invert"] { --tone: #eab3ff; --tone-bg: #51315f; --tone-light: #f0def9; }
@@ -122,14 +125,18 @@ h2 span { color: var(--accent); }
 .setting-row button:hover { box-shadow: inset 0 0 0 2px var(--accent); }
 .choice-group { display: none; }
 /* Give the choices room only when the panel itself can accommodate them. */
-body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch; grid-template-rows: auto minmax(58px, .7fr) minmax(264px, 3fr) minmax(72px, .8fr) auto; }
-.controls.expanded .settings-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(65px, 1fr)); }
-.controls.expanded .setting-row { grid-template-rows: auto minmax(44px, 1fr); }
+body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch; grid-template-rows: auto minmax(68px, 1fr) minmax(272px, 4fr) minmax(68px, 1fr) auto; }
+.controls.expanded .settings-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(68px, 1fr)); }
+.controls.expanded .setting-row { grid-template-rows: 24px minmax(44px, 1fr); }
+.controls.expanded .preset-section { display: grid; grid-template-rows: 24px minmax(44px, 1fr); }
+.controls.expanded .preset-label { display: flex; align-items: center; padding: 0 9px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.controls.expanded .setting-row label, .controls.expanded .setting-label { display: flex; align-items: center; gap: 4px; padding: 0 9px; }
 .controls.expanded .setting-row select { display: none; }
 .controls.expanded .choice-group { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 1px; background: var(--line); }
 .controls.expanded .choice-group button { justify-content: center; padding: 5px 3px; text-align: center; font-size: clamp(12px, 1vw, 14px); line-height: 1.15; }
 .choice-group button[aria-pressed="true"] { background: var(--selected); box-shadow: inset 0 -3px var(--accent); font-weight: 700; }
-.controls.expanded .thickness { display: grid; grid-template-rows: auto minmax(44px, 1fr); }
+.controls.expanded .thickness { display: grid; grid-template-rows: 24px minmax(44px, 1fr); padding-top: 0; }
+.controls.expanded .width-heading { padding: 0 10px; }
 .switch-icon { width: 27px; height: 16px; padding: 2px; background: #63748c; }
 .switch-icon::after { content: ""; display: block; width: 12px; height: 12px; background: white; }
 [aria-pressed="true"] .switch-icon { background: #7a5ae7; }
@@ -158,10 +165,14 @@ body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch
   .brand { height: 100%; }
   .stage-hud { padding-right: 6px; }
   /* Distribute spare height without shrinking controls below usable sizes. */
-  .controls { display: grid; align-content: stretch; grid-template-rows: auto minmax(58px, 1fr) minmax(130px, 2fr) minmax(80px, 1fr) auto; }
-  .settings-grid { grid-template-rows: repeat(2, minmax(65px, 1fr)); }
-  .setting-row { grid-template-rows: auto minmax(44px, 1fr); }
-  .thickness { display: grid; grid-template-rows: auto minmax(44px, 1fr); }
+  .controls { display: grid; align-content: stretch; grid-template-rows: auto minmax(68px, 1fr) minmax(136px, 2fr) minmax(68px, 1fr) auto; }
+  .preset-section { display: grid; grid-template-rows: 24px minmax(44px, 1fr); }
+  .preset-label { display: flex; align-items: center; padding: 0 9px; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .settings-grid { grid-template-rows: repeat(2, minmax(68px, 1fr)); }
+  .setting-row { grid-template-rows: 24px minmax(44px, 1fr); }
+  .setting-row label, .setting-label { display: flex; align-items: center; gap: 4px; padding: 0 9px; }
+  .thickness { display: grid; grid-template-rows: 24px minmax(44px, 1fr); padding-top: 0; }
+  .width-heading { padding: 0 10px; }
   .stage-dock { border-right: 2px solid var(--accent); border-bottom: 0; }
   .panel-toggle { inset: 50% 0 auto auto; width: 44px; height: 56px; transform: translateY(-50%); }
   .panel-toggle::after { width: 28px; height: 36px; }
@@ -172,7 +183,6 @@ body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch
 }
 @media (aspect-ratio < 6/5) and (max-height: 740px), (max-width: 599px) and (max-height: 740px) {
   .window { grid-template-rows: minmax(100px, 1fr) minmax(0, min(134px, 24dvh)) minmax(160px, 1.15fr); }
-  .preset { min-height: 48px; }
   .preset span { font-size: 17px; }
   .setting-row label, .setting-label { padding-top: 2px; }
   .thickness { padding-top: 3px; }
@@ -180,11 +190,11 @@ body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch
 }
 @container (max-width: 380px) {
   .brand-subtitle, .brand-github { display: none; }
+  .readout { gap: 5px; }
+  .readout-label { display: none; }
 }
 @media (max-width: 380px) {
   .quiet, .stage-toolbar button { padding-left: 7px; padding-right: 7px; }
-  .readout { gap: 5px; }
-  .readout-label { display: none; }
 }
 @media (max-height: 390px) and (min-width: 600px) and (min-aspect-ratio: 6/5) {
   .window { grid-template-rows: minmax(0, 110px) minmax(0, 1fr); }

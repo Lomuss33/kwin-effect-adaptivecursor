@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10141b">
   <title>Adaptive Cursor Studio — Try the effect</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg?v=surfaces2">
-  <link rel="stylesheet" href="style.css?v=panel-rows1">
+  <link rel="stylesheet" href="style.css?v=control-rhythm1">
   <script src="pointer.js" defer></script>
   <script src="render-model.js?v=click1" defer></script>
   <script src="app.js?v=pin1" defer></script>
@@ -42,11 +42,14 @@
 
   <aside id="settingsPanel" class="controls" aria-labelledby="controls-title" tabindex="0">
     <div class="section-bar"><h2 id="controls-title"><span aria-hidden="true">🧪</span> Cursor lab</h2><button id="reset" type="button" title="Reset the preview to Smart Contrast"><span aria-hidden="true">↺</span> Reset</button></div>
-    <div class="preset-grid" role="group" aria-label="Quick presets">
-      <button type="button" class="preset selected" data-preset="smart" aria-pressed="true" title="Exact inversion with an adaptive edge"><span aria-hidden="true">✨</span><strong>Smart</strong></button>
-      <button type="button" class="preset" data-preset="compact" aria-pressed="false" title="Minimal arrow with a 2 px adaptive edge"><span aria-hidden="true">🎯</span><strong>Compact</strong></button>
-      <button type="button" class="preset" data-preset="invert" aria-pressed="false" title="Exact RGB inversion without an edge"><span aria-hidden="true">◐</span><strong>Invert</strong></button>
-      <button type="button" class="preset" data-preset="native" aria-pressed="false" title="Illustrative native-style cursor"><span aria-hidden="true">↖</span><strong>Native</strong></button>
+    <div class="preset-section">
+      <div class="preset-label" aria-hidden="true">Quick presets</div>
+      <div class="preset-grid" role="group" aria-label="Quick presets">
+        <button type="button" class="preset selected" data-preset="smart" aria-pressed="true" title="Exact inversion with an adaptive edge"><span aria-hidden="true">✨</span><strong>Smart</strong></button>
+        <button type="button" class="preset" data-preset="compact" aria-pressed="false" title="Minimal arrow with a 2 px adaptive edge"><span aria-hidden="true">🎯</span><strong>Compact</strong></button>
+        <button type="button" class="preset" data-preset="invert" aria-pressed="false" title="Exact RGB inversion without an edge"><span aria-hidden="true">◐</span><strong>Invert</strong></button>
+        <button type="button" class="preset" data-preset="native" aria-pressed="false" title="Illustrative native-style cursor"><span aria-hidden="true">↖</span><strong>Native</strong></button>
+      </div>
     </div>
     <div class="settings-grid">
       <div class="setting-row"><label for="shape"><span aria-hidden="true">↖</span> Shape</label><select id="shape" title="Choose the cursor shape"><option value="minimal">Minimal arrow</option><option value="classic">Native arrow</option></select></div>
