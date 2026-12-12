@@ -24,6 +24,7 @@ The target areas adapt to the tile size, and short screens can scroll the
 surface and settings panels to reach every control. When the settings panel has
 enough room, shape, fill and edge choices appear as direct buttons; compact
 panels use dropdowns. Both views keep the same selection when resized.
+The light/dark choice is remembered in the browser when local storage is available.
 Changing a setting centers the preview cursor when it is unlocked; if a stage
 drag is still active, it centers after the drag ends.
 Use the stage-edge handle to hide or restore the panels. Click or press Enter,
