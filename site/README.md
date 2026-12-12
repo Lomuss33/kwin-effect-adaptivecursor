@@ -10,7 +10,10 @@ python3 -m http.server 8765 --directory site
 On a touchscreen, drag below the preview cursor; the cursor is offset above
 the contact point. The stage captures the drag so it can continue beyond its
 edges, making the bottom of the surface reachable. A mouse or pen stays aligned
-with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
+with its hotspot. Click the stage to lock the mouse position and click again to
+release it; settings keep it locked. Center and Reset release the lock. With
+the stage focused, Space or Enter toggles the lock and Escape releases it.
+Arrow keys move the cursor and release the lock; Shift moves faster.
 On the All surfaces stage, move over the invisible area at the center of
 each background tile to explore eight cursor examples, or press 1 through 8 while
 the stage is focused. The click, link and drag examples demonstrate a press;
@@ -21,8 +24,8 @@ The target areas adapt to the tile size, and short screens can scroll the
 surface and settings panels to reach every control. When the settings panel has
 enough room, shape, fill and edge choices appear as direct buttons; compact
 panels use dropdowns. Both views keep the same selection when resized.
-Changing a setting centers the preview cursor; if a stage drag is still active,
-it centers after the drag ends.
+Changing a setting centers the preview cursor when it is unlocked; if a stage
+drag is still active, it centers after the drag ends.
 Use the stage-edge handle to hide or restore the panels. Click or press Enter,
 or drag down/up in portrait and right/left in a wide window. The handle remains
 visible on touchscreens and is keyboard accessible. A short intentional flick

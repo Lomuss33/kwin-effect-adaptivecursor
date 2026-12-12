@@ -253,7 +253,10 @@ function draw() {
   paintCursor(px, py, target?.type === 'click' ? 'arrow' : target?.type || 'arrow', clickScale);
   const state = currentPresetName;
   if ($('stageState').textContent !== state) $('stageState').textContent = state;
-  const announcement = target?.type === 'click' ? 'Click animation example' : target ? `${target.name} cursor example` : 'Adaptive arrow';
+  const liveLabel = cursorLocked ? 'LIVE · LOCKED' : 'LIVE';
+  if ($('liveIndicator').textContent !== liveLabel) $('liveIndicator').textContent = liveLabel;
+  const example = target?.type === 'click' ? 'Click animation example' : target ? `${target.name} cursor example` : 'Adaptive arrow';
+  const announcement = cursorLocked ? `${example}, position locked` : example;
   if ($('cursorStatus').textContent !== announcement) $('cursorStatus').textContent = announcement;
   const color = sample(Math.round(px * scale), Math.round(py * scale));
   const inverted = complement(color);
@@ -302,12 +305,17 @@ function applyPreset(key) {
 // The arrow extends down from its hotspot, so leave a gap below its entire
 // silhouette on touch devices. Mouse and pen retain direct positioning.
 const touchOffset = maxCursorHeight + 28;
-let activePointer = null;
+let activePointer = null, cursorLocked = false;
 let centerFrame = 0;
 let centerAfterPointer = false;
 function cancelCentering() {
   if (centerFrame) cancelAnimationFrame(centerFrame);
   centerFrame = 0;
+}
+function setCursorLocked(locked) {
+  cursorLocked = locked;
+  if (locked) { cancelCentering(); centerAfterPointer = false; }
+  requestDraw();
 }
 function centerCursor(animate = false) {
   cancelCentering();
@@ -327,6 +335,7 @@ function centerCursor(animate = false) {
   centerFrame = requestAnimationFrame(slide);
 }
 function centerAfterSettingChange() {
+  if (cursorLocked) return;
   if (activePointer !== null) {
     centerAfterPointer = true;
   } else if (!centerFrame) {
@@ -342,13 +351,19 @@ function position(event) {
   requestDraw();
 }
 stage.addEventListener('pointermove', event => {
-  if (event.pointerType === 'mouse' || event.pointerId === activePointer) position(event);
+  if (!cursorLocked && (event.pointerType === 'mouse' || event.pointerId === activePointer)) position(event);
 });
 stage.addEventListener('pointerenter', event => {
-  if (event.pointerType === 'mouse' && activePointer === null) position(event);
+  if (!cursorLocked && event.pointerType === 'mouse' && activePointer === null) position(event);
 });
 stage.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || (activePointer !== null && activePointer !== event.pointerId)) return;
+  if (!event.isPrimary || event.button !== 0 || (activePointer !== null && activePointer !== event.pointerId)) return;
+  if (event.pointerType === 'mouse') {
+    if (cursorLocked) { setCursorLocked(false); position(event); }
+    else { position(event); setCursorLocked(true); }
+    return;
+  }
+  if (cursorLocked) setCursorLocked(false);
   activePointer = event.pointerId;
   stage.setPointerCapture(event.pointerId);
   position(event);
@@ -365,7 +380,16 @@ stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('lostpointercapture', endPointer);
 stage.addEventListener('keydown', event => {
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    if (!event.repeat) setCursorLocked(!cursorLocked);
+    return;
+  }
+  if (event.key === 'Escape' && cursorLocked) {
+    event.preventDefault(); setCursorLocked(false); return;
+  }
   if (/^[1-8]$/.test(event.key) && $('background').value === 'all') {
+    if (cursorLocked) setCursorLocked(false);
     cancelCentering();
     const point = targetPosition(Number(event.key) - 1, stage.clientWidth, stage.clientHeight);
     x = point.x / stage.clientWidth; y = point.y / stage.clientHeight;
@@ -373,6 +397,7 @@ stage.addEventListener('keydown', event => {
   }
   const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   if (!direction) return;
+  if (cursorLocked) setCursorLocked(false);
   cancelCentering();
   event.preventDefault(); const step = event.shiftKey ? 10 : 2;
   x = Math.max(0, Math.min(1, x + direction[0] * step / stage.clientWidth));
@@ -381,7 +406,7 @@ stage.addEventListener('keydown', event => {
 motionPreference.addEventListener('change', () => requestDraw());
 for (const panel of document.querySelectorAll('.controls, .scroll-zone')) {
   panel.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse' && activePointer === null && event.buttons === 0) centerCursor(true);
+    if (!cursorLocked && event.pointerType === 'mouse' && activePointer === null && event.buttons === 0) centerCursor(true);
   });
 }
 // The handle belongs to the stage, so it remains reachable when both panels
@@ -588,8 +613,8 @@ $('background').addEventListener('change', () => { requestDraw(true); centerAfte
 function updateCustomColor() { $('background').value = 'solid'; requestDraw(true); centerAfterSettingChange(); }
 $('customColor').addEventListener('input', updateCustomColor);
 $('customColor').addEventListener('change', updateCustomColor);
-$('center').addEventListener('click', () => centerCursor(true));
-$('reset').addEventListener('click', () => { $('background').value = 'all'; applyPreset('smart'); requestDraw(true); centerAfterSettingChange(); });
+$('center').addEventListener('click', () => { setCursorLocked(false); centerCursor(true); });
+$('reset').addEventListener('click', () => { setCursorLocked(false); $('background').value = 'all'; applyPreset('smart'); requestDraw(true); centerAfterSettingChange(); });
 $('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('themeLabel').textContent = light ? 'Dark' : 'Light'; $('themeIcon').textContent = light ? '☾' : '☀'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); centerAfterSettingChange(); });
 const help = document.querySelector('.help');
 const infoPanel = document.querySelector('.scroll-zone');
