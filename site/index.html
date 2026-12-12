@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="style.css?v=grip2">
   <script src="pointer.js" defer></script>
   <script src="render-model.js" defer></script>
-  <script src="app.js?v=grip2" defer></script>
+  <script src="app.js?v=targets2" defer></script>
 </head>
 <body>
 <main class="window">
   <section class="stage-dock" aria-label="Live cursor preview">
-    <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag with your finger below the cursor, move your mouse, or use arrow keys to explore."><canvas id="canvas" aria-hidden="true"></canvas></div>
+    <div id="stage" class="stage" tabindex="0" role="application" aria-label="Cursor preview. Drag below the cursor on touchscreens, move your mouse, or use arrow keys. On All surfaces, use keys 1 through 8 to visit the cursor examples."><canvas id="canvas" aria-hidden="true"></canvas></div>
+    <span id="cursorStatus" class="sr-only" role="status" aria-live="polite"></span>
     <div class="stage-hud" aria-hidden="true"><span class="live-indicator">LIVE</span><span class="stage-state" id="stageState">Smart Contrast</span></div>
     <button id="panelToggle" class="panel-toggle" type="button" aria-label="Hide controls" aria-expanded="true" aria-controls="surfacePanel settingsPanel" title="Hide controls"><span aria-hidden="true"></span></button>
   </section>
@@ -35,7 +36,7 @@
       <button id="shuffle" class="icon-button" type="button" aria-label="Shuffle preset and surface" title="Try a random preset and surface"><span aria-hidden="true">🎲</span></button>
     </div>
     <div class="readout" aria-label="Color under the cursor and its inverse"><div><span class="sample-dot" id="sampleDot"></span><span class="readout-label">Under</span><strong id="sampleHex">#808080</strong></div><span class="readout-arrow" aria-hidden="true">→</span><div><span class="sample-dot" id="complementDot"></span><span class="readout-label">Inverted</span><strong id="complementHex">#7F7F7F</strong></div>
-      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Move the mouse or use arrow keys in the stage. On touchscreens, drag below the cursor. Drag the stage-edge handle to hide or show the controls.</p><p>Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions. Changing a setting centers the cursor.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
+      <details class="help"><summary title="How to use the preview" aria-label="How to use the preview">?</summary><div class="help-content"><p>Move the mouse or use arrow keys in the stage. On touchscreens, drag below the cursor. Drag the stage-edge handle to hide or show the controls.</p><p>On All surfaces, move over the eight labeled points to explore cursor roles; keyboard users can press 1–8. The arrow shows the effect; the other cursors are illustrative native-style examples. Fill changes the interior; Edge and Edge width control its outline. Sampling chooses regional or per-pixel decisions. Changing a setting centers the cursor.</p><p>This browser illustration does not change your desktop cursor. Native themes and GPU hysteresis are not reproduced.</p><p><a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor#quick-installation">Install on KDE Plasma ↗</a> · <a href="https://github.com/Lomuss33/kwin-effect-adaptivecursor/blob/main/COMPATIBILITY.md">Compatibility ↗</a></p></div></details>
     </div>
   </div>
 

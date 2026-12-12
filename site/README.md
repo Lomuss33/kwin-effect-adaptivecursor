@@ -11,6 +11,9 @@ On a touchscreen, drag below the preview cursor; the cursor is offset above
 the contact point. The stage captures the drag so it can continue beyond its
 edges, making the bottom of the surface reachable. A mouse or pen stays aligned
 with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
+On the All surfaces stage, move over the eight labeled points to explore cursor
+roles, or press 1 through 8 while the stage is focused. The arrow shows the
+effect; the other shapes are illustrative native-style cursors.
 Changing a setting centers the preview cursor; if a stage drag is still active,
 it centers after the drag ends.
 Use the stage-edge handle to hide or restore the panels. Click or press Enter,
