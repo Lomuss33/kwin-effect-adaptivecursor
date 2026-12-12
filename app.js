@@ -14,10 +14,32 @@ const presets = {
   invert: { name: 'Exact Inversion', shape: 'classic', interior: 'invert', perimeter: 'none', granularity: 'pixel', thickness: 0 },
   native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', granularity: 'pixel', thickness: 1 },
 };
+// The first target uses the effect preview. Other roles are illustrations of
+// native semantic cursors, which the real effect conservatively leaves alone.
+const cursorTargets = [
+  { name: 'Arrow', type: 'arrow' }, { name: 'Link', type: 'link' },
+  { name: 'Text', type: 'text' }, { name: 'Loading', type: 'wait' },
+  { name: 'Move', type: 'move' }, { name: 'Drag', type: 'grab' },
+  { name: 'Resize', type: 'resize' }, { name: 'Blocked', type: 'blocked' },
+];
 let x = .5, y = .5, frame = 0, surfaceDirty = true;
+let currentPresetName = 'Smart Contrast';
 let panelDrag = null, panelSettling = null, suppressPanelClick = false;
 let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
 const maxCursorHeight = 96;
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function targetPosition(index, width, height) {
+  return { x: (index % 4 + .5) * width / 4, y: (Math.floor(index / 4) + .5) * height / 2 };
+}
+function targetAt(px, py, width, height) {
+  if ($('background').value !== 'all') return -1;
+  const radiusX = Math.min(30, width / 8 - 3), radiusY = Math.min(24, height / 4 - 3);
+  return cursorTargets.findIndex((_, index) => {
+    const point = targetPosition(index, width, height);
+    return Math.abs(px - point.x) <= radiusX && Math.abs(py - point.y) <= radiusY;
+  });
+}
 
 function path(context, shape, unit) {
   const points = cursorPaths[shape];
@@ -130,6 +152,78 @@ function paintCursor(px, py) {
   mask.setTransform(1, 0, 0, 1, 0, 0); mask.putImageData(image, 0, 0);
   ctx.drawImage(maskCanvas, originX, originY);
 }
+function paintTargets(width, height, active) {
+  if ($('background').value !== 'all') return;
+  ctx.save();
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  cursorTargets.forEach((target, index) => {
+    const point = targetPosition(index, width, height);
+    const labelWidth = Math.min(width / 4 - 6, ctx.measureText(target.name).width + 12);
+    ctx.fillStyle = index === active ? '#795ee8' : '#101722e6';
+    ctx.fillRect(point.x - labelWidth / 2, point.y + 8, labelWidth, 20);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(target.name, point.x, point.y + 18, Math.max(0, labelWidth - 6));
+    ctx.fillStyle = index === active ? '#c3b4ff' : '#65e6d4';
+    ctx.fillRect(point.x - 4, point.y - 4, 8, 8);
+    ctx.strokeStyle = '#101722';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(point.x - 4, point.y - 4, 8, 8);
+  });
+  ctx.restore();
+}
+function paintSemanticCursor(px, py, type) {
+  const size = previewMetrics(stageWidth, stageHeight, 0).unit * .72;
+  ctx.save();
+  ctx.setTransform(scale, 0, 0, scale, px * scale, py * scale);
+  ctx.scale(size / 32, size / 32);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const outlinedStroke = () => {
+    ctx.strokeStyle = '#111722'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = '#f7fbff'; ctx.lineWidth = 1.8; ctx.stroke();
+  };
+  if (type === 'link' || type === 'grab') {
+    ctx.beginPath();
+    if (type === 'link') {
+      ctx.moveTo(0, 2); ctx.quadraticCurveTo(0, -1, 2, -1); ctx.quadraticCurveTo(4, -1, 4, 2);
+      ctx.lineTo(4, 13); ctx.quadraticCurveTo(6, 11, 8, 13); ctx.quadraticCurveTo(10, 11, 12, 14);
+      ctx.quadraticCurveTo(15, 13, 16, 16); ctx.lineTo(16, 23); ctx.lineTo(12, 31); ctx.lineTo(3, 31);
+      ctx.lineTo(-4, 21); ctx.quadraticCurveTo(-5, 18, -3, 17); ctx.quadraticCurveTo(-1, 16, 1, 19); ctx.closePath();
+    } else {
+      ctx.moveTo(1, 8); ctx.quadraticCurveTo(1, 4, 4, 4); ctx.quadraticCurveTo(6, 4, 7, 6);
+      ctx.quadraticCurveTo(9, 3, 12, 6); ctx.quadraticCurveTo(15, 4, 17, 7); ctx.quadraticCurveTo(20, 6, 21, 10);
+      ctx.lineTo(21, 21); ctx.lineTo(17, 30); ctx.lineTo(7, 30); ctx.lineTo(0, 22); ctx.quadraticCurveTo(-3, 17, 0, 16); ctx.lineTo(1, 18); ctx.closePath();
+    }
+    ctx.fillStyle = '#f7fbff'; ctx.strokeStyle = '#111722'; ctx.lineWidth = 2;
+    ctx.fill(); ctx.stroke();
+  } else if (type === 'text') {
+    ctx.beginPath(); ctx.moveTo(12, 2); ctx.lineTo(12, 30); ctx.moveTo(6, 2); ctx.lineTo(18, 2); ctx.moveTo(6, 30); ctx.lineTo(18, 30);
+    outlinedStroke();
+  } else if (type === 'wait') {
+    const angle = motionPreference.matches ? 0 : performance.now() / 650;
+    ctx.translate(15, 15); ctx.rotate(angle);
+    for (let i = 0; i < 8; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.globalAlpha = .3 + i * .1;
+      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, -13); outlinedStroke(); ctx.restore();
+    }
+  } else if (type === 'move' || type === 'resize') {
+    ctx.beginPath();
+    ctx.moveTo(2, 15); ctx.lineTo(29, 15); ctx.moveTo(7, 10); ctx.lineTo(2, 15); ctx.lineTo(7, 20);
+    ctx.moveTo(24, 10); ctx.lineTo(29, 15); ctx.lineTo(24, 20);
+    if (type === 'move') {
+      ctx.moveTo(15, 2); ctx.lineTo(15, 29); ctx.moveTo(10, 7); ctx.lineTo(15, 2); ctx.lineTo(20, 7);
+      ctx.moveTo(10, 24); ctx.lineTo(15, 29); ctx.lineTo(20, 24);
+    }
+    outlinedStroke();
+  } else if (type === 'blocked') {
+    ctx.beginPath(); ctx.arc(15, 15, 12, 0, Math.PI * 2); ctx.moveTo(6.5, 6.5); ctx.lineTo(23.5, 23.5);
+    outlinedStroke();
+  }
+  ctx.restore();
+}
 function draw() {
   frame = 0;
   // Keep resize work light during a drag; redraw at full detail when it ends.
@@ -144,11 +238,20 @@ function draw() {
   if (surfaceDirty) drawSurface();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(backgroundCanvas, 0, 0);
   const px = x * w, py = y * h;
-  paintCursor(px, py);
+  const targetIndex = targetAt(px, py, w, h);
+  const target = cursorTargets[targetIndex];
+  paintTargets(w, h, targetIndex);
+  if (target && target.type !== 'arrow') paintSemanticCursor(px, py, target.type);
+  else paintCursor(px, py);
+  const state = target && target.type !== 'arrow' ? `${target.name} · example` : currentPresetName;
+  if ($('stageState').textContent !== state) $('stageState').textContent = state;
+  const announcement = target ? `${target.name} cursor${target.type === 'arrow' ? '' : ' example'}` : 'Adaptive arrow';
+  if ($('cursorStatus').textContent !== announcement) $('cursorStatus').textContent = announcement;
   const color = sample(Math.round(px * scale), Math.round(py * scale));
   const inverted = complement(color);
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
+  if (target?.type === 'wait' && !motionPreference.matches) requestDraw();
 }
 function updateSurfaceSwatch() {
   const swatch = $('surfaceSwatch');
@@ -157,7 +260,7 @@ function updateSurfaceSwatch() {
 }
 function requestDraw(dirty = false) { if (dirty) updateSurfaceSwatch(); surfaceDirty ||= dirty; if (!frame) frame = requestAnimationFrame(draw); }
 function updateControls(presetName) {
-  $('stageState').textContent = presetName || 'Custom';
+  currentPresetName = presetName || 'Custom';
   $('thicknessValue').textContent = `${Number($('thickness').value)} px`;
   const perPixel = $('granularity').value === 'pixel';
   $('granularity').setAttribute('aria-pressed', String(perPixel));
@@ -243,6 +346,12 @@ stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('lostpointercapture', endPointer);
 stage.addEventListener('keydown', event => {
+  if (/^[1-8]$/.test(event.key) && $('background').value === 'all') {
+    cancelCentering();
+    const point = targetPosition(Number(event.key) - 1, stage.clientWidth, stage.clientHeight);
+    x = point.x / stage.clientWidth; y = point.y / stage.clientHeight;
+    event.preventDefault(); requestDraw(); return;
+  }
   const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   if (!direction) return;
   cancelCentering();
@@ -250,6 +359,7 @@ stage.addEventListener('keydown', event => {
   x = Math.max(0, Math.min(1, x + direction[0] * step / stage.clientWidth));
   y = Math.max(0, Math.min(1, y + direction[1] * step / stage.clientHeight)); requestDraw();
 });
+motionPreference.addEventListener('change', () => requestDraw());
 for (const panel of document.querySelectorAll('.controls, .scroll-zone')) {
   panel.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse' && activePointer === null && event.buttons === 0) centerCursor(true);
