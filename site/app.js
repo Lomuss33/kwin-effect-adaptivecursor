@@ -269,6 +269,8 @@ function requestDraw(dirty = false) { if (dirty) updateSurfaceSwatch(); surfaceD
 function updateControls(presetName) {
   currentPresetName = presetName || 'Custom';
   $('thicknessValue').textContent = `${Number($('thickness').value)} px`;
+  const edgeDisabled = $('perimeter').value === 'none';
+  document.querySelector('.thickness').setAttribute('aria-disabled', String(edgeDisabled));
   const perPixel = $('granularity').value === 'pixel';
   $('granularity').setAttribute('aria-pressed', String(perPixel));
   $('sampling-value').textContent = perPixel ? 'Per pixel' : 'Regional';
@@ -277,6 +279,7 @@ function updateControls(presetName) {
     button.classList.toggle('selected', selected); button.setAttribute('aria-pressed', String(selected));
   });
   document.querySelectorAll('[data-width]').forEach(button => {
+    button.disabled = edgeDisabled;
     const selected = Number(button.dataset.width) === Number($('thickness').value);
     button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected));
   });
