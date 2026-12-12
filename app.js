@@ -14,8 +14,8 @@ const presets = {
   invert: { name: 'Exact Inversion', shape: 'classic', interior: 'invert', perimeter: 'none', granularity: 'pixel', thickness: 0 },
   native: { name: 'Native Cursor', shape: 'classic', interior: 'native', perimeter: 'black', granularity: 'pixel', thickness: 1 },
 };
-// The first target uses the effect preview. Other roles are illustrations of
-// native semantic cursors, which the real effect conservatively leaves alone.
+// Each role retains representative semantic geometry while sharing the
+// selected background-aware rendering. Native theme images can differ.
 const cursorTargets = [
   { name: 'Arrow', type: 'arrow' }, { name: 'Link', type: 'link' },
   { name: 'Text', type: 'text' }, { name: 'Loading', type: 'wait' },
@@ -24,6 +24,7 @@ const cursorTargets = [
 ];
 let x = .5, y = .5, frame = 0, surfaceDirty = true;
 let currentPresetName = 'Smart Contrast';
+let loadingTimer = 0;
 let panelDrag = null, panelSettling = null, suppressPanelClick = false;
 let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
 const maxCursorHeight = 96;
@@ -34,7 +35,8 @@ function targetPosition(index, width, height) {
 }
 function targetAt(px, py, width, height) {
   if ($('background').value !== 'all') return -1;
-  const radiusX = Math.min(30, width / 8 - 3), radiusY = Math.min(24, height / 4 - 3);
+  // Leave a clear arrow corridor around the boundaries, including the center.
+  const radiusX = width * .10, radiusY = height * .20;
   return cursorTargets.findIndex((_, index) => {
     const point = targetPosition(index, width, height);
     return Math.abs(px - point.x) <= radiusX && Math.abs(py - point.y) <= radiusY;
@@ -62,6 +64,10 @@ function gradient(context, left, top, width, height, colors) {
 }
 function drawSurface() {
   const w = stageWidth, h = stageHeight, mode = $('background').value;
+  // Fractional tile edges can otherwise leave translucent seams in the
+  // sampled background and cause the cursor to pick inconsistent colors.
+  bg.setTransform(1, 0, 0, 1, 0, 0);
+  bg.fillStyle = '#171d26'; bg.fillRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
   bg.setTransform(scale, 0, 0, scale, 0, 0);
   if (mode === 'all') {
     const col = w / 4, row = h / 2;
@@ -115,24 +121,84 @@ function regionalTable(left, top, width, height) {
     return tables.map(t => (t[y1 * stride + x1] - t[y0 * stride + x1] - t[y1 * stride + x0] + t[y0 * stride + x0]) / area);
   };
 }
-function paintCursor(px, py) {
+// Trace representative cursor geometry. The actual desktop uses the native
+// cursor image and hotspot; these paths are browser-only approximations.
+function semanticPath(context, type) {
+  const centered = ['text', 'wait', 'move', 'resize', 'blocked'].includes(type);
+  if (centered) context.translate(type === 'text' ? -12 : -15, -15);
+  else if (type === 'grab') context.translate(-10, -15);
+  context.beginPath();
+  if (type === 'link') {
+    context.moveTo(0, 2); context.quadraticCurveTo(0, -1, 2, -1); context.quadraticCurveTo(4, -1, 4, 2);
+    context.lineTo(4, 13); context.quadraticCurveTo(6, 11, 8, 13); context.quadraticCurveTo(10, 11, 12, 14);
+    context.quadraticCurveTo(15, 13, 16, 16); context.lineTo(16, 23); context.lineTo(12, 31); context.lineTo(3, 31);
+    context.lineTo(-4, 21); context.quadraticCurveTo(-5, 18, -3, 17); context.quadraticCurveTo(-1, 16, 1, 19); context.closePath();
+    return true;
+  }
+  if (type === 'grab') {
+    context.moveTo(1, 8); context.quadraticCurveTo(1, 4, 4, 4); context.quadraticCurveTo(6, 4, 7, 6);
+    context.quadraticCurveTo(9, 3, 12, 6); context.quadraticCurveTo(15, 4, 17, 7); context.quadraticCurveTo(20, 6, 21, 10);
+    context.lineTo(21, 21); context.lineTo(17, 30); context.lineTo(7, 30); context.lineTo(0, 22); context.quadraticCurveTo(-3, 17, 0, 16); context.lineTo(1, 18); context.closePath();
+    return true;
+  }
+  if (type === 'text') {
+    context.moveTo(12, 2); context.lineTo(12, 30); context.moveTo(6, 2); context.lineTo(18, 2); context.moveTo(6, 30); context.lineTo(18, 30);
+  } else if (type === 'wait') {
+    const angle = motionPreference.matches ? 0 : performance.now() / 650;
+    for (let i = 0; i < 7; i++) {
+      const a = angle + i * Math.PI / 4;
+      context.moveTo(15 + Math.cos(a) * 7, 15 + Math.sin(a) * 7);
+      context.lineTo(15 + Math.cos(a) * 13, 15 + Math.sin(a) * 13);
+    }
+  } else if (type === 'move' || type === 'resize') {
+    context.moveTo(2, 15); context.lineTo(29, 15); context.moveTo(7, 10); context.lineTo(2, 15); context.lineTo(7, 20);
+    context.moveTo(24, 10); context.lineTo(29, 15); context.lineTo(24, 20);
+    if (type === 'move') {
+      context.moveTo(15, 2); context.lineTo(15, 29); context.moveTo(10, 7); context.lineTo(15, 2); context.lineTo(20, 7);
+      context.moveTo(10, 24); context.lineTo(15, 29); context.lineTo(20, 24);
+    }
+  } else if (type === 'blocked') {
+    context.arc(15, 15, 12, 0, Math.PI * 2); context.moveTo(6.5, 6.5); context.lineTo(23.5, 23.5);
+  }
+  return false;
+}
+function paintCursor(px, py, type = 'arrow') {
   const thickness = Number($('thickness').value);
   const metrics = previewMetrics(stageWidth, stageHeight, thickness);
-  const pad = metrics.padding;
-  const mw = Math.ceil((metrics.unit * .74 + pad * 2) * scale);
-  const mh = Math.ceil((metrics.unit * .96 + pad * 2) * scale);
+  const pad = metrics.padding, semantic = type !== 'arrow', size = metrics.unit * .72;
+  const anchorX = semantic ? pad + size * .55 : pad;
+  const anchorY = semantic ? pad + size * .55 : pad;
+  const mw = Math.ceil((semantic ? size * 1.10 + pad * 2 : metrics.unit * .74 + pad * 2) * scale);
+  const mh = Math.ceil((semantic ? size * 1.60 + pad * 2 : metrics.unit * .96 + pad * 2) * scale);
   maskCanvas.width = mw; maskCanvas.height = mh;
-  mask.setTransform(scale, 0, 0, scale, pad * scale, pad * scale);
-  path(mask, $('shape').value, metrics.unit);
-  mask.lineWidth = metrics.stroke * 2; mask.lineJoin = 'miter'; mask.strokeStyle = '#f00';
-  if (thickness > 0 && $('perimeter').value !== 'none') mask.stroke();
-  mask.fillStyle = '#0f0'; mask.fill();
+  mask.setTransform(scale, 0, 0, scale, anchorX * scale, anchorY * scale);
+  mask.lineJoin = 'round'; mask.lineCap = 'round';
+  const perimeter = $('perimeter').value, hasEdge = thickness > 0 && perimeter !== 'none';
+  if (semantic) {
+    const unitScale = size / 32;
+    mask.save(); mask.scale(unitScale, unitScale);
+    const closed = semanticPath(mask, type);
+    const coreWidth = closed ? 2 : 4;
+    if (hasEdge) {
+      mask.lineWidth = coreWidth + metrics.stroke * 2 / unitScale;
+      mask.strokeStyle = '#f00'; mask.stroke();
+    }
+    mask.lineWidth = coreWidth; mask.strokeStyle = '#0f0'; mask.stroke();
+    if (closed) { mask.fillStyle = '#0f0'; mask.fill(); }
+    mask.restore();
+  } else {
+    path(mask, $('shape').value, metrics.unit);
+    mask.lineWidth = metrics.stroke * 2; mask.lineJoin = 'miter'; mask.strokeStyle = '#f00';
+    if (hasEdge) mask.stroke();
+    mask.fillStyle = '#0f0'; mask.fill();
+  }
   const image = mask.getImageData(0, 0, mw, mh), data = image.data;
-  const originX = Math.round((px - pad) * scale), originY = Math.round((py - pad) * scale);
-  const interior = $('interior').value, perimeter = $('perimeter').value;
+  const originX = Math.round((px - anchorX) * scale), originY = Math.round((py - anchorY) * scale);
+  const interior = $('interior').value;
   const regional = $('granularity').value === 'regional';
   const radius = Math.max(1, Math.round(3 * metrics.previewScale * .5 * scale));
-  const mean = regional ? regionalTable(originX - radius, originY - radius, mw + radius * 2, mh + radius * 2) : null;
+  const needChoice = interior === 'adaptive' || (perimeter === 'adaptive' && hasEdge);
+  const mean = regional && needChoice ? regionalTable(originX - radius, originY - radius, mw + radius * 2, mh + radius * 2) : null;
   for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
     const k = (j * mw + i) * 4;
     if (!data[k + 3]) continue;
@@ -152,78 +218,6 @@ function paintCursor(px, py) {
   mask.setTransform(1, 0, 0, 1, 0, 0); mask.putImageData(image, 0, 0);
   ctx.drawImage(maskCanvas, originX, originY);
 }
-function paintTargets(width, height, active) {
-  if ($('background').value !== 'all') return;
-  ctx.save();
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.font = '600 11px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  cursorTargets.forEach((target, index) => {
-    const point = targetPosition(index, width, height);
-    const labelWidth = Math.min(width / 4 - 6, ctx.measureText(target.name).width + 12);
-    ctx.fillStyle = index === active ? '#795ee8' : '#101722e6';
-    ctx.fillRect(point.x - labelWidth / 2, point.y + 8, labelWidth, 20);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(target.name, point.x, point.y + 18, Math.max(0, labelWidth - 6));
-    ctx.fillStyle = index === active ? '#c3b4ff' : '#65e6d4';
-    ctx.fillRect(point.x - 4, point.y - 4, 8, 8);
-    ctx.strokeStyle = '#101722';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(point.x - 4, point.y - 4, 8, 8);
-  });
-  ctx.restore();
-}
-function paintSemanticCursor(px, py, type) {
-  const size = previewMetrics(stageWidth, stageHeight, 0).unit * .72;
-  ctx.save();
-  ctx.setTransform(scale, 0, 0, scale, px * scale, py * scale);
-  ctx.scale(size / 32, size / 32);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const outlinedStroke = () => {
-    ctx.strokeStyle = '#111722'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = '#f7fbff'; ctx.lineWidth = 1.8; ctx.stroke();
-  };
-  if (type === 'link' || type === 'grab') {
-    ctx.beginPath();
-    if (type === 'link') {
-      ctx.moveTo(0, 2); ctx.quadraticCurveTo(0, -1, 2, -1); ctx.quadraticCurveTo(4, -1, 4, 2);
-      ctx.lineTo(4, 13); ctx.quadraticCurveTo(6, 11, 8, 13); ctx.quadraticCurveTo(10, 11, 12, 14);
-      ctx.quadraticCurveTo(15, 13, 16, 16); ctx.lineTo(16, 23); ctx.lineTo(12, 31); ctx.lineTo(3, 31);
-      ctx.lineTo(-4, 21); ctx.quadraticCurveTo(-5, 18, -3, 17); ctx.quadraticCurveTo(-1, 16, 1, 19); ctx.closePath();
-    } else {
-      ctx.moveTo(1, 8); ctx.quadraticCurveTo(1, 4, 4, 4); ctx.quadraticCurveTo(6, 4, 7, 6);
-      ctx.quadraticCurveTo(9, 3, 12, 6); ctx.quadraticCurveTo(15, 4, 17, 7); ctx.quadraticCurveTo(20, 6, 21, 10);
-      ctx.lineTo(21, 21); ctx.lineTo(17, 30); ctx.lineTo(7, 30); ctx.lineTo(0, 22); ctx.quadraticCurveTo(-3, 17, 0, 16); ctx.lineTo(1, 18); ctx.closePath();
-    }
-    ctx.fillStyle = '#f7fbff'; ctx.strokeStyle = '#111722'; ctx.lineWidth = 2;
-    ctx.fill(); ctx.stroke();
-  } else if (type === 'text') {
-    ctx.beginPath(); ctx.moveTo(12, 2); ctx.lineTo(12, 30); ctx.moveTo(6, 2); ctx.lineTo(18, 2); ctx.moveTo(6, 30); ctx.lineTo(18, 30);
-    outlinedStroke();
-  } else if (type === 'wait') {
-    const angle = motionPreference.matches ? 0 : performance.now() / 650;
-    ctx.translate(15, 15); ctx.rotate(angle);
-    for (let i = 0; i < 8; i++) {
-      ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.globalAlpha = .3 + i * .1;
-      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, -13); outlinedStroke(); ctx.restore();
-    }
-  } else if (type === 'move' || type === 'resize') {
-    ctx.beginPath();
-    ctx.moveTo(2, 15); ctx.lineTo(29, 15); ctx.moveTo(7, 10); ctx.lineTo(2, 15); ctx.lineTo(7, 20);
-    ctx.moveTo(24, 10); ctx.lineTo(29, 15); ctx.lineTo(24, 20);
-    if (type === 'move') {
-      ctx.moveTo(15, 2); ctx.lineTo(15, 29); ctx.moveTo(10, 7); ctx.lineTo(15, 2); ctx.lineTo(20, 7);
-      ctx.moveTo(10, 24); ctx.lineTo(15, 29); ctx.lineTo(20, 24);
-    }
-    outlinedStroke();
-  } else if (type === 'blocked') {
-    ctx.beginPath(); ctx.arc(15, 15, 12, 0, Math.PI * 2); ctx.moveTo(6.5, 6.5); ctx.lineTo(23.5, 23.5);
-    outlinedStroke();
-  }
-  ctx.restore();
-}
 function draw() {
   frame = 0;
   // Keep resize work light during a drag; redraw at full detail when it ends.
@@ -240,10 +234,8 @@ function draw() {
   const px = x * w, py = y * h;
   const targetIndex = targetAt(px, py, w, h);
   const target = cursorTargets[targetIndex];
-  paintTargets(w, h, targetIndex);
-  if (target && target.type !== 'arrow') paintSemanticCursor(px, py, target.type);
-  else paintCursor(px, py);
-  const state = target && target.type !== 'arrow' ? `${target.name} · example` : currentPresetName;
+  paintCursor(px, py, target?.type || 'arrow');
+  const state = currentPresetName;
   if ($('stageState').textContent !== state) $('stageState').textContent = state;
   const announcement = target ? `${target.name} cursor${target.type === 'arrow' ? '' : ' example'}` : 'Adaptive arrow';
   if ($('cursorStatus').textContent !== announcement) $('cursorStatus').textContent = announcement;
@@ -251,7 +243,11 @@ function draw() {
   const inverted = complement(color);
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
-  if (target?.type === 'wait' && !motionPreference.matches) requestDraw();
+  if (target?.type === 'wait' && !motionPreference.matches) {
+    if (!loadingTimer) loadingTimer = setTimeout(() => { loadingTimer = 0; requestDraw(); }, 80);
+  } else if (loadingTimer) {
+    clearTimeout(loadingTimer); loadingTimer = 0;
+  }
 }
 function updateSurfaceSwatch() {
   const swatch = $('surfaceSwatch');
