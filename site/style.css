@@ -152,7 +152,10 @@ body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch
 .creator a:hover { background: var(--field); text-decoration: underline; }
 
 @media (min-width: 600px) and (min-aspect-ratio: 6/5) {
-  .window { grid-template-areas: "stage info" "stage settings"; grid-template-columns: minmax(0, 1fr) clamp(320px, 37vw, 460px); grid-template-rows: minmax(0, 136px) minmax(0, 1fr); }
+  .window { grid-template-areas: "stage info" "stage settings"; grid-template-columns: minmax(0, 1fr) clamp(320px, 37vw, 460px); grid-template-rows: minmax(0, clamp(136px, 23dvh, 220px)) minmax(0, 1fr); }
+  /* Let the three surface rows share spare height, but grow for open help. */
+  .scroll-zone { display: grid; grid-template-rows: repeat(3, minmax(44px, auto)); }
+  .brand { height: 100%; }
   .stage-hud { padding-right: 6px; }
   /* Distribute spare height without shrinking controls below usable sizes. */
   .controls { display: grid; align-content: stretch; grid-template-rows: auto minmax(58px, 1fr) minmax(130px, 2fr) minmax(80px, 1fr) auto; }
