@@ -17,9 +17,9 @@ const presets = {
 // Each role retains representative semantic geometry while sharing the
 // selected background-aware rendering. Native theme images can differ.
 const cursorTargets = [
-  { name: 'Click', type: 'click' }, { name: 'Link', type: 'link' },
+  { name: 'Click', type: 'click', press: true }, { name: 'Link', type: 'link', press: true },
   { name: 'Text', type: 'text' }, { name: 'Loading', type: 'wait' },
-  { name: 'Move', type: 'move' }, { name: 'Drag', type: 'grab' },
+  { name: 'Move', type: 'move' }, { name: 'Drag', type: 'grab', press: true },
   { name: 'Resize', type: 'resize' }, { name: 'Blocked', type: 'blocked' },
 ];
 let x = .5, y = .5, frame = 0, surfaceDirty = true;
@@ -185,7 +185,7 @@ function paintCursor(px, py, type = 'arrow', cursorScale = 1) {
   mask.lineJoin = 'round'; mask.lineCap = 'round';
   const perimeter = $('perimeter').value, hasEdge = thickness > 0 && perimeter !== 'none';
   if (semantic) {
-    const unitScale = size / 32;
+    const unitScale = size * cursorScale / 32;
     mask.save(); mask.scale(unitScale, unitScale);
     const closed = semanticPath(mask, type);
     const coreWidth = closed ? 2 : 4;
@@ -246,10 +246,10 @@ function draw() {
   const targetIndex = targetAt(px, py, w, h);
   const target = cursorTargets[targetIndex];
   if (targetIndex !== lastTargetIndex) {
-    if (target?.type === 'click') clickStartedAt = performance.now();
+    if (target?.press) clickStartedAt = performance.now();
     lastTargetIndex = targetIndex;
   }
-  const clickScale = target?.type === 'click' ? clickAnimationScale(performance.now() - clickStartedAt, motionPreference.matches) : 1;
+  const clickScale = target?.press ? clickAnimationScale(performance.now() - clickStartedAt, motionPreference.matches) : 1;
   paintCursor(px, py, target?.type === 'click' ? 'arrow' : target?.type || 'arrow', clickScale);
   const state = currentPresetName;
   if ($('stageState').textContent !== state) $('stageState').textContent = state;
@@ -259,7 +259,7 @@ function draw() {
   const inverted = complement(color);
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
-  if ((target?.type === 'wait' || target?.type === 'click') && !motionPreference.matches) {
+  if ((target?.type === 'wait' || target?.press) && !motionPreference.matches) {
     if (!animationTimer) animationTimer = setTimeout(() => { animationTimer = 0; requestDraw(); }, 80);
   } else if (animationTimer) {
     clearTimeout(animationTimer); animationTimer = 0;

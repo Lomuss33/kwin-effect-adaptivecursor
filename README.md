@@ -13,8 +13,8 @@ edges, making the bottom of the surface reachable. A mouse or pen stays aligned
 with its hotspot. Use arrow keys when the stage is focused; Shift moves faster.
 On the All surfaces stage, move over the invisible area at the center of
 each background tile to explore eight cursor examples, or press 1 through 8 while
-the stage is focused. The first example demonstrates a click; reduced-motion
-preferences show a still pressed cursor. The Minimal arrow uses the same polygon as KWin and the
+the stage is focused. The click, link and drag examples demonstrate a press;
+reduced-motion preferences show a still pressed cursor. The Minimal arrow uses the same polygon as KWin and the
 Studio preview. Other shapes are representative: KWin obtains their actual
 images and hotspots from the active native theme or cursor source.
 The target areas adapt to the tile size, and short screens can scroll the
