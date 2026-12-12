@@ -35,8 +35,10 @@ function targetPosition(index, width, height) {
 }
 function targetAt(px, py, width, height) {
   if ($('background').value !== 'all') return -1;
-  // Keep the invisible examples compact in CSS pixels at every screen size.
-  const radius = Math.max(0, Math.min(16, width / 20, height / 8));
+  // Scale with the smaller tile dimension while leaving room between targets.
+  // Aim for at least a 44px touch area when the tiles are large enough.
+  const tileSize = Math.max(0, Math.min(width / 4, height / 2));
+  const radius = Math.min(52, Math.max(22, tileSize * .24), tileSize * .4);
   return cursorTargets.findIndex((_, index) => {
     const point = targetPosition(index, width, height);
     return Math.abs(px - point.x) <= radius && Math.abs(py - point.y) <= radius;
