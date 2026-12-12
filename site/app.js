@@ -35,11 +35,11 @@ function targetPosition(index, width, height) {
 }
 function targetAt(px, py, width, height) {
   if ($('background').value !== 'all') return -1;
-  // Leave a clear arrow corridor around the boundaries, including the center.
-  const radiusX = width * .10, radiusY = height * .20;
+  // Keep the invisible examples compact in CSS pixels at every screen size.
+  const radius = Math.max(0, Math.min(16, width / 20, height / 8));
   return cursorTargets.findIndex((_, index) => {
     const point = targetPosition(index, width, height);
-    return Math.abs(px - point.x) <= radiusX && Math.abs(py - point.y) <= radiusY;
+    return Math.abs(px - point.x) <= radius && Math.abs(py - point.y) <= radius;
   });
 }
 
@@ -124,9 +124,13 @@ function regionalTable(left, top, width, height) {
 // Trace representative cursor geometry. The actual desktop uses the native
 // cursor image and hotspot; these paths are browser-only approximations.
 function semanticPath(context, type) {
-  const centered = ['text', 'wait', 'move', 'resize', 'blocked'].includes(type);
-  if (centered) context.translate(type === 'text' ? -12 : -15, -15);
-  else if (type === 'grab') context.translate(-10, -15);
+  // Align each illustration's interaction hotspot with the pointer position.
+  const hotspots = {
+    link: [2, 0], text: [12, 16], wait: [15, 15], move: [15.5, 15.5],
+    grab: [9, 17], resize: [15.5, 15], blocked: [15, 15],
+  };
+  const [hotspotX, hotspotY] = hotspots[type];
+  context.translate(-hotspotX, -hotspotY);
   context.beginPath();
   if (type === 'link') {
     context.moveTo(0, 2); context.quadraticCurveTo(0, -1, 2, -1); context.quadraticCurveTo(4, -1, 4, 2);
@@ -188,7 +192,9 @@ function paintCursor(px, py, type = 'arrow') {
     mask.restore();
   } else {
     path(mask, $('shape').value, metrics.unit);
-    mask.lineWidth = metrics.stroke * 2; mask.lineJoin = 'miter'; mask.strokeStyle = '#f00';
+    // QPen's default limit is two pen widths; Canvas expresses the limit
+    // relative to the half-width, so the equivalent Canvas value is four.
+    mask.lineWidth = metrics.stroke * 2; mask.lineJoin = 'miter'; mask.miterLimit = 4; mask.strokeStyle = '#f00';
     if (hasEdge) mask.stroke();
     mask.fillStyle = '#0f0'; mask.fill();
   }
