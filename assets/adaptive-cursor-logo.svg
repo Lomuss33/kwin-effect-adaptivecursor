@@ -9,7 +9,7 @@
     <pattern id="dots" patternUnits="userSpaceOnUse" x="128" y="128" width="20" height="20"><rect width="20" height="20" fill="#f2f4f7"/><circle cx="10" cy="10" r="4" fill="#263044"/></pattern>
     <pattern id="inverseDots" patternUnits="userSpaceOnUse" x="128" y="128" width="20" height="20"><rect width="20" height="20" fill="#0d0b08"/><circle cx="10" cy="10" r="4" fill="#d9cfbb"/></pattern>
     <!-- The polygon is the seven-point Minimal geometry from cursorgeometry.cpp. -->
-    <path id="cursor" d="M83 67 L85.88 170.68 L111.8 144.76 L134.84 187.96 L152.12 177.88 L129.08 136.12 L172.28 134.68 Z"/>
+    <path id="cursor" d="M56.7 31.4 L61.3 197 L102.7 155.6 L139.5 224.6 L167.1 208.5 L130.3 141.8 L199.3 139.5 Z"/>
     <clipPath id="cursorFill"><use xlink:href="#cursor"/></clipPath>
     <!-- Black edge where linear sRGB luminance is at least 0.18. -->
     <clipPath id="darkEdge"><rect x="63.4" y="8" width="64.6" height="120"/><rect x="128" y="8" width="120" height="120"/><rect x="68" y="128" width="60" height="120"/><rect x="128" y="128" width="120" height="120"/></clipPath>
@@ -57,9 +57,9 @@
   <rect x="128" y="8" width="120" height="120" fill="url(#rainbow)"/>
   <rect x="8" y="128" width="60" height="120" fill="#2563eb"/><rect x="68" y="128" width="60" height="120" fill="#f7cd37"/>
   <rect x="128" y="128" width="120" height="120" fill="url(#dots)"/>
-  <use xlink:href="#cursor" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="4"/>
-  <use xlink:href="#cursor" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#darkEdge)"/>
-  <use xlink:href="#cursor" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#dotEdge)"/>
+  <use xlink:href="#cursor" fill="none" stroke="#fff" stroke-width="14.375" stroke-linejoin="miter" stroke-miterlimit="4"/>
+  <use xlink:href="#cursor" fill="none" stroke="#000" stroke-width="14.375" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#darkEdge)"/>
+  <use xlink:href="#cursor" fill="none" stroke="#fff" stroke-width="14.375" stroke-linejoin="miter" stroke-miterlimit="4" clip-path="url(#dotEdge)"/>
   <g clip-path="url(#cursorFill)">
     <rect x="8" y="8" width="120" height="120" fill="url(#inverseGray)"/><rect x="128" y="8" width="120" height="120" fill="url(#inverseRainbow)"/>
     <rect x="8" y="128" width="60" height="120" fill="#da9c14"/><rect x="68" y="128" width="60" height="120" fill="#0832c8"/>
