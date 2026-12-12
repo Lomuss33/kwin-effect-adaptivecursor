@@ -615,7 +615,7 @@ $('customColor').addEventListener('input', updateCustomColor);
 $('customColor').addEventListener('change', updateCustomColor);
 $('center').addEventListener('click', () => { setCursorLocked(false); centerCursor(true); });
 $('reset').addEventListener('click', () => { setCursorLocked(false); $('background').value = 'all'; applyPreset('smart'); requestDraw(true); centerAfterSettingChange(); });
-$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('themeLabel').textContent = light ? 'Dark' : 'Light'; $('themeIcon').textContent = light ? '☾' : '☀'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); centerAfterSettingChange(); });
+$('theme').addEventListener('click', () => { const light = document.body.classList.toggle('light'); $('themeLabel').textContent = light ? 'Dark' : 'Light'; $('themeIcon').textContent = light ? '☾' : '☀'; $('theme').setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme'); document.querySelector('meta[name="theme-color"]').content = light ? '#ffffff' : '#000000'; centerAfterSettingChange(); });
 const help = document.querySelector('.help');
 const infoPanel = document.querySelector('.scroll-zone');
 help.addEventListener('toggle', () => {
