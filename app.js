@@ -17,14 +17,14 @@ const presets = {
 // Each role retains representative semantic geometry while sharing the
 // selected background-aware rendering. Native theme images can differ.
 const cursorTargets = [
-  { name: 'Arrow', type: 'arrow' }, { name: 'Link', type: 'link' },
+  { name: 'Click', type: 'click' }, { name: 'Link', type: 'link' },
   { name: 'Text', type: 'text' }, { name: 'Loading', type: 'wait' },
   { name: 'Move', type: 'move' }, { name: 'Drag', type: 'grab' },
   { name: 'Resize', type: 'resize' }, { name: 'Blocked', type: 'blocked' },
 ];
 let x = .5, y = .5, frame = 0, surfaceDirty = true;
 let currentPresetName = 'Smart Contrast';
-let loadingTimer = 0;
+let animationTimer = 0, lastTargetIndex = -1, clickStartedAt = 0;
 let panelDrag = null, panelSettling = null, suppressPanelClick = false;
 let stageWidth = 0, stageHeight = 0, scale = 1, backgroundPixels;
 const maxCursorHeight = 96;
@@ -168,7 +168,7 @@ function semanticPath(context, type) {
   }
   return false;
 }
-function paintCursor(px, py, type = 'arrow') {
+function paintCursor(px, py, type = 'arrow', cursorScale = 1) {
   const thickness = Number($('thickness').value);
   const metrics = previewMetrics(stageWidth, stageHeight, thickness);
   const pad = metrics.padding, semantic = type !== 'arrow', size = metrics.unit * .72;
@@ -197,7 +197,7 @@ function paintCursor(px, py, type = 'arrow') {
     if (closed) { mask.fillStyle = '#0f0'; mask.fill(); }
     mask.restore();
   } else {
-    path(mask, $('shape').value, metrics.unit);
+    path(mask, $('shape').value, metrics.unit * cursorScale);
     // QPen's default limit is two pen widths; Canvas expresses the limit
     // relative to the half-width, so the equivalent Canvas value is four.
     mask.lineWidth = metrics.stroke * 2; mask.lineJoin = 'miter'; mask.miterLimit = 4; mask.strokeStyle = '#f00';
@@ -245,19 +245,24 @@ function draw() {
   const px = x * w, py = y * h;
   const targetIndex = targetAt(px, py, w, h);
   const target = cursorTargets[targetIndex];
-  paintCursor(px, py, target?.type || 'arrow');
+  if (targetIndex !== lastTargetIndex) {
+    if (target?.type === 'click') clickStartedAt = performance.now();
+    lastTargetIndex = targetIndex;
+  }
+  const clickScale = target?.type === 'click' ? clickAnimationScale(performance.now() - clickStartedAt, motionPreference.matches) : 1;
+  paintCursor(px, py, target?.type === 'click' ? 'arrow' : target?.type || 'arrow', clickScale);
   const state = currentPresetName;
   if ($('stageState').textContent !== state) $('stageState').textContent = state;
-  const announcement = target ? `${target.name} cursor${target.type === 'arrow' ? '' : ' example'}` : 'Adaptive arrow';
+  const announcement = target?.type === 'click' ? 'Click animation example' : target ? `${target.name} cursor example` : 'Adaptive arrow';
   if ($('cursorStatus').textContent !== announcement) $('cursorStatus').textContent = announcement;
   const color = sample(Math.round(px * scale), Math.round(py * scale));
   const inverted = complement(color);
   $('sampleHex').textContent = hex(color); $('complementHex').textContent = hex(inverted);
   $('sampleDot').style.background = hex(color); $('complementDot').style.background = hex(inverted);
-  if (target?.type === 'wait' && !motionPreference.matches) {
-    if (!loadingTimer) loadingTimer = setTimeout(() => { loadingTimer = 0; requestDraw(); }, 80);
-  } else if (loadingTimer) {
-    clearTimeout(loadingTimer); loadingTimer = 0;
+  if ((target?.type === 'wait' || target?.type === 'click') && !motionPreference.matches) {
+    if (!animationTimer) animationTimer = setTimeout(() => { animationTimer = 0; requestDraw(); }, 80);
+  } else if (animationTimer) {
+    clearTimeout(animationTimer); animationTimer = 0;
   }
 }
 function updateSurfaceSwatch() {

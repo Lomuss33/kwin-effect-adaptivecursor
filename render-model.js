@@ -19,4 +19,12 @@ function linearLuminance(color) {
 }
 function endpoint(color, threshold = .18) { return linearLuminance(color) >= threshold ? 0 : 255; }
 function complement(color) { return color.map(c => 255 - c); }
-if (typeof module !== 'undefined') module.exports = { cursorPaths, previewMetrics, linearLuminance, endpoint, complement };
+// A brief press and release around the unchanged hotspot, followed by a pause.
+function clickAnimationScale(elapsed, reducedMotion = false) {
+  if (reducedMotion) return .86;
+  const phase = Math.max(0, elapsed) % 1200;
+  if (phase < 160) return 1 - .14 * phase / 160;
+  if (phase < 320) return .86 + .14 * (phase - 160) / 160;
+  return 1;
+}
+if (typeof module !== 'undefined') module.exports = { cursorPaths, previewMetrics, linearLuminance, endpoint, complement, clickAnimationScale };
