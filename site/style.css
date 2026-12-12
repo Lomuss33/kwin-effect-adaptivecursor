@@ -117,6 +117,16 @@ h2 span { color: var(--accent); }
 .setting-row label span, .setting-label span { color: var(--cyan); }
 .setting-row button { display: flex; justify-content: space-between; align-items: center; min-width: 0; min-height: 44px; padding: 7px 9px; border: 0; background: var(--field); text-align: left; font-size: 14px; }
 .setting-row button:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.choice-group { display: none; }
+/* Give the choices room only when the panel itself can accommodate them. */
+body:not(.stage-only) .controls.expanded { display: grid; align-content: stretch; grid-template-rows: auto minmax(58px, .7fr) minmax(264px, 3fr) minmax(72px, .8fr) auto; }
+.controls.expanded .settings-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, minmax(65px, 1fr)); }
+.controls.expanded .setting-row { grid-template-rows: auto minmax(44px, 1fr); }
+.controls.expanded .setting-row select { display: none; }
+.controls.expanded .choice-group { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 1px; background: var(--line); }
+.controls.expanded .choice-group button { justify-content: center; padding: 5px 3px; text-align: center; font-size: clamp(12px, 1vw, 14px); line-height: 1.15; }
+.choice-group button[aria-pressed="true"] { background: var(--selected); box-shadow: inset 0 -3px var(--accent); font-weight: 700; }
+.controls.expanded .thickness { display: grid; grid-template-rows: auto minmax(44px, 1fr); }
 .switch-icon { width: 27px; height: 16px; padding: 2px; background: #63748c; }
 .switch-icon::after { content: ""; display: block; width: 12px; height: 12px; background: white; }
 [aria-pressed="true"] .switch-icon { background: #7a5ae7; }
@@ -149,7 +159,7 @@ h2 span { color: var(--accent); }
   .panel-toggle span { top: 50%; left: 20px; transform: translateY(-50%) rotate(-45deg); }
   .stage-only .panel-toggle span, .panel-opening .panel-toggle span { top: 50%; left: 22px; transform: translateY(-50%) rotate(135deg); }
 }
-@media (max-aspect-ratio: 6/5) and (max-height: 740px), (max-width: 599px) and (max-height: 740px) {
+@media (aspect-ratio < 6/5) and (max-height: 740px), (max-width: 599px) and (max-height: 740px) {
   .window { grid-template-rows: minmax(100px, 1fr) minmax(0, 90px) minmax(160px, 1.15fr); }
   .preset { min-height: 48px; }
   .preset span { font-size: 17px; }

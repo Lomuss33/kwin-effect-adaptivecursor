@@ -280,6 +280,10 @@ function updateControls(presetName) {
     const selected = Number(button.dataset.width) === Number($('thickness').value);
     button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected));
   });
+  document.querySelectorAll('[data-choice-for]').forEach(button => {
+    const selected = $(button.dataset.choiceFor).value === button.dataset.value;
+    button.setAttribute('aria-pressed', String(selected));
+  });
   requestDraw();
 }
 function applyPreset(key) {
@@ -529,6 +533,40 @@ updatePanelToggle();
 document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => { applyPreset(button.dataset.preset); centerAfterSettingChange(); }));
 document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => { $('thickness').value = button.dataset.width; updateControls(); centerAfterSettingChange(); }));
 for (const id of ['shape', 'interior', 'perimeter']) $(id).addEventListener('input', () => { updateControls(); centerAfterSettingChange(); });
+// Selects remain the single source of truth. When the panel has room, expose
+// their choices as buttons; compact layouts keep the native dropdowns.
+for (const id of ['shape', 'interior', 'perimeter']) {
+  const select = $(id), group = document.createElement('div');
+  group.className = 'choice-group';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', select.labels[0].textContent.trim());
+  for (const option of select.options) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.choiceFor = id; button.dataset.value = option.value;
+    button.textContent = option.textContent;
+    button.addEventListener('click', () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    group.append(button);
+  }
+  select.after(group);
+}
+const controlsPanel = $('settingsPanel');
+new ResizeObserver(() => {
+  if (!controlsPanel.clientHeight || !controlsPanel.clientWidth) return;
+  const expanded = controlsPanel.clientHeight >= 580 && controlsPanel.clientWidth >= 310;
+  if (expanded === controlsPanel.classList.contains('expanded')) return;
+  const focused = document.activeElement;
+  const id = focused?.dataset?.choiceFor || (['shape', 'interior', 'perimeter'].includes(focused?.id) ? focused.id : null);
+  controlsPanel.classList.toggle('expanded', expanded);
+  if (id) {
+    const replacement = expanded
+      ? [...controlsPanel.querySelectorAll('[data-choice-for]')].find(button => button.dataset.choiceFor === id && button.dataset.value === $(id).value)
+      : $(id);
+    replacement?.focus({ preventScroll: true });
+  }
+}).observe(controlsPanel);
 $('granularity').addEventListener('click', () => { $('granularity').value = $('granularity').value === 'regional' ? 'pixel' : 'regional'; updateControls(); centerAfterSettingChange(); });
 $('shuffle').addEventListener('click', () => {
   const options = ['smart', 'compact', 'invert', 'native'];
