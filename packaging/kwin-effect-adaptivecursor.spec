@@ -24,7 +24,7 @@
 %global kwin_evr 6.8.3-2.fc45
 
 Name:           kwin-effect-adaptivecursor
-Version:        0.2.7
+Version:        0.2.8
 Release:        1%{?dist}
 Summary:        Adaptive accessibility cursor effect for KDE Plasma 6
 License:        GPL-2.0-or-later
@@ -137,6 +137,13 @@ test "$count" -eq 2
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.adaptivecursor.svg
 
 %changelog
+* Sun Dec 13 2026 Lovro Music <lovro@example.invalid> - 0.2.8-1
+- Redesign Adaptive Cursor Studio: full-bleed sharp-cornered layout, responsive down to 360x480, blue/purple control color roles, and reliable Studio/Light/System theme switching.
+- Rework the interactive preview toolbar with a sample menu, per-sample colors, Invert, and Reset.
+- New four-surface application logo.
+- Harden the KWin repaint/fail-closed path and seed cursor metrics at startup and on reconfigure.
+- Enable PIE, full RELRO, NX stack, and stack protector hardening; reject Unicode/ANSI smuggling in profile, INI, and CLI input.
+
 * Tue Dec 08 2026 Lovro Music <lovro@example.invalid> - 0.2.7-1
 - Add headless CLI quick controls (--toggle, --preset, --status, --list-presets) for global shortcuts and scripts.
 - Add custom named user profiles (Save/Delete in Studio and adaptivecursorrc storage) plus [Effect-adaptivecursor] INI snippet importer and live kwinrc QFileSystemWatcher sync.

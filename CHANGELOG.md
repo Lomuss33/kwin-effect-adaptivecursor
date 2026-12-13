@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-13
+
+- Added a new four-surface application logo (shared by the app, KCM, README,
+  and demo site) and an interactive browser demo published on GitHub Pages
+  (`site/`).
+- Pointed the AppStream screenshots at the current Studio renders.
+
 - Refreshed `KConfigSkeleton` state (`cfg->read()`) before `SettingsWindow`
   and KCM saves so manual Apply/Save overwrites stale external `[Effect-adaptivecursor]`
   edits on disk without clobbering unrelated config groups.

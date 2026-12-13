@@ -55,6 +55,11 @@
   </screenshots>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.2.8" date="2026-12-13">
+      <description>
+        <p>Redesigned Adaptive Cursor Studio with a full-bleed, sharp-cornered layout that adapts down to 360x480, clear blue and purple control colors, reliable theme switching, a reworked preview toolbar, and a new logo. Also hardens the KWin repaint path and binary build flags.</p>
+      </description>
+    </release>
     <release version="0.2.7" date="2026-12-08">
       <description>
         <p>Added headless CLI quick controls (--toggle, --preset, --status, --list-presets), custom named user profiles, INI snippet importer, live kwinrc auto-sync, custom hex background swatch in the preview stage, i18n POT translation template, Arch aarch64 packaging support, and automated multi-distro release builds.</p>
