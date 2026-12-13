@@ -12,3 +12,7 @@ GPL-2.0-or-later.
 
 `kcm-control-center.png` is a real KDE Plasma 6 System Settings screenshot of
 the Adaptive Cursor configuration module (`kwin_adaptivecursor_config`).
+
+`studio-dark-*.png` and `studio-light-*.png` are offscreen renders of the
+standalone Studio app (`adaptivecursor-settings`) in its Studio and Light
+themes; the AppStream metadata uses them as software-center screenshots.
