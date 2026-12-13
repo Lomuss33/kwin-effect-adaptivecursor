@@ -3,7 +3,7 @@
 # Maintainer: Lovro Music <lovro@example.invalid>
 
 pkgname=kwin-effect-adaptivecursor
-pkgver=0.2.7
+pkgver=0.2.8
 pkgrel=1
 pkgdesc='Adaptive accessibility cursor effect for KDE Plasma 6 Wayland'
 arch=('x86_64' 'aarch64')

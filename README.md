@@ -27,8 +27,8 @@ desktop, change the system cursor, or reproduce every KWin rendering detail.
 The real effect is available for KDE Plasma Wayland; check the exact KWin ABI
 before installing it.
 
-> **Verified release:** v0.2.7 is verified on Fedora 45 x86_64 with KWin
-> 6.8.3-2.fc45. Do not assume compatibility with another KWin revision or
+> **Verified release:** v0.2.8 is built and tested for Fedora 45 x86_64 with
+> KWin 6.8.3-2.fc45 (unit suites plus a private nested-KWin smoke test). Do not assume compatibility with another KWin revision or
 > distribution. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## See it in context
@@ -100,9 +100,9 @@ For the verified Fedora RPM, first confirm the exact KWin ABI:
 
 ```sh
 rpm -q kwin kwin-common kwin-libs kwin-devel
-rpm -K --nosignature kwin-effect-adaptivecursor-0.2.7-1.fc45.x86_64.rpm
+rpm -K --nosignature kwin-effect-adaptivecursor-0.2.8-1.fc45.x86_64.rpm
 sha256sum -c SHA256SUMS
-sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.7-1.fc45.x86_64.rpm
+sudo dnf upgrade ./kwin-effect-adaptivecursor-0.2.8-1.fc45.x86_64.rpm
 ```
 
 Automated **Fedora COPR** SRPM packaging is configured via [`.copr/Makefile`](.copr/Makefile) (`make_srpm` method) with `packaging/kwin-effect-adaptivecursor.spec`, and tagged releases also publish `x86_64`/`amd64` multi-distro artifacts (openSUSE Tumbleweed RPM, Debian Testing `.deb`, Arch Linux `pkg.tar.zst`, Fedora COPR SRPM, and `SHA256SUMS-multidistro`) via [`.github/workflows/release.yml`](.github/workflows/release.yml). Multi-distro packaging manifests for **openSUSE OBS**, **Arch AUR** (`PKGBUILD` declares `x86_64` & `aarch64`), **Debian / KDE Neon**, and **NixOS**, plus **KDE Store (`store.kde.org`)** listing instructions, live in [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`INSTALL.md`](INSTALL.md).
@@ -229,7 +229,13 @@ works with native KDE cursor themes and does not make Bibata a dependency.
 
 ## Project status
 
-v0.2.7 expands **Adaptive Cursor Studio** and workflow automation with headless
+v0.2.8 redesigns **Adaptive Cursor Studio** with a full-bleed, sharp-cornered
+layout that adapts down to 360 × 480, blue/purple control color roles, reliable
+theme switching, a reworked preview toolbar, a new logo, and an interactive
+[browser demo](https://lomuss33.github.io/kwin-effect-adaptivecursor/), and
+hardens the KWin repaint path and binary build flags.
+
+v0.2.7 expanded **Adaptive Cursor Studio** and workflow automation with headless
 CLI switching (`--toggle`, `--preset`, `--status`, `--list-presets`), saved custom
 user profiles, `[Effect-adaptivecursor]` INI snippet import, live `kwinrc` watcher
 sync, a custom hex background swatch in the interactive preview, KDE/Qt i18n
