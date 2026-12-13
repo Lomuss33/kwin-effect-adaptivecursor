@@ -41,8 +41,12 @@
   </keywords>
   <screenshots>
     <screenshot type="default">
-      <caption>Adaptive Cursor Studio on Plasma 6 Wayland with 6x loupe and WCAG scope</caption>
-      <image>https://raw.githubusercontent.com/Lomuss33/kwin-effect-adaptivecursor/main/assets/studio-app.png</image>
+      <caption>Adaptive Cursor Studio with the live stage, pixel loupe, contrast scope, and presets</caption>
+      <image>https://raw.githubusercontent.com/Lomuss33/kwin-effect-adaptivecursor/main/assets/studio-dark-presets.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Adaptive Cursor Studio fine-tuning controls in the light theme</caption>
+      <image>https://raw.githubusercontent.com/Lomuss33/kwin-effect-adaptivecursor/main/assets/studio-light-fine-tuning.png</image>
     </screenshot>
     <screenshot>
       <caption>Adaptive Cursor configuration module inside KDE System Settings Desktop Effects</caption>

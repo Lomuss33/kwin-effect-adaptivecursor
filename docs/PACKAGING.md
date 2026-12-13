@@ -50,6 +50,6 @@ should also be updated (`%find_lang`) once `.po` catalogs are introduced.
 KDE System Settings' built-in **Get New Desktop Effects** (`KNewStuff`) only installs scripted QML/JS packages and cannot compile C++ KWin plugins. You can still publish Adaptive Cursor on `store.kde.org` for user discovery:
 
 1. Sign in at `store.kde.org` (KDE Identity / Pling) and click **Add Product** -> **KWin Effects** (or **Qt/KDE Applications**).
-2. Upload [`assets/studio-app.png`](../assets/studio-app.png) and [`assets/kcm-control-center.png`](../assets/kcm-control-center.png), and copy the summary from [`src/kcm/org.kde.adaptivecursor.metainfo.xml`](../src/kcm/org.kde.adaptivecursor.metainfo.xml).
+2. Upload [`assets/studio-dark-presets.png`](../assets/studio-dark-presets.png) and [`assets/kcm-control-center.png`](../assets/kcm-control-center.png), and copy the summary from [`src/kcm/org.kde.adaptivecursor.metainfo.xml`](../src/kcm/org.kde.adaptivecursor.metainfo.xml).
 3. Add **External Links** (and optionally the source tarball) pointing to GitHub Releases, Fedora COPR, AUR, and OBS.
 4. State clearly at the top of the product description: *"Native C++ KWin 6 Wayland effect — install via distro package (COPR / RPM / AUR / OBS / `.deb`) or build from source; cannot be installed via System Settings 'Get New Effects'."*
